@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stack Management System | Foodgrain Godown</title>
+    <title>Stock Management and Reporting System | Foodgrain Godown</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -62,26 +62,23 @@
                 <button type="button" onclick="closeKillModal()" class="p-1 hover:bg-rose-700 rounded-lg transition"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
             <form id="kill-form" onsubmit="confirmKillStack(event)" class="p-6 space-y-4 overflow-y-auto">
-                <!-- Stack Selector (useful when opened from Dashboard Quick Action) -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Select Active Stack to Kill *</label>
                     <select id="kill-stack-select" required onchange="populateKillModalForStack(this.value)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500 font-semibold"></select>
                 </div>
 
-                <!-- Summary Info -->
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-sm">
                     <div class="flex justify-between"><span class="text-slate-500">Stack / Cycle:</span><span class="font-bold text-slate-900" id="kill-info-stack">-</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">Commodity:</span><span class="font-semibold text-slate-800" id="kill-info-commodity">-</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Total Received (MT):</span><span class="font-semibold text-emerald-700" id="kill-info-received">0</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Total Issued (MT):</span><span class="font-semibold text-amber-700" id="kill-info-issued">0</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Total Received (Qtls):</span><span class="font-semibold text-emerald-700" id="kill-info-received">0</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Total Issued (Qtls):</span><span class="font-semibold text-amber-700" id="kill-info-issued">0</span></div>
                     <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
                         <span class="font-semibold text-slate-700" id="kill-info-loss-label">Closing Balance (Storage Loss):</span>
-                        <span class="text-base font-bold text-rose-600" id="kill-info-loss">0 MT</span>
+                        <span class="text-base font-bold text-rose-600" id="kill-info-loss">0 Qtls</span>
                     </div>
                     <div class="flex justify-between text-xs"><span class="text-slate-500">Loss / Gain %:</span><span class="font-semibold text-slate-700" id="kill-info-pct">0%</span></div>
                 </div>
 
-                <!-- Bags Tracking -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-indigo-50/60 border border-indigo-100 rounded-xl p-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Total Recd Bags *</label>
@@ -97,7 +94,6 @@
                     </div>
                 </div>
 
-                <!-- Dates & Days -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Date of Formation *</label>
@@ -113,7 +109,6 @@
                     </div>
                 </div>
 
-                <!-- Moisture (MCR & MCI) -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Avg Receipt Moisture MCR (%) *</label>
@@ -147,29 +142,26 @@
     <!-- Auth Loading Overlay -->
     <div id="loading-overlay" class="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center">
         <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
-        <h2 class="text-lg font-semibold text-slate-800">Stack Management System</h2>
+        <h2 class="text-lg font-semibold text-slate-800">Stock Management and Reporting System</h2>
         <p class="text-sm text-slate-500 mt-1" id="loading-status">Connecting to Godown Database...</p>
     </div>
 
     <!-- Secure Login / Sign Up Overlay -->
     <div id="login-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-100">
-            <!-- Header -->
             <div class="px-8 pt-8 pb-6 bg-slate-900 text-white text-center relative">
                 <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
                     <i data-lucide="warehouse" class="w-7 h-7 text-white"></i>
                 </div>
-                <h2 class="text-xl font-bold tracking-tight">Stack Management System</h2>
+                <h2 class="text-xl font-bold tracking-tight">Stock Management and Reporting System</h2>
                 <p class="text-xs text-slate-400 mt-1">Foodgrain Godown • Secure Access Portal</p>
             </div>
 
-            <!-- Mode Tabs -->
             <div class="flex border-b border-slate-200 bg-slate-50">
                 <button type="button" id="tab-login-btn" onclick="switchAuthMode('login')" class="flex-1 py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white transition">Sign In</button>
                 <button type="button" id="tab-signup-btn" onclick="switchAuthMode('signup')" class="flex-1 py-3 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition">Create Account</button>
             </div>
 
-            <!-- Form -->
             <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="p-8 space-y-4">
                 <div id="auth-error" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
 
@@ -177,7 +169,7 @@
                     <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Address</label>
                     <div class="relative">
                         <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5"></i>
-                        <input type="email" id="auth-email" required value="vipininfci@gmail.com" placeholder="Enter your email" class="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="email" id="auth-email" required value="vipininfci@gmail.com" placeholder="you@example.com" class="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
 
@@ -313,7 +305,7 @@
                                         <th class="px-4 py-3">Commodity</th>
                                         <th class="px-4 py-3 text-right">Max Cap (Bags)</th>
                                         <th class="px-4 py-3 text-right">Current Bags</th>
-                                        <th class="px-4 py-3 text-right">Current Wt (MT)</th>
+                                        <th class="px-4 py-3 text-right">Current Wt (Qtls)</th>
                                         <th class="px-4 py-3">Auto Status</th>
                                         <th class="px-4 py-3 text-right">Action</th>
                                     </tr>
@@ -340,7 +332,7 @@
                                         <th class="px-5 py-3 text-right text-emerald-700">Receipts Bags</th>
                                         <th class="px-5 py-3 text-right text-amber-700">Issues Bags</th>
                                         <th class="px-5 py-3 text-right font-bold">Closing Bags</th>
-                                        <th class="px-5 py-3 text-right font-bold">Closing Wt (MT)</th>
+                                        <th class="px-5 py-3 text-right font-bold">Closing Wt (Qtls)</th>
                                     </tr>
                                 </thead>
                                 <tbody id="dashboard-commodity-tbody" class="divide-y divide-slate-100"></tbody>
@@ -424,7 +416,7 @@
                                         <input type="number" id="ob-bags" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
                                     </div>
                                     <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Wt (MT) *</label>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Wt (Qtls) *</label>
                                         <input type="number" id="ob-weight" min="0" step="any" required placeholder="0.00000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
                                     </div>
                                 </div>
@@ -452,7 +444,7 @@
                                             <th class="px-4 py-3">Commodity</th>
                                             <th class="px-4 py-3">Source</th>
                                             <th class="px-4 py-3 text-right">Bags</th>
-                                            <th class="px-4 py-3 text-right">Weight (MT)</th>
+                                            <th class="px-4 py-3 text-right">Weight (Qtls)</th>
                                             <th class="px-4 py-3">Status</th>
                                             <th class="px-4 py-3 text-right">Actions</th>
                                         </tr>
@@ -508,12 +500,12 @@
                                 </div>
                                 <div class="bg-white border border-slate-200 rounded-lg p-2.5">
                                     <p class="text-[10px] font-semibold text-slate-500 uppercase">Opening Balance</p>
-                                    <p class="font-bold text-slate-900 mt-0.5" id="dsi-ob-mt">0 MT</p>
+                                    <p class="font-bold text-slate-900 mt-0.5" id="dsi-ob-mt">0 Qtls</p>
                                     <p class="text-[10px] text-slate-500" id="dsi-ob-bags">0 Bags</p>
                                 </div>
                                 <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-2.5">
                                     <p class="text-[10px] font-semibold text-indigo-600 uppercase">Current Available</p>
-                                    <p class="font-bold text-indigo-900 mt-0.5" id="dsi-cur-mt">0 MT</p>
+                                    <p class="font-bold text-indigo-900 mt-0.5" id="dsi-cur-mt">0 Qtls</p>
                                     <p class="text-[10px] text-indigo-700" id="dsi-cur-bags">0 Bags</p>
                                 </div>
                                 <div class="bg-white border border-slate-200 rounded-lg p-2.5">
@@ -523,12 +515,12 @@
                                 </div>
                                 <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2.5">
                                     <p class="text-[10px] font-semibold text-emerald-700 uppercase">Total Received</p>
-                                    <p class="font-bold text-emerald-900 mt-0.5" id="dsi-in-mt">0 MT</p>
+                                    <p class="font-bold text-emerald-900 mt-0.5" id="dsi-in-mt">0 Qtls</p>
                                     <p class="text-[10px] text-emerald-700" id="dsi-in-bags">0 Bags</p>
                                 </div>
                                 <div class="bg-amber-50/70 border border-amber-200 rounded-lg p-2.5">
                                     <p class="text-[10px] font-semibold text-amber-700 uppercase">Total Issued</p>
-                                    <p class="font-bold text-amber-900 mt-0.5" id="dsi-out-mt">0 MT</p>
+                                    <p class="font-bold text-amber-900 mt-0.5" id="dsi-out-mt">0 Qtls</p>
                                     <p class="text-[10px] text-amber-700" id="dsi-out-bags">0 Bags</p>
                                 </div>
                             </div>
@@ -578,7 +570,7 @@
                                 <input type="number" id="tx-bags" min="1" required oninput="checkCapacityWarning()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1" id="tx-weight-label">Weight Received (MT) *</label>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" id="tx-weight-label">Weight Received (Qtls) *</label>
                                 <input type="number" id="tx-weight" min="0.00001" step="any" required placeholder="0.00000" oninput="checkCapacityWarning()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
                             </div>
                             <div class="sm:col-span-2 lg:col-span-2">
@@ -611,7 +603,7 @@
                                         <th class="px-4 py-3">Source / RO</th>
                                         <th class="px-4 py-3">Party / Rake</th>
                                         <th class="px-4 py-3 text-right">Bags</th>
-                                        <th class="px-4 py-3 text-right">Weight (MT)</th>
+                                        <th class="px-4 py-3 text-right">Weight (Qtls)</th>
                                         <th class="px-4 py-3 text-right">Actions</th>
                                     </tr>
                                 </thead>
@@ -885,7 +877,7 @@
                 } else if (err.code === 'auth/email-already-in-use') {
                     msg = 'This email is already registered. Please switch to "Sign In".';
                 } else if (err.code === 'auth/operation-not-allowed') {
-                    msg = 'Email/Password sign-in is not enabled in Firebase Console (Authentication → Sign-in method).';
+                    msg = 'Email/Password sign-in is disabled in Firebase Console. Go to Firebase Console → Authentication → Sign-in method → Email/Password → Enable & Save. (Or click "Continue in Offline / Local Demo Mode" below.)';
                 } else if (err.code === 'auth/weak-password') {
                     msg = 'Password should be at least 6 characters.';
                 }
@@ -915,7 +907,6 @@
                 showLoginScreen();
                 return;
             }
-            // Wait for onAuthStateChanged to resolve current session or show login screen
         }
 
         let unsubscribers = [];
@@ -1067,7 +1058,7 @@
                 return;
             }
 
-            select.innerHTML = activeStacks.map(b => `<option value="${b.stackId}">${b.stackName} (${b.liveStatus} — ${formatMT(b.currentMT)} MT)</option>`).join('');
+            select.innerHTML = activeStacks.map(b => `<option value="${b.stackId}">${b.stackName} (${b.liveStatus} — ${formatMT(b.currentMT)} Qtls)</option>`).join('');
             const targetId = stackId && balances[stackId] && balances[stackId].liveStatus !== 'Vacant' ? stackId : activeStacks[0].stackId;
             select.value = targetId;
             populateKillModalForStack(targetId);
@@ -1089,7 +1080,7 @@
             setText('kill-info-loss-label', isGain ? 'Closing Balance (Storage Gain):' : 'Closing Balance (Storage Loss):');
             const lossEl = $('kill-info-loss');
             if (lossEl) {
-                lossEl.textContent = `${formatMT(Math.abs(bal.currentMT))} MT`;
+                lossEl.textContent = `${formatMT(Math.abs(bal.currentMT))} Qtls`;
                 lossEl.className = `text-base font-bold ${isGain ? 'text-emerald-600' : 'text-rose-600'}`;
             }
 
@@ -1167,25 +1158,41 @@
             };
 
             try {
-                await addDoc(getColRef('storage_losses'), payload);
-                await updateDoc(getDocRef('masters_stacks', bal.stackId), {
-                    cycleNumber: bal.cycleNumber + 1,
-                    status: 'Vacant'
-                });
+                if (isDemoMode) {
+                    state.storage_losses.push({ id: 'demo_' + Date.now(), ...payload });
+                    const st = state.masters_stacks.find(s => s.id === bal.stackId);
+                    if (st) { st.cycleNumber = bal.cycleNumber + 1; st.status = 'Vacant'; }
+                    refreshUI();
+                } else {
+                    await addDoc(getColRef('storage_losses'), payload);
+                    await updateDoc(getDocRef('masters_stacks', bal.stackId), {
+                        cycleNumber: bal.cycleNumber + 1,
+                        status: 'Vacant'
+                    });
+                }
                 closeKillModal();
                 showToast(`Stack ${bal.stackName} killed! Storage loss recorded and stack is now Vacant.`);
             } catch (err) {
                 console.error(err);
-                showToast('Error killing stack', 'error');
+                showToast('Error killing stack: ' + (err.message || ''), 'error');
             }
         };
 
         window.deleteStorageLoss = async (id, stackId, prevCycle) => {
             if (!await askConfirm("Revert / Delete Storage Loss", "Delete this storage loss entry and restore the stack's previous cycle?")) return;
             try {
-                await deleteDoc(getDocRef('storage_losses', id));
-                if (stackId && prevCycle) {
-                    await updateDoc(getDocRef('masters_stacks', stackId), { cycleNumber: Number(prevCycle) });
+                if (isDemoMode) {
+                    state.storage_losses = state.storage_losses.filter(x => x.id !== id);
+                    if (stackId && prevCycle) {
+                        const st = state.masters_stacks.find(s => s.id === stackId);
+                        if (st) st.cycleNumber = Number(prevCycle);
+                    }
+                    refreshUI();
+                } else {
+                    await deleteDoc(getDocRef('storage_losses', id));
+                    if (stackId && prevCycle) {
+                        await updateDoc(getDocRef('masters_stacks', stackId), { cycleNumber: Number(prevCycle) });
+                    }
                 }
                 showToast('Storage loss entry reverted');
             } catch (err) {
@@ -1212,7 +1219,7 @@
             });
 
             const titles = { dashboard: 'Dashboard Overview', masters: 'Masters Management', opening: 'Opening Balance Entry', daily: 'Daily Entry (Inflow & Outflow)', reports: 'Reports & Registers' };
-            setText('page-title', titles[tab] || 'Stack Management System');
+            setText('page-title', titles[tab] || 'Stock Management and Reporting System');
 
             const sb = $('sidebar'), bd = $('sidebar-backdrop');
             if (sb) sb.classList.add('-translate-x-full');
@@ -1265,12 +1272,12 @@
             const totalLossMT = state.storage_losses.reduce((a, l) => a + (parseFloat(l.lossMT) || 0), 0);
 
             const kpis = [
-                { label: 'Total Stock', val: `${formatMT(totalMT)} MT`, sub: `${formatNum(totalBags)} Bags`, icon: 'scale', color: 'text-indigo-600 bg-indigo-50' },
+                { label: 'Total Stock', val: `${formatMT(totalMT)} Qtls`, sub: `${formatNum(totalBags)} Bags`, icon: 'scale', color: 'text-indigo-600 bg-indigo-50' },
                 { label: 'Active Stacks', val: formatNum(activeCount), icon: 'layers', color: 'text-sky-600 bg-sky-50' },
                 { label: 'Vacant Stacks', val: formatNum(vacantCount), icon: 'square', color: 'text-slate-600 bg-slate-100' },
                 { label: 'Issue Part', val: formatNum(issuePartCount), icon: 'arrow-up-right', color: 'text-amber-600 bg-amber-50' },
                 { label: 'Full Stacks', val: formatNum(balances.filter(b => b.liveStatus === 'Full').length), icon: 'check-square', color: 'text-emerald-600 bg-emerald-50' },
-                { label: 'Total Storage Loss', val: `${formatMT(totalLossMT)} MT`, icon: 'trending-down', color: 'text-rose-600 bg-rose-50' }
+                { label: 'Total Storage Loss', val: `${formatMT(totalLossMT)} Qtls`, icon: 'trending-down', color: 'text-rose-600 bg-rose-50' }
             ];
 
             const kpiEl = $('kpi-grid');
@@ -1349,10 +1356,10 @@
                 fields: [
                     { name: 'roNumber', label: 'RO Number *', type: 'text', required: true },
                     { name: 'party', label: 'Party / Agency', type: 'text' },
-                    { name: 'quantityMT', label: 'Quantity (MT)', type: 'number', step: 'any' },
+                    { name: 'quantityMT', label: 'Quantity (Qtls)', type: 'number', step: 'any' },
                     { name: 'date', label: 'RO Date', type: 'date' }
                 ],
-                headers: ['RO Number', 'Party', 'Qty (MT)', 'Date'],
+                headers: ['RO Number', 'Party', 'Qty (Qtls)', 'Date'],
                 rowFn: (r) => [r.roNumber || '-', r.party || '-', formatMT(r.quantityMT), r.date || '-']
             },
             rakes: {
@@ -1427,7 +1434,18 @@
                 }
             });
             try {
-                if (editingMasterId) {
+                if (isDemoMode) {
+                    if (editingMasterId) {
+                        const idx = state[cfg.col].findIndex(r => r.id === editingMasterId);
+                        if (idx > -1) state[cfg.col][idx] = { ...state[cfg.col][idx], ...data };
+                        showToast('Record updated');
+                    } else {
+                        if (state.activeMaster === 'stacks') { data.cycleNumber = 1; data.status = 'Vacant'; }
+                        state[cfg.col].push({ id: 'demo_' + Date.now(), ...data });
+                        showToast('Record added');
+                    }
+                    refreshUI();
+                } else if (editingMasterId) {
                     await updateDoc(getDocRef(cfg.col, editingMasterId), data);
                     showToast('Record updated');
                 } else {
@@ -1436,7 +1454,10 @@
                     showToast('Record added');
                 }
                 resetMasterForm();
-            } catch (err) { showToast('Error saving record', 'error'); }
+            } catch (err) {
+                console.error(err);
+                showToast('Error saving record: ' + (err.message || ''), 'error');
+            }
         };
 
         window.editMasterRecord = (id) => {
@@ -1448,7 +1469,13 @@
 
         window.deleteMasterRecord = async (id) => {
             if (!await askConfirm("Delete Record", "Are you sure you want to delete this master record?") || !state.user) return;
-            await deleteDoc(getDocRef(masterConfig[state.activeMaster].col, id));
+            const col = masterConfig[state.activeMaster].col;
+            if (isDemoMode) {
+                state[col] = state[col].filter(r => r.id !== id);
+                refreshUI();
+            } else {
+                await deleteDoc(getDocRef(col, id));
+            }
             showToast('Record deleted');
         };
 
@@ -1489,10 +1516,28 @@
                 remarks: getVal('ob-remarks')
             };
             try {
-                if (editId) { await updateDoc(getDocRef('opening_balances', editId), payload); showToast('Opening balance updated'); }
-                else { await addDoc(getColRef('opening_balances'), payload); showToast('Opening balance saved'); }
+                if (isDemoMode) {
+                    if (editId) {
+                        const idx = state.opening_balances.findIndex(x => x.id === editId);
+                        if (idx > -1) state.opening_balances[idx] = { ...state.opening_balances[idx], ...payload };
+                        showToast('Opening balance updated');
+                    } else {
+                        state.opening_balances.push({ id: 'demo_' + Date.now(), ...payload });
+                        showToast('Opening balance saved');
+                    }
+                    refreshUI();
+                } else if (editId) {
+                    await updateDoc(getDocRef('opening_balances', editId), payload);
+                    showToast('Opening balance updated');
+                } else {
+                    await addDoc(getColRef('opening_balances'), payload);
+                    showToast('Opening balance saved');
+                }
                 resetOBForm();
-            } catch (err) { showToast('Error saving opening balance', 'error'); }
+            } catch (err) {
+                console.error(err);
+                showToast('Error saving opening balance: ' + (err.message || ''), 'error');
+            }
         };
 
         window.resetOBForm = () => {
@@ -1507,10 +1552,10 @@
             const ob = state.opening_balances.find(x => x.id === id);
             if (!ob) return;
             setVal('ob-edit-id', ob.id);
-            setVal('ob-date', ob.date || todayISO());
-            setVal('ob-stack', ob.stackId || '');
-            setVal('ob-commodity', ob.commodityId || '');
-            setVal('ob-source', ob.sourceId || '');
+            setVal('ob-date', ob.date);
+            setVal('ob-stack', ob.stackId);
+            setVal('ob-commodity', ob.commodityId);
+            setVal('ob-source', ob.sourceId);
             setVal('ob-bags', ob.bags);
             setVal('ob-weight', formatMT(ob.weightMT));
             setVal('ob-remarks', ob.remarks || '');
@@ -1520,61 +1565,67 @@
 
         window.deleteOB = async (id) => {
             if (!await askConfirm("Delete Opening Balance", "Remove this opening balance?") || !state.user) return;
-            await deleteDoc(getDocRef('opening_balances', id));
+            if (isDemoMode) {
+                state.opening_balances = state.opening_balances.filter(x => x.id !== id);
+                refreshUI();
+            } else {
+                await deleteDoc(getDocRef('opening_balances', id));
+            }
             showToast('Opening balance deleted');
         };
 
         window.renderOBTable = () => {
-            const balances = computeStackBalances();
-            const q = getVal('ob-search').toLowerCase();
             const body = $('ob-table-body');
             if (!body) return;
-            const rows = state.opening_balances.filter(r => {
-                const sn = balances[r.stackId]?.stackName || '';
-                const cn = getNameById('masters_commodities', r.commodityId);
-                return (sn + cn + (r.date || '')).toLowerCase().includes(q);
-            });
-            body.innerHTML = rows.length ? rows.map(r => {
-                const bal = balances[r.stackId];
-                return `<tr class="hover:bg-slate-50">
-                    <td class="px-4 py-3 whitespace-nowrap">${r.date}</td>
-                    <td class="px-4 py-3 font-semibold">${bal ? bal.stackName : '-'} <span class="text-xs text-slate-400">(C${r.cycleNumber || 1})</span></td>
-                    <td class="px-4 py-3">${getNameById('masters_commodities', r.commodityId) || '-'}</td>
-                    <td class="px-4 py-3">${getNameById('masters_sources', r.sourceId) || '-'}</td>
-                    <td class="px-4 py-3 text-right font-medium">${formatNum(r.bags)}</td>
-                    <td class="px-4 py-3 text-right font-semibold text-indigo-700">${formatMT(r.weightMT)}</td>
-                    <td class="px-4 py-3">${bal ? getStatusBadge(bal.liveStatus) : '-'}</td>
+            const q = getVal('ob-search').toLowerCase();
+            const balances = computeStackBalances();
+            const rows = state.opening_balances.filter(ob => {
+                const txt = `${balances[ob.stackId]?.stackName || ''} ${getNameById('masters_commodities', ob.commodityId)} ${getNameById('masters_sources', ob.sourceId)}`.toLowerCase();
+                return txt.includes(q);
+            }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            body.innerHTML = rows.length ? rows.map(ob => {
+                const b = balances[ob.stackId];
+                return `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 whitespace-nowrap">${ob.date || '-'}</td>
+                    <td class="px-4 py-3 font-semibold">${b ? b.stackName : '-'} <span class="text-xs text-slate-400">(C${ob.cycleNumber || 1})</span></td>
+                    <td class="px-4 py-3">${getNameById('masters_commodities', ob.commodityId)}</td>
+                    <td class="px-4 py-3">${getNameById('masters_sources', ob.sourceId)}</td>
+                    <td class="px-4 py-3 text-right font-medium">${formatNum(ob.bags)}</td>
+                    <td class="px-4 py-3 text-right font-bold text-indigo-700">${formatMT(ob.weightMT)}</td>
+                    <td class="px-4 py-3">${b ? getStatusBadge(b.liveStatus) : '-'}</td>
                     <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                        <button onclick="editOB('${r.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
-                        <button onclick="deleteOB('${r.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
+                        <button onclick="editOB('${ob.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
+                        <button onclick="deleteOB('${ob.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
                     </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No opening balances recorded yet.</td></tr>`;
         };
 
-        // ---------------- 10. DAILY ENTRY ----------------
+        // ---------------- 10. DAILY ENTRY (INFLOW / OUTFLOW) ----------------
         window.switchDailySubTab = (type) => {
             state.activeDaily = type;
+            const isIn = type === 'INFLOW';
             document.querySelectorAll('.daily-sub-btn').forEach(btn => {
                 const active = btn.dataset.daily === type;
-                if (type === 'INFLOW' && active) btn.className = 'daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition bg-emerald-600 text-white shadow-sm';
-                else if (type === 'OUTFLOW' && active) btn.className = 'daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition bg-amber-600 text-white shadow-sm';
-                else btn.className = 'daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition text-slate-600 hover:bg-slate-100';
+                btn.className = `daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition ${active ? (isIn ? 'bg-emerald-600 text-white shadow-sm' : 'bg-amber-600 text-white shadow-sm') : 'text-slate-600 hover:bg-slate-100'}`;
             });
-            const isIn = type === 'INFLOW';
             setText('daily-form-title', isIn ? 'Record Inflow (Receipt)' : 'Record Outflow (Issue)');
-            const ft = $('daily-form-title'); if (ft) ft.className = `text-base font-bold mb-4 ${isIn ? 'text-emerald-700' : 'text-amber-700'}`;
+            setText('tx-bags-label', isIn ? 'Bags Received *' : 'Bags Issued *');
+            setText('tx-weight-label', isIn ? 'Weight Received (Qtls) *' : 'Weight Issued (Qtls) *');
             setText('daily-log-title', isIn ? 'Recent Inflow (Receipt) Entries' : 'Recent Outflow (Issue) Entries');
+
+            const submitBtn = $('tx-submit-btn');
+            if (submitBtn) {
+                submitBtn.textContent = isIn ? 'Save Inflow' : 'Save Outflow';
+                submitBtn.className = `flex-1 py-2.5 px-4 text-white text-sm font-semibold rounded-xl shadow-sm transition ${isIn ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'}`;
+            }
+
             if ($('tx-source-wrap')) $('tx-source-wrap').classList.toggle('hidden', !isIn);
             if ($('tx-ro-wrap')) $('tx-ro-wrap').classList.toggle('hidden', isIn);
-            setText('tx-bags-label', isIn ? 'Bags Received *' : 'Bags Issued *');
-            setText('tx-weight-label', isIn ? 'Weight Received (MT) *' : 'Weight Issued (MT) *');
-            const sb = $('tx-submit-btn');
-            if (sb) {
-                sb.textContent = isIn ? 'Save Inflow' : 'Save Outflow';
-                sb.className = `flex-1 py-2.5 px-4 text-white text-sm font-semibold rounded-xl shadow-sm transition ${isIn ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'}`;
-            }
-            resetDailyForm(); renderDailyLog();
+            resetDailyForm();
+            renderDailyLog();
         };
 
         window.onDailyStackChange = () => {
@@ -1582,69 +1633,71 @@
             const card = $('daily-stack-info-card');
             const commSelect = $('tx-commodity');
             const lockBadge = $('tx-commodity-lock-badge');
-            const killBtn = $('dsi-kill-btn');
 
             if (!stackId) {
                 if (card) card.classList.add('hidden');
                 if (commSelect) commSelect.disabled = false;
                 if (lockBadge) lockBadge.classList.add('hidden');
-                checkCapacityWarning();
                 return;
             }
 
             const bal = computeStackBalances()[stackId];
             if (!bal) return;
 
-            const remCapBags = Math.max(0, bal.maxCapacityBags - bal.currentBags);
             if (card) card.classList.remove('hidden');
-            setText('dsi-title', `Stack: ${bal.stackName}`);
-            setText('dsi-subtitle', `${bal.godown || 'Godown'} • Active Cycle #${bal.cycleNumber}`);
-            if ($('dsi-status-badge')) $('dsi-status-badge').innerHTML = getStatusBadge(bal.liveStatus);
-            setText('dsi-commodity', bal.commodityName !== '-' ? bal.commodityName : 'Not Assigned (Vacant)');
-            setText('dsi-ob-mt', `${formatMT(bal.openingMT)} MT`);
+            setText('dsi-title', `${bal.stackName} (${bal.godown || 'Godown'})`);
+            setText('dsi-subtitle', `Active Cycle #${bal.cycleNumber} Snapshot`);
+            const badgeEl = $('dsi-status-badge');
+            if (badgeEl) badgeEl.innerHTML = getStatusBadge(bal.liveStatus);
+
+            setText('dsi-commodity', bal.commodityName || '-');
+            setText('dsi-ob-mt', `${formatMT(bal.openingMT)} Qtls`);
             setText('dsi-ob-bags', `${formatNum(bal.openingBags)} Bags`);
-            setText('dsi-cur-mt', `${formatMT(bal.currentMT)} MT`);
+            setText('dsi-cur-mt', `${formatMT(bal.currentMT)} Qtls`);
             setText('dsi-cur-bags', `${formatNum(bal.currentBags)} Bags`);
+            const remBags = Math.max(0, bal.maxCapacityBags - bal.currentBags);
             setText('dsi-cap-max', `${formatNum(bal.maxCapacityBags)} Bags`);
-            setText('dsi-cap-rem', `Rem: ${formatNum(remCapBags)} Bags`);
-            setText('dsi-in-mt', `${formatMT(bal.inMT)} MT`);
+            setText('dsi-cap-rem', `Rem: ${formatNum(remBags)} Bags`);
+            setText('dsi-in-mt', `${formatMT(bal.inMT)} Qtls`);
             setText('dsi-in-bags', `${formatNum(bal.inBags)} Bags`);
-            setText('dsi-out-mt', `${formatMT(bal.outMT)} MT`);
+            setText('dsi-out-mt', `${formatMT(bal.outMT)} Qtls`);
             setText('dsi-out-bags', `${formatNum(bal.outBags)} Bags`);
 
-            if (killBtn) {
-                const isVacant = bal.liveStatus === 'Vacant';
-                killBtn.disabled = isVacant;
-                killBtn.title = isVacant ? 'Stack is already Vacant' : 'Kill this stack and record storage loss';
-                setText('dsi-kill-label', isVacant ? 'Vacant' : 'Kill Stack');
-            }
+            const killBtn = $('dsi-kill-btn');
+            const killLabel = $('dsi-kill-label');
+            if (killBtn) killBtn.disabled = bal.liveStatus === 'Vacant';
+            if (killLabel) killLabel.textContent = bal.liveStatus === 'Vacant' ? 'Vacant' : 'Kill Stack';
 
-            if (bal.commodityId) {
-                if (commSelect) { commSelect.value = bal.commodityId; commSelect.disabled = true; }
-                if (lockBadge) lockBadge.classList.remove('hidden');
-            } else {
-                if (commSelect) commSelect.disabled = false;
-                if (lockBadge) lockBadge.classList.add('hidden');
+            if (commSelect) {
+                if (bal.commodityId) {
+                    commSelect.value = bal.commodityId;
+                    commSelect.disabled = true;
+                    if (lockBadge) lockBadge.classList.remove('hidden');
+                } else {
+                    commSelect.disabled = false;
+                    if (lockBadge) lockBadge.classList.add('hidden');
+                }
             }
-
             checkCapacityWarning();
             if (window.lucide) lucide.createIcons();
         };
 
         window.checkCapacityWarning = () => {
-            const warnEl = $('dsi-capacity-warning');
-            if (!warnEl) return;
+            const warn = $('dsi-capacity-warning');
+            const warnText = $('dsi-capacity-warning-text');
+            if (!warn || !warnText) return;
             const stackId = getVal('tx-stack');
-            const bags = parseInt(getVal('tx-bags'), 10) || 0;
-            if (!stackId || state.activeDaily !== 'INFLOW' || bags <= 0) { warnEl.classList.add('hidden'); return; }
             const bal = computeStackBalances()[stackId];
-            if (!bal || bal.maxCapacityBags <= 0) { warnEl.classList.add('hidden'); return; }
-            const remCapBags = bal.maxCapacityBags - bal.currentBags;
-            if (bags > remCapBags) {
-                setText('dsi-capacity-warning-text', `Warning: Receipt of ${formatNum(bags)} Bags exceeds remaining capacity of ${formatNum(Math.max(0, remCapBags))} Bags.`);
-                warnEl.classList.remove('hidden');
+            if (!bal || state.activeDaily !== 'INFLOW' || bal.maxCapacityBags <= 0) {
+                warn.classList.add('hidden');
+                return;
+            }
+            const enteredBags = parseInt(getVal('tx-bags'), 10) || 0;
+            if (bal.currentBags + enteredBags > bal.maxCapacityBags) {
+                warnText.textContent = `Heads up: Entering ${formatNum(enteredBags)} bags will exceed stack capacity (${formatNum(bal.maxCapacityBags)} Bags max, ${formatNum(Math.max(0, bal.maxCapacityBags - bal.currentBags))} remaining).`;
+                warn.classList.remove('hidden');
             } else {
-                warnEl.classList.add('hidden');
+                warn.classList.add('hidden');
             }
         };
 
@@ -1666,7 +1719,7 @@
                     if (prev && prev.stackId === stackId) { availBags += parseInt(prev.bags, 10) || 0; availMT += parseFloat(prev.weightMT) || 0; }
                 }
                 if (bags > availBags || weightMT > availMT + 0.00001) {
-                    showToast(`Insufficient balance! Available: ${availBags} Bags / ${formatMT(availMT)} MT`, 'error');
+                    showToast(`Insufficient balance! Available: ${availBags} Bags / ${formatMT(availMT)} Qtls`, 'error');
                     return;
                 }
             }
@@ -1688,10 +1741,28 @@
             };
 
             try {
-                if (editId) { await updateDoc(getDocRef('transactions', editId), payload); showToast('Transaction updated'); }
-                else { await addDoc(getColRef('transactions'), payload); showToast(`${type === 'INFLOW' ? 'Inflow' : 'Outflow'} recorded`); }
+                if (isDemoMode) {
+                    if (editId) {
+                        const idx = state.transactions.findIndex(t => t.id === editId);
+                        if (idx > -1) state.transactions[idx] = { ...state.transactions[idx], ...payload };
+                        showToast('Transaction updated');
+                    } else {
+                        state.transactions.push({ id: 'demo_' + Date.now(), ...payload });
+                        showToast(`${type === 'INFLOW' ? 'Inflow' : 'Outflow'} recorded`);
+                    }
+                    refreshUI();
+                } else if (editId) {
+                    await updateDoc(getDocRef('transactions', editId), payload);
+                    showToast('Transaction updated');
+                } else {
+                    await addDoc(getColRef('transactions'), payload);
+                    showToast(`${type === 'INFLOW' ? 'Inflow' : 'Outflow'} recorded`);
+                }
                 resetDailyForm(); onDailyStackChange();
-            } catch (err) { showToast('Error saving transaction', 'error'); }
+            } catch (err) {
+                console.error(err);
+                showToast('Error saving transaction: ' + (err.message || ''), 'error');
+            }
         };
 
         window.resetDailyForm = () => {
@@ -1723,7 +1794,12 @@
 
         window.deleteTransaction = async (id) => {
             if (!await askConfirm("Delete Entry", "Delete this transaction entry?") || !state.user) return;
-            await deleteDoc(getDocRef('transactions', id));
+            if (isDemoMode) {
+                state.transactions = state.transactions.filter(t => t.id !== id);
+                refreshUI();
+            } else {
+                await deleteDoc(getDocRef('transactions', id));
+            }
             showToast('Entry deleted');
         };
 
@@ -1784,7 +1860,7 @@
                 const isIn = rep === 'daily_receipt';
                 title = isIn ? 'Daily Statement of Receipt (Inflow)' : 'Daily Statement of Issue (Outflow)';
                 subtitle = `Period: ${fromDate || 'All'} to ${toDate || 'All'}`;
-                headers = ['Date', 'Stack', 'Commodity', isIn ? 'Source' : 'RO No.', 'Party', 'Rake', 'Bags', 'Weight (MT)'];
+                headers = ['Date', 'Stack', 'Commodity', isIn ? 'Source' : 'RO No.', 'Party', 'Rake', 'Bags', 'Weight (Qtls)'];
                 const filtered = state.transactions.filter(t => t.type === (isIn ? 'INFLOW' : 'OUTFLOW') && (!fromDate || t.date >= fromDate) && (!toDate || t.date <= toDate));
                 let tb = 0, tm = 0;
                 rows = filtered.map(t => {
@@ -1795,7 +1871,7 @@
             } else if (rep === 'commodity_balance') {
                 title = 'Commodity-wise Stock Balance';
                 subtitle = 'Active Cycle Opening + Receipts − Issues = Closing Balance';
-                headers = ['Commodity', 'Opening Bags', 'Receipts Bags', 'Issues Bags', 'Closing Bags', 'Closing Wt (MT)'];
+                headers = ['Commodity', 'Opening Bags', 'Receipts Bags', 'Issues Bags', 'Closing Bags', 'Closing Wt (Qtls)'];
                 const map = {};
                 balances.forEach(b => {
                     if (b.commodityName === '-' && b.currentBags === 0) return;
@@ -1811,7 +1887,7 @@
                 const showKill = target !== 'Vacant';
                 title = `${target} Stacks Register`;
                 subtitle = `Automatically filtered stacks with status = "${target}"`;
-                headers = ['Stack', 'Godown', 'Commodity', 'Max Cap (Bags)', 'Rem Cap (Bags)', 'Current Bags', 'Current Wt (MT)', 'Status', ...(showKill ? ['Action'] : [])];
+                headers = ['Stack', 'Godown', 'Commodity', 'Max Cap (Bags)', 'Rem Cap (Bags)', 'Current Bags', 'Current Wt (Qtls)', 'Status', ...(showKill ? ['Action'] : [])];
                 const filtered = balances.filter(b => b.liveStatus === target);
                 let tb = 0, tm = 0;
                 rows = filtered.map(b => {
@@ -1829,12 +1905,12 @@
                 if (lKillBtn) lKillBtn.classList.toggle('hidden', !(bal && bal.liveStatus !== 'Vacant'));
                 title = `Complete Stack Ledger ${bal ? `— ${bal.stackName}` : ''}`;
                 subtitle = 'Chronological Opening, Receipt, Issue & Kill History';
-                headers = ['Date', 'Particulars', 'Cycle', 'Ref / Source / RO', 'In (MT)', 'Out (MT)', 'Bal (MT)'];
+                headers = ['Date', 'Particulars', 'Cycle', 'Ref / Source / RO', 'In (Qtls)', 'Out (Qtls)', 'Bal (Qtls)'];
                 if (stackId) {
                     const events = [];
                     state.opening_balances.filter(o => o.stackId === stackId).forEach(o => events.push({ date: o.date, type: 'OB', cycle: o.cycleNumber || 1, ref: getNameById('masters_sources', o.sourceId), inMT: parseFloat(o.weightMT) || 0, outMT: 0 }));
                     state.transactions.filter(t => t.stackId === stackId).forEach(t => events.push({ date: t.date, type: t.type === 'INFLOW' ? 'Receipt' : 'Issue', cycle: t.cycleNumber || 1, ref: t.type === 'INFLOW' ? getNameById('masters_sources', t.sourceId) : getNameById('masters_ros', t.roId, 'roNumber'), inMT: t.type === 'INFLOW' ? (parseFloat(t.weightMT) || 0) : 0, outMT: t.type === 'OUTFLOW' ? (parseFloat(t.weightMT) || 0) : 0 }));
-                    state.storage_losses.filter(l => l.stackId === stackId).forEach(l => events.push({ date: l.killDate, type: 'KILLED', cycle: l.cycleNumber || 1, ref: `Loss: ${formatMT(l.lossMT)} MT`, inMT: 0, outMT: 0, isKill: true }));
+                    state.storage_losses.filter(l => l.stackId === stackId).forEach(l => events.push({ date: l.killDate, type: 'KILLED', cycle: l.cycleNumber || 1, ref: `Loss: ${formatMT(l.lossMT)} Qtls`, inMT: 0, outMT: 0, isKill: true }));
                     events.sort((a, b) => a.cycle - b.cycle || (a.date || '').localeCompare(b.date || ''));
                     let run = 0;
                     rows = events.map(ev => {
@@ -1847,7 +1923,7 @@
             } else if (rep === 'storage_loss') {
                 title = 'Storage Loss Table (Killed Stacks)';
                 subtitle = 'Permanent record of closing balance losses/gains, bags, formation date, days stored & moisture (MCR/MCI)';
-                headers = ['Stack', 'Cycle', 'Commodity', 'Date of Formation', 'Date of Issue (Kill Date)', 'Days', 'Recd MT', 'Issued MT', 'Loss / Gain MT', 'Loss %', 'Recd Bags', 'Issued Bags', 'Diff/Loss Bags', 'MCR %', 'MCI %', 'Remarks', 'Action'];
+                headers = ['Stack', 'Cycle', 'Commodity', 'Date of Formation', 'Date of Issue (Kill Date)', 'Days', 'Recd Qtls', 'Issued Qtls', 'Loss / Gain Qtls', 'Loss %', 'Recd Bags', 'Issued Bags', 'Diff/Loss Bags', 'MCR %', 'MCI %', 'Remarks', 'Action'];
                 const filtered = state.storage_losses.filter(l => (!fromDate || l.killDate >= fromDate) && (!toDate || l.killDate <= toDate)).sort((a, b) => (b.killDate || '').localeCompare(a.killDate || ''));
                 let tr = 0, ti = 0, tl = 0, trb = 0, tib = 0, tlb = 0;
                 rows = filtered.map(l => {
