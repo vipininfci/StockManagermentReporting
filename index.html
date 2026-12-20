@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stack Management System | Foodgrain Godown</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @media print {
+            aside, header, .no-print, button, input[type="date"], input[type="text"], select {
+                display: none !important;
+            }
+            main { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+            table { border-collapse: collapse; width: 100%; font-size: 11px; }
+            th, td { border: 1px solid #cbd5e1 !important; padding: 6px !important; }
+            .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+            body { background: white !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0"></div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="p-2 bg-rose-100 rounded-full"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+                <h3 class="text-lg font-semibold text-slate-900" id="confirm-title">Confirm Action</h3>
+            </div>
+            <p class="text-sm text-slate-600 mb-6" id="confirm-message">Are you sure you want to proceed?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Cancel</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kill Stack Modal -->
+    <div id="kill-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-6 py-4 bg-rose-600 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="skull" class="w-5 h-5"></i>
+                    <div>
+                        <h3 class="text-base font-bold leading-tight">Kill Stack & Record Storage Loss</h3>
+                        <p class="text-xs text-rose-100">Closes active cycle & marks stack Vacant</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeKillModal()" class="p-1 hover:bg-rose-700 rounded-lg transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="kill-form" onsubmit="confirmKillStack(event)" class="p-6 space-y-4 overflow-y-auto">
+                <!-- Stack Selector (useful when opened from Dashboard Quick Action) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Select Active Stack to Kill *</label>
+                    <select id="kill-stack-select" required onchange="populateKillModalForStack(this.value)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500 font-semibold"></select>
+                </div>
+
+                <!-- Summary Info -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-500">Stack / Cycle:</span><span class="font-bold text-slate-900" id="kill-info-stack">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Commodity:</span><span class="font-semibold text-slate-800" id="kill-info-commodity">-</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Total Received (MT):</span><span class="font-semibold text-emerald-700" id="kill-info-received">0</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Total Issued (MT):</span><span class="font-semibold text-amber-700" id="kill-info-issued">0</span></div>
+                    <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
+                        <span class="font-semibold text-slate-700" id="kill-info-loss-label">Closing Balance (Storage Loss):</span>
+                        <span class="text-base font-bold text-rose-600" id="kill-info-loss">0 MT</span>
+                    </div>
+                    <div class="flex justify-between text-xs"><span class="text-slate-500">Loss / Gain %:</span><span class="font-semibold text-slate-700" id="kill-info-pct">0%</span></div>
+                </div>
+
+                <!-- Bags Tracking -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-indigo-50/60 border border-indigo-100 rounded-xl p-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Total Recd Bags *</label>
+                        <input type="number" id="kill-received-bags" required min="0" step="1" oninput="updateKillCalculations()" class="w-full px-3 py-1.5 text-sm bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Total Issued Bags *</label>
+                        <input type="number" id="kill-issued-bags" required min="0" step="1" oninput="updateKillCalculations()" class="w-full px-3 py-1.5 text-sm bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Diff / Loss Bags</label>
+                        <input type="text" id="kill-diff-bags" readonly class="w-full px-3 py-1.5 text-sm bg-slate-100 border border-slate-200 rounded-lg font-bold text-slate-800">
+                    </div>
+                </div>
+
+                <!-- Dates & Days -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Date of Formation *</label>
+                        <input type="date" id="kill-formation-date" required oninput="updateKillCalculations()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Date of Issue (Kill Date) *</label>
+                        <input type="date" id="kill-date" required oninput="updateKillCalculations()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Days Stored</label>
+                        <input type="number" id="kill-days" readonly class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-200 rounded-lg font-semibold text-slate-700">
+                    </div>
+                </div>
+
+                <!-- Moisture (MCR & MCI) -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Avg Receipt Moisture MCR (%) *</label>
+                        <input type="number" id="kill-mcr" required step="0.01" min="0" max="100" placeholder="e.g. 14.00" oninput="updateKillCalculations()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Avg Issue Moisture MCI (%) *</label>
+                        <input type="number" id="kill-mci" required step="0.01" min="0" max="100" placeholder="e.g. 13.50" oninput="updateKillCalculations()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500">
+                    </div>
+                    <div class="px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-100 text-xs flex justify-between items-center h-[38px]">
+                        <span class="font-medium text-indigo-700">MCR − MCI:</span>
+                        <span class="font-bold text-indigo-900" id="kill-moisture-diff">-</span>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Remarks / Reason (Optional)</label>
+                    <input type="text" id="kill-remarks" placeholder="e.g., Sweepage, Moisture Shortage, etc." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-rose-500">
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeKillModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Cancel</button>
+                    <button type="submit" id="kill-submit-btn" class="px-5 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg shadow-sm transition flex items-center gap-1.5">
+                        <i data-lucide="skull" class="w-4 h-4"></i> Kill Stack & Save Loss
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Auth Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center">
+        <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+        <h2 class="text-lg font-semibold text-slate-800">Stack Management System</h2>
+        <p class="text-sm text-slate-500 mt-1" id="loading-status">Connecting to Godown Database...</p>
+    </div>
+
+    <!-- Secure Login / Sign Up Overlay -->
+    <div id="login-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-100">
+            <!-- Header -->
+            <div class="px-8 pt-8 pb-6 bg-slate-900 text-white text-center relative">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+                    <i data-lucide="warehouse" class="w-7 h-7 text-white"></i>
+                </div>
+                <h2 class="text-xl font-bold tracking-tight">Stack Management System</h2>
+                <p class="text-xs text-slate-400 mt-1">Foodgrain Godown • Secure Access Portal</p>
+            </div>
+
+            <!-- Mode Tabs -->
+            <div class="flex border-b border-slate-200 bg-slate-50">
+                <button type="button" id="tab-login-btn" onclick="switchAuthMode('login')" class="flex-1 py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white transition">Sign In</button>
+                <button type="button" id="tab-signup-btn" onclick="switchAuthMode('signup')" class="flex-1 py-3 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition">Create Account</button>
+            </div>
+
+            <!-- Form -->
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="p-8 space-y-4">
+                <div id="auth-error" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Email Address</label>
+                    <div class="relative">
+                        <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5"></i>
+                        <input type="email" id="auth-email" required value="vipininfci@gmail.com" placeholder="Enter your email" class="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5"></i>
+                        <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" class="w-full pl-10 pr-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-500/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Sign In to Godown System
+                </button>
+
+                <div class="pt-3 border-t border-slate-100 text-center">
+                    <button type="button" onclick="enterDemoMode()" class="text-xs font-medium text-slate-500 hover:text-indigo-600 transition">
+                        Continue in Offline / Local Demo Mode →
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Shell -->
+    <div class="flex flex-1 min-h-screen overflow-hidden">
+        <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden" onclick="toggleSidebar()"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-300 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+            <div class="h-16 flex items-center gap-3 px-5 border-b border-slate-800">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg">
+                    <i data-lucide="warehouse" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm font-bold text-white leading-tight">Stack Manager</h1>
+                    <p class="text-[11px] text-slate-400">Foodgrain Godown System</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+                <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                </button>
+                <button onclick="switchTab('masters')" data-nav="masters" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+                    <i data-lucide="database" class="w-4 h-4"></i> Masters Management
+                </button>
+                <button onclick="switchTab('opening')" data-nav="opening" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+                    <i data-lucide="archive-restore" class="w-4 h-4"></i> Opening Balance
+                </button>
+                <button onclick="switchTab('daily')" data-nav="daily" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+                    <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Daily Entry (In / Out)
+                </button>
+                <button onclick="switchTab('reports')" data-nav="reports" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Reports & Registers
+                </button>
+                <div class="pt-3 mt-3 border-t border-slate-800">
+                    <button onclick="openKillModal('')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                        <i data-lucide="skull" class="w-4 h-4"></i> Kill Stack
+                    </button>
+                </div>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+                <div class="flex items-center gap-2.5 mb-2">
+                    <div class="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-xs font-bold border border-indigo-500/30">
+                        <i data-lucide="user" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-medium text-white truncate" id="user-role-display">Admin Profile</p>
+                        <p class="text-[10px] text-indigo-300 truncate font-medium" id="user-email-display">vipininfci@gmail.com</p>
+                        <p class="text-[10px] text-slate-400 truncate" id="user-id-display">ID: Loading...</p>
+                    </div>
+                </div>
+                <button onclick="handleSignOut()" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-lg transition">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out / Switch
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+            <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 shrink-0 z-20">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h2 id="page-title" class="text-lg font-bold text-slate-900">Dashboard Overview</h2>
+                        <p class="text-xs text-slate-500 hidden sm:block" id="current-date-display"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live Sync
+                    </span>
+                    <button onclick="switchTab('daily', 'INFLOW')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                        <i data-lucide="arrow-down-left" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Inflow</span>
+                    </button>
+                    <button onclick="switchTab('daily', 'OUTFLOW')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition">
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Outflow</span>
+                    </button>
+                    <button onclick="openKillModal('')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                        <i data-lucide="skull" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Kill Stack</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+
+                <!-- ================= TAB 1: DASHBOARD ================= -->
+                <section id="tab-dashboard" class="tab-section space-y-6">
+                    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" id="kpi-grid"></div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">All Stacks Status Overview</h3>
+                                <p class="text-xs text-slate-500">Click the red <strong class="text-rose-600">Kill Stack</strong> button on any active stack to close its cycle & record storage loss.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="openKillModal('')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                    <i data-lucide="skull" class="w-3.5 h-3.5"></i> Kill Stack
+                                </button>
+                                <button onclick="switchTab('reports', 'storage_loss')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 px-2">Storage Loss →</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Stack</th>
+                                        <th class="px-4 py-3">Commodity</th>
+                                        <th class="px-4 py-3 text-right">Max Cap (Bags)</th>
+                                        <th class="px-4 py-3 text-right">Current Bags</th>
+                                        <th class="px-4 py-3 text-right">Current Wt (MT)</th>
+                                        <th class="px-4 py-3">Auto Status</th>
+                                        <th class="px-4 py-3 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-stacks-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Commodity-wise Stock Summary</h3>
+                                <p class="text-xs text-slate-500">Live active cycle balance across all stacks</p>
+                            </div>
+                            <button onclick="switchTab('reports', 'commodity_balance')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">Full Report →</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-5 py-3">Commodity</th>
+                                        <th class="px-5 py-3 text-right">Opening Bags</th>
+                                        <th class="px-5 py-3 text-right text-emerald-700">Receipts Bags</th>
+                                        <th class="px-5 py-3 text-right text-amber-700">Issues Bags</th>
+                                        <th class="px-5 py-3 text-right font-bold">Closing Bags</th>
+                                        <th class="px-5 py-3 text-right font-bold">Closing Wt (MT)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-commodity-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= TAB 2: MASTERS ================= -->
+                <section id="tab-masters" class="tab-section hidden space-y-6">
+                    <div class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm w-fit">
+                        <button onclick="switchMasterSubTab('stacks')" data-master="stacks" class="master-sub-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Stacks</button>
+                        <button onclick="switchMasterSubTab('commodities')" data-master="commodities" class="master-sub-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Commodities</button>
+                        <button onclick="switchMasterSubTab('ros')" data-master="ros" class="master-sub-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Release Orders (RO)</button>
+                        <button onclick="switchMasterSubTab('rakes')" data-master="rakes" class="master-sub-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Rakes</button>
+                        <button onclick="switchMasterSubTab('parties')" data-master="parties" class="master-sub-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Parties / Agencies</button>
+                        <button onclick="switchMasterSubTab('sources')" data-master="sources" class="master-sub-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Sources of Receipt</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 h-fit">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-base font-bold text-slate-900" id="master-form-title">Add Record</h3>
+                                <button type="button" onclick="resetMasterForm()" class="text-xs text-slate-500 hover:text-slate-800">Reset</button>
+                            </div>
+                            <form id="master-form" onsubmit="saveMasterRecord(event)" class="space-y-4">
+                                <div id="master-form-fields" class="space-y-3"></div>
+                                <button type="submit" id="master-submit-btn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+                                    Save Record
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="xl:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+                            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <h3 class="text-base font-bold text-slate-900" id="master-table-title">List</h3>
+                                <div class="relative w-full sm:w-64">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                                    <input type="text" id="master-search" oninput="renderMasterTable()" placeholder="Search records..." class="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto flex-1">
+                                <table class="w-full text-left text-sm">
+                                    <thead id="master-table-head" class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200"></thead>
+                                    <tbody id="master-table-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= TAB 3: OPENING BALANCE ================= -->
+                <section id="tab-opening" class="tab-section hidden space-y-6">
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 h-fit">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-base font-bold text-slate-900" id="ob-form-title">Set Opening Balance</h3>
+                                <button type="button" onclick="resetOBForm()" class="text-xs text-slate-500 hover:text-slate-800">Reset</button>
+                            </div>
+                            <form id="ob-form" onsubmit="saveOpeningBalance(event)" class="space-y-3">
+                                <input type="hidden" id="ob-edit-id">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Effective Date *</label>
+                                    <input type="date" id="ob-date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Stack *</label>
+                                    <select id="ob-stack" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Commodity *</label>
+                                    <select id="ob-commodity" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Source of Receipt *</label>
+                                    <select id="ob-source" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Bags *</label>
+                                        <input type="number" id="ob-bags" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Wt (MT) *</label>
+                                        <input type="number" id="ob-weight" min="0" step="any" required placeholder="0.00000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Remarks</label>
+                                    <input type="text" id="ob-remarks" placeholder="Optional notes" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <button type="submit" id="ob-submit-btn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+                                    Save Opening Balance
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="xl:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+                            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <h3 class="text-base font-bold text-slate-900">Opening Balances</h3>
+                                <input type="text" id="ob-search" oninput="renderOBTable()" placeholder="Search..." class="px-3 py-1.5 text-sm border border-slate-200 rounded-lg w-full sm:w-56">
+                            </div>
+                            <div class="overflow-x-auto flex-1">
+                                <table class="w-full text-left text-sm">
+                                    <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                                        <tr>
+                                            <th class="px-4 py-3">Date</th>
+                                            <th class="px-4 py-3">Stack (Cycle)</th>
+                                            <th class="px-4 py-3">Commodity</th>
+                                            <th class="px-4 py-3">Source</th>
+                                            <th class="px-4 py-3 text-right">Bags</th>
+                                            <th class="px-4 py-3 text-right">Weight (MT)</th>
+                                            <th class="px-4 py-3">Status</th>
+                                            <th class="px-4 py-3 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="ob-table-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= TAB 4: DAILY ENTRY ================= -->
+                <section id="tab-daily" class="tab-section hidden space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm w-fit">
+                            <button onclick="switchDailySubTab('INFLOW')" data-daily="INFLOW" class="daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition">
+                                <i data-lucide="arrow-down-left" class="w-4 h-4"></i> Inflow (Receipt)
+                            </button>
+                            <button onclick="switchDailySubTab('OUTFLOW')" data-daily="OUTFLOW" class="daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition">
+                                <i data-lucide="arrow-up-right" class="w-4 h-4"></i> Outflow (Issue)
+                            </button>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs font-medium text-slate-600 bg-white px-3 py-2 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="checkbox" id="allow-over-issue" class="rounded text-indigo-600 focus:ring-indigo-500">
+                            Allow residual over-issue (Storage Gain)
+                        </label>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+                        <h3 class="text-base font-bold mb-4" id="daily-form-title">Record Inflow (Receipt)</h3>
+
+                        <!-- Auto-Fetched Selected Stack Info Card -->
+                        <div id="daily-stack-info-card" class="hidden mb-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="p-2 bg-indigo-100 text-indigo-700 rounded-lg"><i data-lucide="layers" class="w-4 h-4"></i></div>
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <h4 class="text-sm font-bold text-slate-900" id="dsi-title">Selected Stack</h4>
+                                            <span id="dsi-status-badge"></span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500" id="dsi-subtitle">Active Cycle Snapshot</p>
+                                    </div>
+                                </div>
+                                <button type="button" id="dsi-kill-btn" onclick="openKillModal(document.getElementById('tx-stack').value)" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                    <i data-lucide="skull" class="w-3.5 h-3.5"></i> <span id="dsi-kill-label">Kill Stack</span>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                                <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-slate-500 uppercase">Commodity</p>
+                                    <p class="font-bold text-slate-900 mt-0.5 truncate" id="dsi-commodity">-</p>
+                                </div>
+                                <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-slate-500 uppercase">Opening Balance</p>
+                                    <p class="font-bold text-slate-900 mt-0.5" id="dsi-ob-mt">0 MT</p>
+                                    <p class="text-[10px] text-slate-500" id="dsi-ob-bags">0 Bags</p>
+                                </div>
+                                <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-indigo-600 uppercase">Current Available</p>
+                                    <p class="font-bold text-indigo-900 mt-0.5" id="dsi-cur-mt">0 MT</p>
+                                    <p class="text-[10px] text-indigo-700" id="dsi-cur-bags">0 Bags</p>
+                                </div>
+                                <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-slate-500 uppercase">Max / Rem Cap</p>
+                                    <p class="font-bold text-slate-900 mt-0.5" id="dsi-cap-max">0 Bags</p>
+                                    <p class="text-[10px] text-emerald-700 font-medium" id="dsi-cap-rem">Rem: 0 Bags</p>
+                                </div>
+                                <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-emerald-700 uppercase">Total Received</p>
+                                    <p class="font-bold text-emerald-900 mt-0.5" id="dsi-in-mt">0 MT</p>
+                                    <p class="text-[10px] text-emerald-700" id="dsi-in-bags">0 Bags</p>
+                                </div>
+                                <div class="bg-amber-50/70 border border-amber-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-amber-700 uppercase">Total Issued</p>
+                                    <p class="font-bold text-amber-900 mt-0.5" id="dsi-out-mt">0 MT</p>
+                                    <p class="text-[10px] text-amber-700" id="dsi-out-bags">0 Bags</p>
+                                </div>
+                            </div>
+                            <div id="dsi-capacity-warning" class="hidden flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-xs font-medium">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                                <span id="dsi-capacity-warning-text"></span>
+                            </div>
+                        </div>
+
+                        <form id="daily-form" onsubmit="saveTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <input type="hidden" id="tx-edit-id">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Date *</label>
+                                <input type="date" id="tx-date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Stack *</label>
+                                <select id="tx-stack" required onchange="onDailyStackChange()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-semibold text-slate-600">Commodity *</label>
+                                    <span id="tx-commodity-lock-badge" class="hidden inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full">
+                                        <i data-lucide="lock" class="w-2.5 h-2.5"></i> Auto-locked
+                                    </span>
+                                </div>
+                                <select id="tx-commodity" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"></select>
+                            </div>
+                            <div id="tx-source-wrap">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Source of Receipt</label>
+                                <select id="tx-source" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
+                            </div>
+                            <div id="tx-ro-wrap" class="hidden">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Release Order (RO)</label>
+                                <select id="tx-ro" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Rake</label>
+                                <select id="tx-rake" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Party / Agency</label>
+                                <select id="tx-party" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" id="tx-bags-label">Bags Received *</label>
+                                <input type="number" id="tx-bags" min="1" required oninput="checkCapacityWarning()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" id="tx-weight-label">Weight Received (MT) *</label>
+                                <input type="number" id="tx-weight" min="0.00001" step="any" required placeholder="0.00000" oninput="checkCapacityWarning()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div class="sm:col-span-2 lg:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Remarks</label>
+                                <input type="text" id="tx-remarks" placeholder="Optional remarks" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div class="flex items-end gap-2 lg:col-span-2">
+                                <button type="submit" id="tx-submit-btn" class="flex-1 py-2.5 px-4 text-white text-sm font-semibold rounded-xl shadow-sm transition bg-emerald-600 hover:bg-emerald-700">Save Inflow</button>
+                                <button type="button" onclick="resetDailyForm()" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl transition">Clear</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <h3 class="text-base font-bold text-slate-900" id="daily-log-title">Recent Entries</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <input type="date" id="tx-filter-date" onchange="renderDailyLog()" class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg">
+                                <input type="text" id="tx-search" oninput="renderDailyLog()" placeholder="Search stack, RO, party..." class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg w-48">
+                                <button type="button" onclick="document.getElementById('tx-filter-date').value=''; renderDailyLog();" class="text-xs text-indigo-600 hover:underline px-2">All Dates</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Date</th>
+                                        <th class="px-4 py-3">Stack (Cycle)</th>
+                                        <th class="px-4 py-3">Commodity</th>
+                                        <th class="px-4 py-3">Source / RO</th>
+                                        <th class="px-4 py-3">Party / Rake</th>
+                                        <th class="px-4 py-3 text-right">Bags</th>
+                                        <th class="px-4 py-3 text-right">Weight (MT)</th>
+                                        <th class="px-4 py-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="daily-log-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= TAB 5: REPORTS & REGISTERS ================= -->
+                <section id="tab-reports" class="tab-section hidden space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 space-y-4 no-print">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="selectReport('daily_receipt')" data-rep="daily_receipt" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Daily Receipt</button>
+                            <button onclick="selectReport('daily_issue')" data-rep="daily_issue" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Daily Issue</button>
+                            <button onclick="selectReport('commodity_balance')" data-rep="commodity_balance" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Commodity Balance</button>
+                            <button onclick="selectReport('part_receipt')" data-rep="part_receipt" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Part Stacks of Receipt</button>
+                            <button onclick="selectReport('part_issue')" data-rep="part_issue" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Part Stacks of Issue</button>
+                            <button onclick="selectReport('full_stacks')" data-rep="full_stacks" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Full Stacks</button>
+                            <button onclick="selectReport('vacant_stacks')" data-rep="vacant_stacks" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Vacant Stacks</button>
+                            <button onclick="selectReport('stack_ledger')" data-rep="stack_ledger" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Complete Stack Ledger</button>
+                            <button onclick="selectReport('storage_loss')" data-rep="storage_loss" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Storage Loss Table</button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div id="rep-date-controls" class="flex items-center gap-2">
+                                    <label class="text-xs font-semibold text-slate-600">From:</label>
+                                    <input type="date" id="rep-from-date" onchange="renderReport()" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg">
+                                    <label class="text-xs font-semibold text-slate-600">To:</label>
+                                    <input type="date" id="rep-to-date" onchange="renderReport()" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg">
+                                </div>
+                                <div id="rep-stack-control" class="hidden flex items-center gap-2">
+                                    <label class="text-xs font-semibold text-slate-600">Select Stack:</label>
+                                    <select id="rep-stack-select" onchange="renderReport()" class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg min-w-[180px]"></select>
+                                    <button type="button" id="rep-ledger-kill-btn" onclick="openKillModal(document.getElementById('rep-stack-select').value)" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold">
+                                        <i data-lucide="skull" class="w-3.5 h-3.5"></i> Kill Stack
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition">
+                                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                                </button>
+                                <button type="button" onclick="exportReportCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-200">
+                            <h3 class="text-base font-bold text-slate-900" id="report-title">Report Title</h3>
+                            <p class="text-xs text-slate-500" id="report-subtitle">Report Subtitle</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm" id="report-table">
+                                <thead id="report-thead" class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200"></thead>
+                                <tbody id="report-tbody" class="divide-y divide-slate-100"></tbody>
+                                <tfoot id="report-tfoot" class="bg-slate-100 font-bold text-slate-900 text-sm border-t-2 border-slate-300"></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---------------- 1. FIREBASE INIT ----------------
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'stack-management-system';
+        const defaultFirebaseConfig = {
+            apiKey: "AIzaSyDXSmVbAZJZnvnltQheM__D50AUY-3BMQ8",
+            authDomain: "stock-management-and-reporting.firebaseapp.com",
+            projectId: "stock-management-and-reporting",
+            storageBucket: "stock-management-and-reporting.firebasestorage.app",
+            messagingSenderId: "282132292078",
+            appId: "1:282132292078:web:2a51a755c5176b50f82eff",
+            measurementId: "G-VZ3JZTJC9B"
+        };
+        const hasEnvConfig = typeof __firebase_config !== 'undefined' && __firebase_config;
+        const firebaseConfig = hasEnvConfig ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let isDemoMode = false;
+
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (err) {
+            console.warn("Firebase init failed, switching to Local Demo Mode:", err);
+            isDemoMode = true;
+        }
+
+        // ---------------- 2. STATE & HELPERS ----------------
+        const ADMIN_EMAIL = 'vipininfci@gmail.com';
+        const state = {
+            user: null,
+            adminEmail: ADMIN_EMAIL,
+            isAdmin: true,
+            activeTab: 'dashboard',
+            activeMaster: 'stacks',
+            activeDaily: 'INFLOW',
+            activeReport: 'daily_receipt',
+            masters_stacks: [],
+            masters_commodities: [],
+            masters_ros: [],
+            masters_rakes: [],
+            masters_parties: [],
+            masters_sources: [],
+            opening_balances: [],
+            transactions: [],
+            storage_losses: [],
+            currentReportCSV: { filename: '', headers: [], rows: [] }
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const setText = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+        const getVal = (id) => { const el = $(id); return el ? el.value : ''; };
+        const setVal = (id, val) => { const el = $(id); if (el) el.value = val; };
+        const todayISO = () => new Date().toISOString().split('T')[0];
+
+        const formatNum = (n) => {
+            const num = parseInt(n, 10);
+            return isNaN(num) ? '0' : num.toLocaleString('en-IN');
+        };
+
+        const formatMT = (n) => {
+            const num = parseFloat(n);
+            if (isNaN(num)) return '0';
+            return parseFloat(num.toFixed(5)).toString();
+        };
+
+        const getColRef = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
+        const getDocRef = (colName, id) => doc(db, 'artifacts', appId, 'public', 'data', colName, id);
+
+        const getNameById = (colName, id, field = 'name') => {
+            if (!id) return '-';
+            const item = (state[colName] || []).find(x => x.id === id);
+            return item ? (item[field] || item.name || item.stackCode || '-') : '-';
+        };
+
+        const getStatusBadge = (status) => {
+            const styles = {
+                'Vacant': 'bg-slate-100 text-slate-600 border-slate-200',
+                'Receipt Part': 'bg-sky-50 text-sky-700 border-sky-200',
+                'Full': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'Issue Part': 'bg-amber-50 text-amber-700 border-amber-200'
+            };
+            const cls = styles[status] || styles['Vacant'];
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">${status}</span>`;
+        };
+
+        function showToast(message, type = 'success') {
+            const container = $('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-indigo-600 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function askConfirm(title, message) {
+            return new Promise((resolve) => {
+                const modal = $('confirm-modal');
+                if (!modal) { resolve(false); return; }
+                setText('confirm-title', title);
+                setText('confirm-message', message);
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    $('confirm-ok-btn').onclick = null;
+                    $('confirm-cancel-btn').onclick = null;
+                    resolve(result);
+                };
+
+                $('confirm-ok-btn').onclick = () => cleanup(true);
+                $('confirm-cancel-btn').onclick = () => cleanup(false);
+            });
+        }
+
+        // ---------------- 3. AUTH & REAL-TIME SYNC ----------------
+        let authMode = 'login';
+
+        window.switchAuthMode = (mode) => {
+            authMode = mode;
+            const loginBtn = $('tab-login-btn');
+            const signupBtn = $('tab-signup-btn');
+            const submitBtn = $('auth-submit-btn');
+            const errEl = $('auth-error');
+            if (errEl) errEl.classList.add('hidden');
+
+            if (mode === 'login') {
+                if (loginBtn) loginBtn.className = 'flex-1 py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white transition';
+                if (signupBtn) signupBtn.className = 'flex-1 py-3 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition';
+                if (submitBtn) submitBtn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i> Sign In to Godown System`;
+            } else {
+                if (signupBtn) signupBtn.className = 'flex-1 py-3 text-sm font-semibold text-indigo-600 border-b-2 border-indigo-600 bg-white transition';
+                if (loginBtn) loginBtn.className = 'flex-1 py-3 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-800 transition';
+                if (submitBtn) submitBtn.innerHTML = `<i data-lucide="user-plus" class="w-4 h-4"></i> Create Account`;
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        function showLoginScreen() {
+            const overlay = $('loading-overlay');
+            if (overlay) overlay.classList.add('hidden');
+            const login = $('login-overlay');
+            if (login) { login.classList.remove('hidden'); login.classList.add('flex'); }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function hideLoginScreen() {
+            const login = $('login-overlay');
+            if (login) { login.classList.add('hidden'); login.classList.remove('flex'); }
+        }
+
+        window.handleAuthSubmit = async (e) => {
+            e.preventDefault();
+            const email = getVal('auth-email').trim();
+            const password = getVal('auth-password');
+            const errEl = $('auth-error');
+            const submitBtn = $('auth-submit-btn');
+
+            if (errEl) errEl.classList.add('hidden');
+            if (!auth) {
+                if (errEl) { errEl.textContent = 'Firebase Auth is not initialized.'; errEl.classList.remove('hidden'); }
+                return;
+            }
+
+            const origHTML = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = authMode === 'login' ? 'Signing in...' : 'Creating account...'; }
+
+            try {
+                isDemoMode = false;
+                if (authMode === 'login') {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    showToast('Signed in successfully!');
+                } else {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                    showToast('Account created & signed in!');
+                }
+            } catch (err) {
+                console.error('Auth error:', err);
+                let msg = err.message || 'Authentication failed.';
+                if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+                    msg = 'Invalid email or password. If this is your first time, switch to "Create Account".';
+                } else if (err.code === 'auth/email-already-in-use') {
+                    msg = 'This email is already registered. Please switch to "Sign In".';
+                } else if (err.code === 'auth/operation-not-allowed') {
+                    msg = 'Email/Password sign-in is not enabled in Firebase Console (Authentication → Sign-in method).';
+                } else if (err.code === 'auth/weak-password') {
+                    msg = 'Password should be at least 6 characters.';
+                }
+                if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+            } finally {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = origHTML; }
+                if (window.lucide) lucide.createIcons();
+            }
+        };
+
+        window.enterDemoMode = () => {
+            isDemoMode = true;
+            state.user = { uid: 'local-demo-user', email: ADMIN_EMAIL };
+            state.isAdmin = true;
+            setText('user-role-display', 'Admin Profile');
+            setText('user-email-display', ADMIN_EMAIL);
+            setText('user-id-display', `Local Demo Mode`);
+            hideLoginScreen();
+            const overlay = $('loading-overlay');
+            if (overlay) overlay.classList.add('hidden');
+            showToast('Opened in Local Demo Mode', 'warning');
+            refreshUI();
+        };
+
+        async function initAuthAndSync() {
+            if (!auth) {
+                showLoginScreen();
+                return;
+            }
+            // Wait for onAuthStateChanged to resolve current session or show login screen
+        }
+
+        let unsubscribers = [];
+        function subscribeToCollections() {
+            if (isDemoMode || !db) return;
+            unsubscribers.forEach(u => u());
+            unsubscribers = [];
+            ['masters_stacks', 'masters_commodities', 'masters_ros', 'masters_rakes', 'masters_parties', 'masters_sources', 'opening_balances', 'transactions', 'storage_losses'].forEach(colName => {
+                const unsub = onSnapshot(getColRef(colName), (snapshot) => {
+                    state[colName] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    refreshUI();
+                }, (error) => {
+                    console.error(`Error syncing ${colName}:`, error);
+                    showToast(`Failed to sync ${colName}`, 'error');
+                });
+                unsubscribers.push(unsub);
+            });
+        }
+
+        if (auth) {
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    isDemoMode = false;
+                    state.user = user;
+                    const email = user.email || ADMIN_EMAIL;
+                    state.isAdmin = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+                    setText('user-role-display', state.isAdmin ? 'Admin Profile' : 'Godown User');
+                    setText('user-email-display', email);
+                    setText('user-id-display', `ID: ${user.uid}`);
+                    hideLoginScreen();
+                    const overlay = $('loading-overlay');
+                    if (overlay) overlay.classList.add('hidden');
+                    subscribeToCollections();
+                } else if (!isDemoMode) {
+                    state.user = null;
+                    unsubscribers.forEach(u => u());
+                    unsubscribers = [];
+                    showLoginScreen();
+                }
+            });
+        }
+
+        window.handleSignOut = async () => {
+            if (!await askConfirm("Sign Out", "Are you sure you want to sign out?")) return;
+            if (isDemoMode) {
+                isDemoMode = false;
+                state.user = null;
+                showLoginScreen();
+                showToast('Signed out of Demo Mode', 'info');
+                return;
+            }
+            if (auth) {
+                await signOut(auth);
+                showToast('Signed out successfully', 'info');
+            }
+        };
+
+        // ---------------- 4. AUTOMATIC STACK STATUS ENGINE ----------------
+        function computeStackBalances() {
+            const map = {};
+            state.masters_stacks.forEach(s => {
+                map[s.id] = {
+                    stackId: s.id,
+                    stackName: s.stackCode || s.name || s.id,
+                    godown: s.godown || '',
+                    maxCapacityBags: parseInt(s.maxCapacityBags ?? s.maxCapacity ?? 0, 10) || 0,
+                    cycleNumber: parseInt(s.cycleNumber, 10) || 1,
+                    commodityId: '',
+                    commodityName: '-',
+                    sourceName: '-',
+                    formationDate: '',
+                    openingBags: 0,
+                    openingMT: 0,
+                    inBags: 0,
+                    inMT: 0,
+                    outBags: 0,
+                    outMT: 0,
+                    hasIssue: false,
+                    currentBags: 0,
+                    currentMT: 0,
+                    totalReceivedMT: 0,
+                    totalReceivedBags: 0,
+                    liveStatus: 'Vacant'
+                };
+            });
+
+            state.opening_balances.forEach(ob => {
+                const entry = map[ob.stackId];
+                if (!entry) return;
+                if ((parseInt(ob.cycleNumber, 10) || 1) !== entry.cycleNumber) return;
+                entry.commodityId = ob.commodityId || '';
+                entry.commodityName = getNameById('masters_commodities', ob.commodityId) || '-';
+                entry.sourceName = getNameById('masters_sources', ob.sourceId) || '-';
+                entry.openingBags += parseInt(ob.bags, 10) || 0;
+                entry.openingMT += parseFloat(ob.weightMT) || 0;
+                if (ob.date && (!entry.formationDate || ob.date < entry.formationDate)) entry.formationDate = ob.date;
+            });
+
+            const sortedTx = [...state.transactions].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
+            sortedTx.forEach(tx => {
+                const entry = map[tx.stackId];
+                if (!entry) return;
+                if ((parseInt(tx.cycleNumber, 10) || 1) !== entry.cycleNumber) return;
+                if (tx.commodityId) {
+                    entry.commodityId = tx.commodityId;
+                    entry.commodityName = getNameById('masters_commodities', tx.commodityId) || entry.commodityName;
+                }
+                if (tx.type === 'INFLOW') {
+                    entry.inBags += parseInt(tx.bags, 10) || 0;
+                    entry.inMT += parseFloat(tx.weightMT) || 0;
+                    if (tx.sourceId) entry.sourceName = getNameById('masters_sources', tx.sourceId) || entry.sourceName;
+                    if (tx.date && (!entry.formationDate || tx.date < entry.formationDate)) entry.formationDate = tx.date;
+                } else if (tx.type === 'OUTFLOW') {
+                    entry.outBags += parseInt(tx.bags, 10) || 0;
+                    entry.outMT += parseFloat(tx.weightMT) || 0;
+                    entry.hasIssue = true;
+                }
+            });
+
+            Object.values(map).forEach(entry => {
+                entry.totalReceivedMT = parseFloat((entry.openingMT + entry.inMT).toFixed(5));
+                entry.totalReceivedBags = entry.openingBags + entry.inBags;
+                entry.currentBags = entry.totalReceivedBags - entry.outBags;
+                entry.currentMT = parseFloat((entry.totalReceivedMT - entry.outMT).toFixed(5));
+
+                if (entry.hasIssue || entry.outMT > 0 || entry.outBags > 0) {
+                    entry.liveStatus = 'Issue Part';
+                } else if (entry.currentBags <= 0 && entry.totalReceivedMT <= 0) {
+                    entry.liveStatus = 'Vacant';
+                } else if (entry.maxCapacityBags > 0 && entry.currentBags >= entry.maxCapacityBags) {
+                    entry.liveStatus = 'Full';
+                } else {
+                    entry.liveStatus = 'Receipt Part';
+                }
+            });
+
+            return map;
+        }
+
+        // ---------------- 5. KILL STACK MODAL ----------------
+        window.openKillModal = (stackId = '') => {
+            const balances = computeStackBalances();
+            const activeStacks = Object.values(balances).filter(b => b.liveStatus !== 'Vacant');
+            const select = $('kill-stack-select');
+            if (!select) return;
+
+            if (activeStacks.length === 0) {
+                showToast('No active (non-Vacant) stacks available to kill.', 'warning');
+                return;
+            }
+
+            select.innerHTML = activeStacks.map(b => `<option value="${b.stackId}">${b.stackName} (${b.liveStatus} — ${formatMT(b.currentMT)} MT)</option>`).join('');
+            const targetId = stackId && balances[stackId] && balances[stackId].liveStatus !== 'Vacant' ? stackId : activeStacks[0].stackId;
+            select.value = targetId;
+            populateKillModalForStack(targetId);
+
+            const modal = $('kill-modal');
+            if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.populateKillModalForStack = (stackId) => {
+            const bal = computeStackBalances()[stackId];
+            if (!bal) return;
+            setText('kill-info-stack', `${bal.stackName} (${bal.godown || 'Godown'}) • Cycle #${bal.cycleNumber}`);
+            setText('kill-info-commodity', bal.commodityName);
+            setText('kill-info-received', formatMT(bal.totalReceivedMT));
+            setText('kill-info-issued', formatMT(bal.outMT));
+
+            const isGain = bal.currentMT < 0;
+            setText('kill-info-loss-label', isGain ? 'Closing Balance (Storage Gain):' : 'Closing Balance (Storage Loss):');
+            const lossEl = $('kill-info-loss');
+            if (lossEl) {
+                lossEl.textContent = `${formatMT(Math.abs(bal.currentMT))} MT`;
+                lossEl.className = `text-base font-bold ${isGain ? 'text-emerald-600' : 'text-rose-600'}`;
+            }
+
+            const pct = bal.totalReceivedMT > 0 ? ((bal.currentMT / bal.totalReceivedMT) * 100).toFixed(2) : '0.00';
+            setText('kill-info-pct', `${pct}%`);
+            setVal('kill-received-bags', bal.totalReceivedBags);
+            setVal('kill-issued-bags', bal.outBags);
+            setVal('kill-formation-date', bal.formationDate || todayISO());
+            setVal('kill-date', todayISO());
+            setVal('kill-mcr', '');
+            setVal('kill-mci', '');
+            setVal('kill-remarks', '');
+            updateKillCalculations();
+        };
+
+        window.updateKillCalculations = () => {
+            const fVal = getVal('kill-formation-date');
+            const kVal = getVal('kill-date');
+            let days = 0;
+            if (fVal && kVal) days = Math.max(0, Math.round((new Date(kVal) - new Date(fVal)) / 86400000));
+            setVal('kill-days', days);
+
+            const mcrStr = getVal('kill-mcr');
+            const mciStr = getVal('kill-mci');
+            setText('kill-moisture-diff', (mcrStr !== '' && mciStr !== '') ? `${(parseFloat(mcrStr) - parseFloat(mciStr)) >= 0 ? '+' : ''}${(parseFloat(mcrStr) - parseFloat(mciStr)).toFixed(2)}%` : '-');
+
+            const diffBags = (parseInt(getVal('kill-received-bags'), 10) || 0) - (parseInt(getVal('kill-issued-bags'), 10) || 0);
+            const diffEl = $('kill-diff-bags');
+            if (diffEl) {
+                diffEl.value = diffBags < 0 ? `${diffBags} (Gain)` : `${diffBags}`;
+                diffEl.className = `w-full px-3 py-1.5 text-sm bg-slate-100 border border-slate-200 rounded-lg font-bold ${diffBags < 0 ? 'text-emerald-700' : (diffBags > 0 ? 'text-rose-700' : 'text-slate-700')}`;
+            }
+        };
+
+        window.closeKillModal = () => {
+            const modal = $('kill-modal');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        };
+
+        window.confirmKillStack = async (e) => {
+            e.preventDefault();
+            if (!state.user) return;
+            const stackId = getVal('kill-stack-select');
+            const bal = computeStackBalances()[stackId];
+            if (!bal) return;
+
+            const totalReceivedBags = parseInt(getVal('kill-received-bags'), 10) || 0;
+            const totalIssuedBags = parseInt(getVal('kill-issued-bags'), 10) || 0;
+            const diffBags = totalReceivedBags - totalIssuedBags;
+            const mcr = parseFloat(getVal('kill-mcr')) || 0;
+            const mci = parseFloat(getVal('kill-mci')) || 0;
+            const lossPercent = bal.totalReceivedMT > 0 ? parseFloat(((bal.currentMT / bal.totalReceivedMT) * 100).toFixed(2)) : 0;
+
+            const payload = {
+                stackId: bal.stackId,
+                stackName: bal.stackName,
+                cycleNumber: bal.cycleNumber,
+                commodityId: bal.commodityId,
+                commodityName: bal.commodityName,
+                formationDate: getVal('kill-formation-date'),
+                killDate: getVal('kill-date'),
+                days: parseInt(getVal('kill-days'), 10) || 0,
+                totalReceivedMT: bal.totalReceivedMT,
+                totalIssuedMT: parseFloat(bal.outMT.toFixed(5)),
+                lossMT: bal.currentMT,
+                lossPercent,
+                totalReceivedBags,
+                totalIssuedBags,
+                diffBags,
+                mcr: parseFloat(mcr.toFixed(2)),
+                mci: parseFloat(mci.toFixed(2)),
+                moistureDiff: parseFloat((mcr - mci).toFixed(2)),
+                remarks: getVal('kill-remarks'),
+                killedAt: new Date().toISOString()
+            };
+
+            try {
+                await addDoc(getColRef('storage_losses'), payload);
+                await updateDoc(getDocRef('masters_stacks', bal.stackId), {
+                    cycleNumber: bal.cycleNumber + 1,
+                    status: 'Vacant'
+                });
+                closeKillModal();
+                showToast(`Stack ${bal.stackName} killed! Storage loss recorded and stack is now Vacant.`);
+            } catch (err) {
+                console.error(err);
+                showToast('Error killing stack', 'error');
+            }
+        };
+
+        window.deleteStorageLoss = async (id, stackId, prevCycle) => {
+            if (!await askConfirm("Revert / Delete Storage Loss", "Delete this storage loss entry and restore the stack's previous cycle?")) return;
+            try {
+                await deleteDoc(getDocRef('storage_losses', id));
+                if (stackId && prevCycle) {
+                    await updateDoc(getDocRef('masters_stacks', stackId), { cycleNumber: Number(prevCycle) });
+                }
+                showToast('Storage loss entry reverted');
+            } catch (err) {
+                showToast('Error reverting entry', 'error');
+            }
+        };
+
+        // ---------------- 6. NAVIGATION & DROPDOWNS ----------------
+        window.toggleSidebar = () => {
+            const sb = $('sidebar'), bd = $('sidebar-backdrop');
+            if (sb) sb.classList.toggle('-translate-x-full');
+            if (bd) bd.classList.toggle('hidden');
+        };
+
+        window.switchTab = (tab, subTab = null) => {
+            state.activeTab = tab;
+            document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+            const section = $(`tab-${tab}`);
+            if (section) section.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isActive = btn.dataset.nav === tab;
+                btn.className = `nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isActive ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`;
+            });
+
+            const titles = { dashboard: 'Dashboard Overview', masters: 'Masters Management', opening: 'Opening Balance Entry', daily: 'Daily Entry (Inflow & Outflow)', reports: 'Reports & Registers' };
+            setText('page-title', titles[tab] || 'Stack Management System');
+
+            const sb = $('sidebar'), bd = $('sidebar-backdrop');
+            if (sb) sb.classList.add('-translate-x-full');
+            if (bd) bd.classList.add('hidden');
+
+            if (tab === 'daily' && subTab) switchDailySubTab(subTab);
+            if (tab === 'reports' && subTab) selectReport(subTab);
+            refreshUI();
+        };
+
+        function populateDropdowns() {
+            const stackOpts = state.masters_stacks.map(s => `<option value="${s.id}">${s.stackCode || s.name} (${s.godown || 'Godown'})</option>`).join('');
+            const commOpts = state.masters_commodities.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            const srcOpts = state.masters_sources.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+            const roOpts = `<option value="">-- Optional --</option>` + state.masters_ros.map(r => `<option value="${r.id}">${r.roNumber} - ${r.party || ''}</option>`).join('');
+            const rakeOpts = `<option value="">-- Optional --</option>` + state.masters_rakes.map(r => `<option value="${r.id}">${r.rakeNumber}</option>`).join('');
+            const partyOpts = `<option value="">-- Optional --</option>` + state.masters_parties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+
+            const fill = (id, html) => { const el = $(id); if (!el) return; const v = el.value; el.innerHTML = html; if (v) el.value = v; };
+            fill('ob-stack', `<option value="">-- Select Stack --</option>${stackOpts}`);
+            fill('tx-stack', `<option value="">-- Select Stack --</option>${stackOpts}`);
+            fill('rep-stack-select', `<option value="">-- Select Stack --</option>${stackOpts}`);
+            fill('ob-commodity', `<option value="">-- Select Commodity --</option>${commOpts}`);
+            fill('tx-commodity', `<option value="">-- Select Commodity --</option>${commOpts}`);
+            fill('ob-source', `<option value="">-- Select Source --</option>${srcOpts}`);
+            fill('tx-source', `<option value="">-- Optional --</option>${srcOpts}`);
+            fill('tx-ro', roOpts);
+            fill('tx-rake', rakeOpts);
+            fill('tx-party', partyOpts);
+        }
+
+        function refreshUI() {
+            populateDropdowns();
+            if (state.activeTab === 'dashboard') renderDashboard();
+            if (state.activeTab === 'masters') renderMasterTable();
+            if (state.activeTab === 'opening') renderOBTable();
+            if (state.activeTab === 'daily') { renderDailyLog(); onDailyStackChange(); }
+            if (state.activeTab === 'reports') renderReport();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ---------------- 7. DASHBOARD ----------------
+        function renderDashboard() {
+            const balances = Object.values(computeStackBalances());
+            const totalMT = balances.reduce((a, b) => a + b.currentMT, 0);
+            const totalBags = balances.reduce((a, b) => a + b.currentBags, 0);
+            const activeCount = balances.filter(b => b.liveStatus !== 'Vacant').length;
+            const vacantCount = balances.filter(b => b.liveStatus === 'Vacant').length;
+            const issuePartCount = balances.filter(b => b.liveStatus === 'Issue Part').length;
+            const totalLossMT = state.storage_losses.reduce((a, l) => a + (parseFloat(l.lossMT) || 0), 0);
+
+            const kpis = [
+                { label: 'Total Stock', val: `${formatMT(totalMT)} MT`, sub: `${formatNum(totalBags)} Bags`, icon: 'scale', color: 'text-indigo-600 bg-indigo-50' },
+                { label: 'Active Stacks', val: formatNum(activeCount), icon: 'layers', color: 'text-sky-600 bg-sky-50' },
+                { label: 'Vacant Stacks', val: formatNum(vacantCount), icon: 'square', color: 'text-slate-600 bg-slate-100' },
+                { label: 'Issue Part', val: formatNum(issuePartCount), icon: 'arrow-up-right', color: 'text-amber-600 bg-amber-50' },
+                { label: 'Full Stacks', val: formatNum(balances.filter(b => b.liveStatus === 'Full').length), icon: 'check-square', color: 'text-emerald-600 bg-emerald-50' },
+                { label: 'Total Storage Loss', val: `${formatMT(totalLossMT)} MT`, icon: 'trending-down', color: 'text-rose-600 bg-rose-50' }
+            ];
+
+            const kpiEl = $('kpi-grid');
+            if (kpiEl) kpiEl.innerHTML = kpis.map(k => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-start justify-between">
+                    <div>
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">${k.label}</p>
+                        <h4 class="text-lg sm:text-xl font-bold text-slate-900 mt-1">${k.val}</h4>
+                        ${k.sub ? `<p class="text-xs text-slate-500 font-medium mt-0.5">${k.sub}</p>` : ''}
+                    </div>
+                    <div class="p-2 rounded-xl ${k.color}"><i data-lucide="${k.icon}" class="w-4 h-4"></i></div>
+                </div>
+            `).join('');
+
+            const stBody = $('dashboard-stacks-tbody');
+            if (stBody) stBody.innerHTML = balances.length ? balances.map(b => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-bold text-slate-900">${b.stackName} <span class="text-[10px] text-slate-400 font-normal">(C${b.cycleNumber})</span></td>
+                    <td class="px-4 py-3 text-slate-700">${b.commodityName}</td>
+                    <td class="px-4 py-3 text-right text-slate-500">${formatNum(b.maxCapacityBags)}</td>
+                    <td class="px-4 py-3 text-right font-medium">${formatNum(b.currentBags)}</td>
+                    <td class="px-4 py-3 text-right font-bold text-indigo-700">${formatMT(b.currentMT)}</td>
+                    <td class="px-4 py-3">${getStatusBadge(b.liveStatus)}</td>
+                    <td class="px-4 py-3 text-right">
+                        ${b.liveStatus !== 'Vacant'
+                            ? `<button onclick="openKillModal('${b.stackId}')" class="inline-flex items-center gap-1 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold shadow-sm transition"><i data-lucide="skull" class="w-3.5 h-3.5"></i> Kill Stack</button>`
+                            : `<span class="text-xs text-slate-400">Vacant</span>`}
+                    </td>
+                </tr>
+            `).join('') : `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">No stacks found. Add stacks in Masters Management.</td></tr>`;
+
+            const commMap = {};
+            balances.forEach(b => {
+                if (b.commodityName === '-' && b.currentBags === 0) return;
+                if (!commMap[b.commodityName]) commMap[b.commodityName] = { name: b.commodityName, o: 0, i: 0, u: 0, cb: 0, cm: 0 };
+                commMap[b.commodityName].o += b.openingBags; commMap[b.commodityName].i += b.inBags; commMap[b.commodityName].u += b.outBags; commMap[b.commodityName].cb += b.currentBags; commMap[b.commodityName].cm += b.currentMT;
+            });
+            const cBody = $('dashboard-commodity-tbody');
+            const cRows = Object.values(commMap);
+            if (cBody) cBody.innerHTML = cRows.length ? cRows.map(r => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-5 py-3 font-semibold text-slate-900">${r.name}</td>
+                    <td class="px-5 py-3 text-right">${formatNum(r.o)}</td>
+                    <td class="px-5 py-3 text-right text-emerald-700 font-medium">+${formatNum(r.i)}</td>
+                    <td class="px-5 py-3 text-right text-amber-700 font-medium">-${formatNum(r.u)}</td>
+                    <td class="px-5 py-3 text-right font-bold text-slate-900">${formatNum(r.cb)}</td>
+                    <td class="px-5 py-3 text-right font-bold text-indigo-700">${formatMT(r.cm)}</td>
+                </tr>
+            `).join('') : `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">No active commodity stock yet.</td></tr>`;
+        }
+
+        // ---------------- 8. MASTERS CRUD ----------------
+        const masterConfig = {
+            stacks: {
+                title: 'Stacks', col: 'masters_stacks',
+                fields: [
+                    { name: 'stackCode', label: 'Stack Code / Name *', type: 'text', required: true },
+                    { name: 'godown', label: 'Godown / Shed *', type: 'text', required: true },
+                    { name: 'maxCapacityBags', label: 'Max Capacity (Bags) *', type: 'number', min: '0', step: '1', placeholder: 'e.g. 3000', required: true },
+                    { name: 'remarks', label: 'Remarks', type: 'text' }
+                ],
+                headers: ['Stack Code', 'Godown', 'Max Capacity (Bags)', 'Cycle', 'Remarks'],
+                rowFn: (r) => [r.stackCode || r.name || '-', r.godown || '-', formatNum(r.maxCapacityBags ?? r.maxCapacity ?? 0), `C${r.cycleNumber || 1}`, r.remarks || '-']
+            },
+            commodities: {
+                title: 'Commodities', col: 'masters_commodities',
+                fields: [
+                    { name: 'name', label: 'Commodity Name *', type: 'text', required: true },
+                    { name: 'code', label: 'Commodity Code', type: 'text' }
+                ],
+                headers: ['Name', 'Code'],
+                rowFn: (r) => [r.name || '-', r.code || '-']
+            },
+            ros: {
+                title: 'Release Orders (RO)', col: 'masters_ros',
+                fields: [
+                    { name: 'roNumber', label: 'RO Number *', type: 'text', required: true },
+                    { name: 'party', label: 'Party / Agency', type: 'text' },
+                    { name: 'quantityMT', label: 'Quantity (MT)', type: 'number', step: 'any' },
+                    { name: 'date', label: 'RO Date', type: 'date' }
+                ],
+                headers: ['RO Number', 'Party', 'Qty (MT)', 'Date'],
+                rowFn: (r) => [r.roNumber || '-', r.party || '-', formatMT(r.quantityMT), r.date || '-']
+            },
+            rakes: {
+                title: 'Rakes', col: 'masters_rakes',
+                fields: [
+                    { name: 'rakeNumber', label: 'Rake Number *', type: 'text', required: true },
+                    { name: 'date', label: 'Arrival Date', type: 'date' },
+                    { name: 'origin', label: 'Origin Station', type: 'text' }
+                ],
+                headers: ['Rake Number', 'Date', 'Origin'],
+                rowFn: (r) => [r.rakeNumber || '-', r.date || '-', r.origin || '-']
+            },
+            parties: {
+                title: 'Parties / Agencies', col: 'masters_parties',
+                fields: [
+                    { name: 'name', label: 'Party Name *', type: 'text', required: true },
+                    { name: 'contact', label: 'Contact', type: 'text' },
+                    { name: 'type', label: 'Type', type: 'select', options: ['FCI', 'State Agency', 'Rice Mill', 'FPS', 'Other'] }
+                ],
+                headers: ['Name', 'Contact', 'Type'],
+                rowFn: (r) => [r.name || '-', r.contact || '-', r.type || '-']
+            },
+            sources: {
+                title: 'Sources of Receipt', col: 'masters_sources',
+                fields: [
+                    { name: 'name', label: 'Source Name *', type: 'text', required: true },
+                    { name: 'description', label: 'Description', type: 'text' }
+                ],
+                headers: ['Source Name', 'Description'],
+                rowFn: (r) => [r.name || '-', r.description || '-']
+            }
+        };
+
+        let editingMasterId = null;
+
+        window.switchMasterSubTab = (key) => {
+            state.activeMaster = key; editingMasterId = null;
+            document.querySelectorAll('.master-sub-btn').forEach(btn => {
+                btn.className = `master-sub-btn px-4 py-2 rounded-xl text-xs font-semibold transition ${btn.dataset.master === key ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+            });
+            renderMasterForm(); renderMasterTable();
+        };
+
+        function renderMasterForm(record = null) {
+            const cfg = masterConfig[state.activeMaster];
+            setText('master-form-title', record ? `Edit ${cfg.title}` : `Add ${cfg.title}`);
+            setText('master-submit-btn', record ? 'Update Record' : 'Save Record');
+            const wrap = $('master-form-fields');
+            if (!wrap) return;
+            wrap.innerHTML = cfg.fields.map(f => {
+                const val = record ? (record[f.name] ?? (f.name === 'maxCapacityBags' ? (record.maxCapacity ?? '') : '')) : '';
+                if (f.type === 'select') {
+                    return `<div><label class="block text-xs font-semibold text-slate-600 mb-1">${f.label}</label><select name="${f.name}" ${f.required ? 'required' : ''} class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">${f.options.map(o => `<option value="${o}" ${val === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+                }
+                return `<div><label class="block text-xs font-semibold text-slate-600 mb-1">${f.label}</label><input type="${f.type}" name="${f.name}" value="${val}" ${f.min !== undefined ? `min="${f.min}"` : ''} ${f.step ? `step="${f.step}"` : ''} ${f.placeholder ? `placeholder="${f.placeholder}"` : ''} ${f.required ? 'required' : ''} class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></div>`;
+            }).join('');
+        }
+
+        window.resetMasterForm = () => { editingMasterId = null; renderMasterForm(); };
+
+        window.saveMasterRecord = async (e) => {
+            e.preventDefault();
+            if (!state.user) return;
+            const cfg = masterConfig[state.activeMaster];
+            const fd = new FormData(e.target);
+            const data = {};
+            cfg.fields.forEach(f => {
+                if (f.name === 'maxCapacityBags') {
+                    data[f.name] = parseInt(fd.get(f.name), 10) || 0;
+                } else {
+                    data[f.name] = fd.get(f.name) || '';
+                }
+            });
+            try {
+                if (editingMasterId) {
+                    await updateDoc(getDocRef(cfg.col, editingMasterId), data);
+                    showToast('Record updated');
+                } else {
+                    if (state.activeMaster === 'stacks') { data.cycleNumber = 1; data.status = 'Vacant'; }
+                    await addDoc(getColRef(cfg.col), data);
+                    showToast('Record added');
+                }
+                resetMasterForm();
+            } catch (err) { showToast('Error saving record', 'error'); }
+        };
+
+        window.editMasterRecord = (id) => {
+            const cfg = masterConfig[state.activeMaster];
+            const rec = state[cfg.col].find(r => r.id === id);
+            if (!rec) return;
+            editingMasterId = id; renderMasterForm(rec);
+        };
+
+        window.deleteMasterRecord = async (id) => {
+            if (!await askConfirm("Delete Record", "Are you sure you want to delete this master record?") || !state.user) return;
+            await deleteDoc(getDocRef(masterConfig[state.activeMaster].col, id));
+            showToast('Record deleted');
+        };
+
+        window.renderMasterTable = () => {
+            const cfg = masterConfig[state.activeMaster];
+            setText('master-table-title', `${cfg.title} List`);
+            const head = $('master-table-head'), body = $('master-table-body');
+            if (!head || !body) return;
+            head.innerHTML = `<tr>${cfg.headers.map(h => `<th class="px-4 py-3">${h}</th>`).join('')}<th class="px-4 py-3 text-right">Actions</th></tr>`;
+            const q = getVal('master-search').toLowerCase();
+            const rows = state[cfg.col].filter(r => JSON.stringify(r).toLowerCase().includes(q));
+            body.innerHTML = rows.length ? rows.map(r => `
+                <tr class="hover:bg-slate-50">
+                    ${cfg.rowFn(r).map(c => `<td class="px-4 py-3">${c}</td>`).join('')}
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                        <button onclick="editMasterRecord('${r.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
+                        <button onclick="deleteMasterRecord('${r.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
+                    </td>
+                </tr>
+            `).join('') : `<tr><td colspan="${cfg.headers.length + 1}" class="px-4 py-8 text-center text-slate-400">No records found.</td></tr>`;
+        };
+
+        // ---------------- 9. OPENING BALANCE ----------------
+        window.saveOpeningBalance = async (e) => {
+            e.preventDefault();
+            if (!state.user) return;
+            const editId = getVal('ob-edit-id');
+            const stackId = getVal('ob-stack');
+            const bal = computeStackBalances()[stackId];
+            const payload = {
+                stackId,
+                cycleNumber: bal ? bal.cycleNumber : 1,
+                commodityId: getVal('ob-commodity'),
+                sourceId: getVal('ob-source'),
+                date: getVal('ob-date'),
+                weightMT: parseFloat(getVal('ob-weight')) || 0,
+                bags: parseInt(getVal('ob-bags'), 10) || 0,
+                remarks: getVal('ob-remarks')
+            };
+            try {
+                if (editId) { await updateDoc(getDocRef('opening_balances', editId), payload); showToast('Opening balance updated'); }
+                else { await addDoc(getColRef('opening_balances'), payload); showToast('Opening balance saved'); }
+                resetOBForm();
+            } catch (err) { showToast('Error saving opening balance', 'error'); }
+        };
+
+        window.resetOBForm = () => {
+            const f = $('ob-form'); if (f) f.reset();
+            setVal('ob-edit-id', '');
+            setVal('ob-date', todayISO());
+            setText('ob-form-title', 'Set Opening Balance');
+            setText('ob-submit-btn', 'Save Opening Balance');
+        };
+
+        window.editOB = (id) => {
+            const ob = state.opening_balances.find(x => x.id === id);
+            if (!ob) return;
+            setVal('ob-edit-id', ob.id);
+            setVal('ob-date', ob.date || todayISO());
+            setVal('ob-stack', ob.stackId || '');
+            setVal('ob-commodity', ob.commodityId || '');
+            setVal('ob-source', ob.sourceId || '');
+            setVal('ob-bags', ob.bags);
+            setVal('ob-weight', formatMT(ob.weightMT));
+            setVal('ob-remarks', ob.remarks || '');
+            setText('ob-form-title', 'Edit Opening Balance');
+            setText('ob-submit-btn', 'Update Opening Balance');
+        };
+
+        window.deleteOB = async (id) => {
+            if (!await askConfirm("Delete Opening Balance", "Remove this opening balance?") || !state.user) return;
+            await deleteDoc(getDocRef('opening_balances', id));
+            showToast('Opening balance deleted');
+        };
+
+        window.renderOBTable = () => {
+            const balances = computeStackBalances();
+            const q = getVal('ob-search').toLowerCase();
+            const body = $('ob-table-body');
+            if (!body) return;
+            const rows = state.opening_balances.filter(r => {
+                const sn = balances[r.stackId]?.stackName || '';
+                const cn = getNameById('masters_commodities', r.commodityId);
+                return (sn + cn + (r.date || '')).toLowerCase().includes(q);
+            });
+            body.innerHTML = rows.length ? rows.map(r => {
+                const bal = balances[r.stackId];
+                return `<tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 whitespace-nowrap">${r.date}</td>
+                    <td class="px-4 py-3 font-semibold">${bal ? bal.stackName : '-'} <span class="text-xs text-slate-400">(C${r.cycleNumber || 1})</span></td>
+                    <td class="px-4 py-3">${getNameById('masters_commodities', r.commodityId) || '-'}</td>
+                    <td class="px-4 py-3">${getNameById('masters_sources', r.sourceId) || '-'}</td>
+                    <td class="px-4 py-3 text-right font-medium">${formatNum(r.bags)}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-indigo-700">${formatMT(r.weightMT)}</td>
+                    <td class="px-4 py-3">${bal ? getStatusBadge(bal.liveStatus) : '-'}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                        <button onclick="editOB('${r.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
+                        <button onclick="deleteOB('${r.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
+                    </td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No opening balances recorded yet.</td></tr>`;
+        };
+
+        // ---------------- 10. DAILY ENTRY ----------------
+        window.switchDailySubTab = (type) => {
+            state.activeDaily = type;
+            document.querySelectorAll('.daily-sub-btn').forEach(btn => {
+                const active = btn.dataset.daily === type;
+                if (type === 'INFLOW' && active) btn.className = 'daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition bg-emerald-600 text-white shadow-sm';
+                else if (type === 'OUTFLOW' && active) btn.className = 'daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition bg-amber-600 text-white shadow-sm';
+                else btn.className = 'daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition text-slate-600 hover:bg-slate-100';
+            });
+            const isIn = type === 'INFLOW';
+            setText('daily-form-title', isIn ? 'Record Inflow (Receipt)' : 'Record Outflow (Issue)');
+            const ft = $('daily-form-title'); if (ft) ft.className = `text-base font-bold mb-4 ${isIn ? 'text-emerald-700' : 'text-amber-700'}`;
+            setText('daily-log-title', isIn ? 'Recent Inflow (Receipt) Entries' : 'Recent Outflow (Issue) Entries');
+            if ($('tx-source-wrap')) $('tx-source-wrap').classList.toggle('hidden', !isIn);
+            if ($('tx-ro-wrap')) $('tx-ro-wrap').classList.toggle('hidden', isIn);
+            setText('tx-bags-label', isIn ? 'Bags Received *' : 'Bags Issued *');
+            setText('tx-weight-label', isIn ? 'Weight Received (MT) *' : 'Weight Issued (MT) *');
+            const sb = $('tx-submit-btn');
+            if (sb) {
+                sb.textContent = isIn ? 'Save Inflow' : 'Save Outflow';
+                sb.className = `flex-1 py-2.5 px-4 text-white text-sm font-semibold rounded-xl shadow-sm transition ${isIn ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'}`;
+            }
+            resetDailyForm(); renderDailyLog();
+        };
+
+        window.onDailyStackChange = () => {
+            const stackId = getVal('tx-stack');
+            const card = $('daily-stack-info-card');
+            const commSelect = $('tx-commodity');
+            const lockBadge = $('tx-commodity-lock-badge');
+            const killBtn = $('dsi-kill-btn');
+
+            if (!stackId) {
+                if (card) card.classList.add('hidden');
+                if (commSelect) commSelect.disabled = false;
+                if (lockBadge) lockBadge.classList.add('hidden');
+                checkCapacityWarning();
+                return;
+            }
+
+            const bal = computeStackBalances()[stackId];
+            if (!bal) return;
+
+            const remCapBags = Math.max(0, bal.maxCapacityBags - bal.currentBags);
+            if (card) card.classList.remove('hidden');
+            setText('dsi-title', `Stack: ${bal.stackName}`);
+            setText('dsi-subtitle', `${bal.godown || 'Godown'} • Active Cycle #${bal.cycleNumber}`);
+            if ($('dsi-status-badge')) $('dsi-status-badge').innerHTML = getStatusBadge(bal.liveStatus);
+            setText('dsi-commodity', bal.commodityName !== '-' ? bal.commodityName : 'Not Assigned (Vacant)');
+            setText('dsi-ob-mt', `${formatMT(bal.openingMT)} MT`);
+            setText('dsi-ob-bags', `${formatNum(bal.openingBags)} Bags`);
+            setText('dsi-cur-mt', `${formatMT(bal.currentMT)} MT`);
+            setText('dsi-cur-bags', `${formatNum(bal.currentBags)} Bags`);
+            setText('dsi-cap-max', `${formatNum(bal.maxCapacityBags)} Bags`);
+            setText('dsi-cap-rem', `Rem: ${formatNum(remCapBags)} Bags`);
+            setText('dsi-in-mt', `${formatMT(bal.inMT)} MT`);
+            setText('dsi-in-bags', `${formatNum(bal.inBags)} Bags`);
+            setText('dsi-out-mt', `${formatMT(bal.outMT)} MT`);
+            setText('dsi-out-bags', `${formatNum(bal.outBags)} Bags`);
+
+            if (killBtn) {
+                const isVacant = bal.liveStatus === 'Vacant';
+                killBtn.disabled = isVacant;
+                killBtn.title = isVacant ? 'Stack is already Vacant' : 'Kill this stack and record storage loss';
+                setText('dsi-kill-label', isVacant ? 'Vacant' : 'Kill Stack');
+            }
+
+            if (bal.commodityId) {
+                if (commSelect) { commSelect.value = bal.commodityId; commSelect.disabled = true; }
+                if (lockBadge) lockBadge.classList.remove('hidden');
+            } else {
+                if (commSelect) commSelect.disabled = false;
+                if (lockBadge) lockBadge.classList.add('hidden');
+            }
+
+            checkCapacityWarning();
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.checkCapacityWarning = () => {
+            const warnEl = $('dsi-capacity-warning');
+            if (!warnEl) return;
+            const stackId = getVal('tx-stack');
+            const bags = parseInt(getVal('tx-bags'), 10) || 0;
+            if (!stackId || state.activeDaily !== 'INFLOW' || bags <= 0) { warnEl.classList.add('hidden'); return; }
+            const bal = computeStackBalances()[stackId];
+            if (!bal || bal.maxCapacityBags <= 0) { warnEl.classList.add('hidden'); return; }
+            const remCapBags = bal.maxCapacityBags - bal.currentBags;
+            if (bags > remCapBags) {
+                setText('dsi-capacity-warning-text', `Warning: Receipt of ${formatNum(bags)} Bags exceeds remaining capacity of ${formatNum(Math.max(0, remCapBags))} Bags.`);
+                warnEl.classList.remove('hidden');
+            } else {
+                warnEl.classList.add('hidden');
+            }
+        };
+
+        window.saveTransaction = async (e) => {
+            e.preventDefault();
+            if (!state.user) return;
+            const editId = getVal('tx-edit-id');
+            const type = state.activeDaily;
+            const stackId = getVal('tx-stack');
+            const bal = computeStackBalances()[stackId] || { currentBags: 0, currentMT: 0, cycleNumber: 1, commodityId: '' };
+            const bags = parseInt(getVal('tx-bags'), 10) || 0;
+            const weightMT = parseFloat(getVal('tx-weight')) || 0;
+            const allowOver = $('allow-over-issue')?.checked;
+
+            if (type === 'OUTFLOW' && !allowOver) {
+                let availBags = bal.currentBags, availMT = bal.currentMT;
+                if (editId) {
+                    const prev = state.transactions.find(t => t.id === editId);
+                    if (prev && prev.stackId === stackId) { availBags += parseInt(prev.bags, 10) || 0; availMT += parseFloat(prev.weightMT) || 0; }
+                }
+                if (bags > availBags || weightMT > availMT + 0.00001) {
+                    showToast(`Insufficient balance! Available: ${availBags} Bags / ${formatMT(availMT)} MT`, 'error');
+                    return;
+                }
+            }
+
+            const payload = {
+                stackId,
+                cycleNumber: bal.cycleNumber || 1,
+                type,
+                date: getVal('tx-date'),
+                commodityId: getVal('tx-commodity') || bal.commodityId || '',
+                sourceId: type === 'INFLOW' ? getVal('tx-source') : '',
+                roId: type === 'OUTFLOW' ? getVal('tx-ro') : '',
+                rakeId: getVal('tx-rake'),
+                partyId: getVal('tx-party'),
+                weightMT,
+                bags,
+                remarks: getVal('tx-remarks'),
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                if (editId) { await updateDoc(getDocRef('transactions', editId), payload); showToast('Transaction updated'); }
+                else { await addDoc(getColRef('transactions'), payload); showToast(`${type === 'INFLOW' ? 'Inflow' : 'Outflow'} recorded`); }
+                resetDailyForm(); onDailyStackChange();
+            } catch (err) { showToast('Error saving transaction', 'error'); }
+        };
+
+        window.resetDailyForm = () => {
+            const f = $('daily-form'); if (f) f.reset();
+            setVal('tx-edit-id', '');
+            setVal('tx-date', todayISO());
+            if ($('daily-stack-info-card')) $('daily-stack-info-card').classList.add('hidden');
+            if ($('dsi-capacity-warning')) $('dsi-capacity-warning').classList.add('hidden');
+            if ($('tx-commodity')) $('tx-commodity').disabled = false;
+            if ($('tx-commodity-lock-badge')) $('tx-commodity-lock-badge').classList.add('hidden');
+        };
+
+        window.editTransaction = (id) => {
+            const tx = state.transactions.find(t => t.id === id);
+            if (!tx) return;
+            setVal('tx-edit-id', tx.id);
+            setVal('tx-date', tx.date);
+            setVal('tx-stack', tx.stackId);
+            setVal('tx-commodity', tx.commodityId);
+            if (tx.type === 'INFLOW') setVal('tx-source', tx.sourceId || '');
+            else setVal('tx-ro', tx.roId || '');
+            setVal('tx-rake', tx.rakeId || '');
+            setVal('tx-party', tx.partyId || '');
+            setVal('tx-bags', tx.bags);
+            setVal('tx-weight', formatMT(tx.weightMT));
+            setVal('tx-remarks', tx.remarks || '');
+            onDailyStackChange();
+        };
+
+        window.deleteTransaction = async (id) => {
+            if (!await askConfirm("Delete Entry", "Delete this transaction entry?") || !state.user) return;
+            await deleteDoc(getDocRef('transactions', id));
+            showToast('Entry deleted');
+        };
+
+        window.renderDailyLog = () => {
+            const dateFilter = getVal('tx-filter-date');
+            const q = getVal('tx-search').toLowerCase();
+            const body = $('daily-log-tbody');
+            if (!body) return;
+            const balances = computeStackBalances();
+            const rows = state.transactions
+                .filter(t => t.type === state.activeDaily && (!dateFilter || t.date === dateFilter))
+                .filter(t => {
+                    const txt = `${balances[t.stackId]?.stackName || ''} ${getNameById('masters_commodities', t.commodityId)} ${getNameById('masters_ros', t.roId, 'roNumber')} ${getNameById('masters_parties', t.partyId)}`.toLowerCase();
+                    return txt.includes(q);
+                })
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            body.innerHTML = rows.length ? rows.map(r => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 whitespace-nowrap">${r.date}</td>
+                    <td class="px-4 py-3 font-semibold">${balances[r.stackId]?.stackName || '-'} <span class="text-xs text-slate-400">(C${r.cycleNumber || 1})</span></td>
+                    <td class="px-4 py-3">${getNameById('masters_commodities', r.commodityId) || '-'}</td>
+                    <td class="px-4 py-3">${r.type === 'INFLOW' ? (getNameById('masters_sources', r.sourceId) || '-') : (getNameById('masters_ros', r.roId, 'roNumber') || '-')}</td>
+                    <td class="px-4 py-3">${getNameById('masters_parties', r.partyId) || '-'} ${r.rakeId ? `<span class="text-xs text-slate-400">(${getNameById('masters_rakes', r.rakeId, 'rakeNumber')})</span>` : ''}</td>
+                    <td class="px-4 py-3 text-right font-semibold ${r.type === 'INFLOW' ? 'text-emerald-700' : 'text-amber-700'}">${formatNum(r.bags)}</td>
+                    <td class="px-4 py-3 text-right font-semibold">${formatMT(r.weightMT)}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                        <button onclick="editTransaction('${r.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
+                        <button onclick="deleteTransaction('${r.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
+                    </td>
+                </tr>
+            `).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No entries found.</td></tr>`;
+        };
+
+        // ---------------- 11. REPORTS & REGISTERS ----------------
+        window.selectReport = (rep) => {
+            state.activeReport = rep;
+            document.querySelectorAll('.rep-btn').forEach(btn => {
+                btn.className = `rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${btn.dataset.rep === rep ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+            });
+            if ($('rep-date-controls')) $('rep-date-controls').classList.toggle('hidden', !['daily_receipt', 'daily_issue', 'storage_loss'].includes(rep));
+            if ($('rep-stack-control')) $('rep-stack-control').classList.toggle('hidden', rep !== 'stack_ledger');
+            renderReport();
+        };
+
+        window.renderReport = () => {
+            const rep = state.activeReport;
+            const fromDate = getVal('rep-from-date');
+            const toDate = getVal('rep-to-date');
+            const thead = $('report-thead'), tbody = $('report-tbody'), tfoot = $('report-tfoot');
+            if (!thead || !tbody || !tfoot) return;
+
+            let title = '', subtitle = '', headers = [], rows = [], footer = [];
+            const balances = Object.values(computeStackBalances());
+            const balMap = computeStackBalances();
+
+            if (rep === 'daily_receipt' || rep === 'daily_issue') {
+                const isIn = rep === 'daily_receipt';
+                title = isIn ? 'Daily Statement of Receipt (Inflow)' : 'Daily Statement of Issue (Outflow)';
+                subtitle = `Period: ${fromDate || 'All'} to ${toDate || 'All'}`;
+                headers = ['Date', 'Stack', 'Commodity', isIn ? 'Source' : 'RO No.', 'Party', 'Rake', 'Bags', 'Weight (MT)'];
+                const filtered = state.transactions.filter(t => t.type === (isIn ? 'INFLOW' : 'OUTFLOW') && (!fromDate || t.date >= fromDate) && (!toDate || t.date <= toDate));
+                let tb = 0, tm = 0;
+                rows = filtered.map(t => {
+                    tb += parseInt(t.bags, 10) || 0; tm += parseFloat(t.weightMT) || 0;
+                    return [t.date, balMap[t.stackId]?.stackName || '-', getNameById('masters_commodities', t.commodityId), isIn ? getNameById('masters_sources', t.sourceId) : getNameById('masters_ros', t.roId, 'roNumber'), getNameById('masters_parties', t.partyId), getNameById('masters_rakes', t.rakeId, 'rakeNumber'), formatNum(t.bags), formatMT(t.weightMT)];
+                });
+                footer = ['TOTAL', '', '', '', '', '', formatNum(tb), formatMT(tm)];
+            } else if (rep === 'commodity_balance') {
+                title = 'Commodity-wise Stock Balance';
+                subtitle = 'Active Cycle Opening + Receipts − Issues = Closing Balance';
+                headers = ['Commodity', 'Opening Bags', 'Receipts Bags', 'Issues Bags', 'Closing Bags', 'Closing Wt (MT)'];
+                const map = {};
+                balances.forEach(b => {
+                    if (b.commodityName === '-' && b.currentBags === 0) return;
+                    if (!map[b.commodityName]) map[b.commodityName] = { c: b.commodityName, o: 0, i: 0, u: 0, cb: 0, cm: 0 };
+                    map[b.commodityName].o += b.openingBags; map[b.commodityName].i += b.inBags; map[b.commodityName].u += b.outBags; map[b.commodityName].cb += b.currentBags; map[b.commodityName].cm += b.currentMT;
+                });
+                let tb = 0, tm = 0;
+                rows = Object.values(map).map(m => { tb += m.cb; tm += m.cm; return [m.c, formatNum(m.o), formatNum(m.i), formatNum(m.u), formatNum(m.cb), formatMT(m.cm)]; });
+                footer = ['TOTAL', '', '', '', formatNum(tb), formatMT(tm)];
+            } else if (['part_receipt', 'part_issue', 'full_stacks', 'vacant_stacks'].includes(rep)) {
+                const targetMap = { part_receipt: 'Receipt Part', part_issue: 'Issue Part', full_stacks: 'Full', vacant_stacks: 'Vacant' };
+                const target = targetMap[rep];
+                const showKill = target !== 'Vacant';
+                title = `${target} Stacks Register`;
+                subtitle = `Automatically filtered stacks with status = "${target}"`;
+                headers = ['Stack', 'Godown', 'Commodity', 'Max Cap (Bags)', 'Rem Cap (Bags)', 'Current Bags', 'Current Wt (MT)', 'Status', ...(showKill ? ['Action'] : [])];
+                const filtered = balances.filter(b => b.liveStatus === target);
+                let tb = 0, tm = 0;
+                rows = filtered.map(b => {
+                    tb += b.currentBags; tm += b.currentMT;
+                    const remBags = Math.max(0, b.maxCapacityBags - b.currentBags);
+                    const r = [b.stackName, b.godown, b.commodityName, formatNum(b.maxCapacityBags), formatNum(remBags), formatNum(b.currentBags), formatMT(b.currentMT), getStatusBadge(b.liveStatus)];
+                    if (showKill) r.push(`<button onclick="openKillModal('${b.stackId}')" class="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold"><i data-lucide="skull" class="w-3 h-3"></i> Kill Stack</button>`);
+                    return r;
+                });
+                footer = ['TOTAL', '', '', '', '', formatNum(tb), formatMT(tm), '', ...(showKill ? [''] : [])];
+            } else if (rep === 'stack_ledger') {
+                const stackId = getVal('rep-stack-select');
+                const bal = balMap[stackId];
+                const lKillBtn = $('rep-ledger-kill-btn');
+                if (lKillBtn) lKillBtn.classList.toggle('hidden', !(bal && bal.liveStatus !== 'Vacant'));
+                title = `Complete Stack Ledger ${bal ? `— ${bal.stackName}` : ''}`;
+                subtitle = 'Chronological Opening, Receipt, Issue & Kill History';
+                headers = ['Date', 'Particulars', 'Cycle', 'Ref / Source / RO', 'In (MT)', 'Out (MT)', 'Bal (MT)'];
+                if (stackId) {
+                    const events = [];
+                    state.opening_balances.filter(o => o.stackId === stackId).forEach(o => events.push({ date: o.date, type: 'OB', cycle: o.cycleNumber || 1, ref: getNameById('masters_sources', o.sourceId), inMT: parseFloat(o.weightMT) || 0, outMT: 0 }));
+                    state.transactions.filter(t => t.stackId === stackId).forEach(t => events.push({ date: t.date, type: t.type === 'INFLOW' ? 'Receipt' : 'Issue', cycle: t.cycleNumber || 1, ref: t.type === 'INFLOW' ? getNameById('masters_sources', t.sourceId) : getNameById('masters_ros', t.roId, 'roNumber'), inMT: t.type === 'INFLOW' ? (parseFloat(t.weightMT) || 0) : 0, outMT: t.type === 'OUTFLOW' ? (parseFloat(t.weightMT) || 0) : 0 }));
+                    state.storage_losses.filter(l => l.stackId === stackId).forEach(l => events.push({ date: l.killDate, type: 'KILLED', cycle: l.cycleNumber || 1, ref: `Loss: ${formatMT(l.lossMT)} MT`, inMT: 0, outMT: 0, isKill: true }));
+                    events.sort((a, b) => a.cycle - b.cycle || (a.date || '').localeCompare(b.date || ''));
+                    let run = 0;
+                    rows = events.map(ev => {
+                        if (ev.isKill) { run = 0; return [ev.date, `<span class="text-rose-600 font-bold">STACK KILLED</span>`, `C${ev.cycle}`, ev.ref, '-', '-', '0']; }
+                        run += ev.inMT - ev.outMT;
+                        return [ev.date, ev.type, `C${ev.cycle}`, ev.ref || '-', ev.inMT ? formatMT(ev.inMT) : '-', ev.outMT ? formatMT(ev.outMT) : '-', formatMT(run)];
+                    });
+                    footer = ['ACTIVE BALANCE', '', '', '', '', '', formatMT(run)];
+                }
+            } else if (rep === 'storage_loss') {
+                title = 'Storage Loss Table (Killed Stacks)';
+                subtitle = 'Permanent record of closing balance losses/gains, bags, formation date, days stored & moisture (MCR/MCI)';
+                headers = ['Stack', 'Cycle', 'Commodity', 'Date of Formation', 'Date of Issue (Kill Date)', 'Days', 'Recd MT', 'Issued MT', 'Loss / Gain MT', 'Loss %', 'Recd Bags', 'Issued Bags', 'Diff/Loss Bags', 'MCR %', 'MCI %', 'Remarks', 'Action'];
+                const filtered = state.storage_losses.filter(l => (!fromDate || l.killDate >= fromDate) && (!toDate || l.killDate <= toDate)).sort((a, b) => (b.killDate || '').localeCompare(a.killDate || ''));
+                let tr = 0, ti = 0, tl = 0, trb = 0, tib = 0, tlb = 0;
+                rows = filtered.map(l => {
+                    tr += parseFloat(l.totalReceivedMT) || 0; ti += parseFloat(l.totalIssuedMT) || 0; tl += parseFloat(l.lossMT) || 0;
+                    trb += parseInt(l.totalReceivedBags, 10) || 0; tib += parseInt(l.totalIssuedBags, 10) || 0; tlb += parseInt(l.diffBags, 10) || 0;
+                    const isGain = (l.lossMT || 0) < 0;
+                    const isBagGain = (l.diffBags || 0) < 0;
+                    return [
+                        l.stackName, `C${l.cycleNumber || 1}`, l.commodityName, l.formationDate || '-', l.killDate || '-', l.days ?? '-',
+                        formatMT(l.totalReceivedMT), formatMT(l.totalIssuedMT),
+                        `<span class="font-bold ${isGain ? 'text-emerald-600' : 'text-rose-600'}">${formatMT(l.lossMT)} ${isGain ? '(Gain)' : ''}</span>`,
+                        `${l.lossPercent ?? 0}%`,
+                        formatNum(l.totalReceivedBags), formatNum(l.totalIssuedBags),
+                        `<span class="font-semibold ${isBagGain ? 'text-emerald-600' : 'text-rose-600'}">${formatNum(l.diffBags)} ${isBagGain ? '(Gain)' : ''}</span>`,
+                        l.mcr !== undefined ? `${Number(l.mcr).toFixed(2)}%` : '-',
+                        l.mci !== undefined ? `${Number(l.mci).toFixed(2)}%` : '-',
+                        l.remarks || '-',
+                        `<button onclick="deleteStorageLoss('${l.id}','${l.stackId}',${l.cycleNumber})" class="text-rose-600 hover:underline text-xs font-semibold">Revert</button>`
+                    ];
+                });
+                footer = ['TOTAL', '', '', '', '', '', formatMT(tr), formatMT(ti), formatMT(tl), '', formatNum(trb), formatNum(tib), formatNum(tlb), '', '', '', ''];
+            }
+
+            setText('report-title', title);
+            setText('report-subtitle', subtitle);
+            thead.innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-3 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
+            tbody.innerHTML = rows.length ? rows.map(r => `<tr class="hover:bg-slate-50">${r.map(c => `<td class="px-4 py-2.5 whitespace-nowrap">${c ?? '-'}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${headers.length}" class="px-4 py-8 text-center text-slate-400">No data available for this report.</td></tr>`;
+            tfoot.innerHTML = footer.length ? `<tr>${footer.map(c => `<td class="px-4 py-3 whitespace-nowrap">${c}</td>`).join('')}</tr>` : '';
+            state.currentReportCSV = { filename: `${rep}_${todayISO()}.csv`, headers, rows: rows.map(r => r.map(c => String(c ?? '').replace(/<[^>]*>/g, ''))) };
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.exportReportCSV = () => {
+            const { filename, headers, rows } = state.currentReportCSV;
+            if (!rows.length) { showToast('No data to export', 'warning'); return; }
+            const csv = [headers.join(','), ...rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+            showToast('CSV exported');
+        };
+
+        // ---------------- 12. BOOTSTRAP ----------------
+        setText('current-date-display', new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+        setVal('ob-date', todayISO());
+        setVal('tx-date', todayISO());
+        switchMasterSubTab('stacks');
+        switchDailySubTab('INFLOW');
+        selectReport('daily_receipt');
+        switchTab('dashboard');
+        initAuthAndSync();
+    </script>
+</body>
+</html>
