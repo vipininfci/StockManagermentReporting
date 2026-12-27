@@ -548,9 +548,47 @@
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Source of Receipt</label>
                                 <select id="tx-source" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
                             </div>
+                            <div id="tx-receipt-type-wrap">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Receipt Type *</label>
+                                <select id="tx-receipt-type" onchange="onReceiptTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 font-medium">
+                                    <option value="MOVEMENT">From Movement (Rake / Road)</option>
+                                    <option value="PROCUREMENT">From Procurement</option>
+                                </select>
+                            </div>
+                            <div id="tx-movement-mode-wrap">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Movement Mode</label>
+                                <select id="tx-movement-mode" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                                    <option value="RAKE">By Rake</option>
+                                    <option value="ROAD">By Road</option>
+                                </select>
+                            </div>
+                            <div id="tx-depot-wrap">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">From Depot *</label>
+                                <input type="text" id="tx-depot" placeholder="e.g. FSD Naini / Depot Name" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                            </div>
                             <div id="tx-ro-wrap" class="hidden">
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Release Order (RO)</label>
                                 <select id="tx-ro" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">RR / Challan / Ref No.</label>
+                                <input type="text" id="tx-ref-no" placeholder="e.g. RR-102 / CH-45" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div id="tx-rake-wrap">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Rake</label>
+                                <select id="tx-rake" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                            </div>
+                            <div id="tx-agency-wrap" class="hidden">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Agency *</label>
+                                <input type="text" id="tx-agency" placeholder="e.g. FCI / State Agency / PACS" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div id="tx-party-wrap">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Party / Agency</label>
+                                <select id="tx-party" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                            </div>
+                            <div id="tx-centre-wrap" class="hidden">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Procurement Centre *</label>
+                                <input type="text" id="tx-centre" placeholder="e.g. Mandi / Centre Name" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">RR / Challan / Ref No.</label>
@@ -1599,8 +1637,26 @@
             const submitBtn = $('tx-submit-btn');
             if (submitBtn) { submitBtn.textContent = isIn ? 'Save Receipt' : 'Save Issue'; submitBtn.className = `flex-1 py-2.5 px-4 text-white text-sm font-semibold rounded-xl shadow-sm transition ${isIn ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'}`; }
             if ($('tx-source-wrap')) $('tx-source-wrap').classList.toggle('hidden', !isIn);
+            if ($('tx-receipt-type-wrap')) $('tx-receipt-type-wrap').classList.toggle('hidden', !isIn);
             if ($('tx-ro-wrap')) $('tx-ro-wrap').classList.toggle('hidden', isIn);
-            resetDailyForm(); renderDailyLog();
+            resetDailyForm();
+            onReceiptTypeChange();
+            renderDailyLog();
+        };
+
+        window.onReceiptTypeChange = () => {
+            const isIn = state.activeDaily === 'INFLOW';
+            const recType = getVal('tx-receipt-type') || 'MOVEMENT';
+            const isMovement = isIn && recType === 'MOVEMENT';
+            const isProcurement = isIn && recType === 'PROCUREMENT';
+
+            if ($('tx-movement-mode-wrap')) $('tx-movement-mode-wrap').classList.toggle('hidden', !isMovement);
+            if ($('tx-depot-wrap')) $('tx-depot-wrap').classList.toggle('hidden', !isMovement);
+            if ($('tx-rake-wrap')) $('tx-rake-wrap').classList.toggle('hidden', isProcurement);
+
+            if ($('tx-agency-wrap')) $('tx-agency-wrap').classList.toggle('hidden', !isProcurement);
+            if ($('tx-centre-wrap')) $('tx-centre-wrap').classList.toggle('hidden', !isProcurement);
+            if ($('tx-party-wrap')) $('tx-party-wrap').classList.toggle('hidden', isMovement);
         };
 
         window.onDailyStackChange = () => {
@@ -1647,12 +1703,24 @@
             const moistureRaw = getVal('tx-moisture');
             const moisture = moistureRaw !== '' ? parseFloat(moistureRaw) : null;
 
+            const isIn = type === 'INFLOW';
+            const receiptType = isIn ? (getVal('tx-receipt-type') || 'MOVEMENT') : '';
+            const isMovement = isIn && receiptType === 'MOVEMENT';
+            const isProcurement = isIn && receiptType === 'PROCUREMENT';
+
             const payload = {
                 stackId, cycleNumber: bal.cycleNumber || 1, type, date: getVal('tx-date'),
                 commodityId: getVal('tx-commodity') || bal.commodityId || '',
-                sourceId: type === 'INFLOW' ? getVal('tx-source') : '',
-                roId: type === 'OUTFLOW' ? getVal('tx-ro') : '',
-                refNo: getVal('tx-ref-no'), rakeId: getVal('tx-rake'), partyId: getVal('tx-party'),
+                sourceId: isIn ? getVal('tx-source') : '',
+                receiptType,
+                movementMode: isMovement ? (getVal('tx-movement-mode') || 'RAKE') : '',
+                fromDepot: isMovement ? getVal('tx-depot').trim() : '',
+                agency: isProcurement ? getVal('tx-agency').trim() : '',
+                centre: isProcurement ? getVal('tx-centre').trim() : '',
+                roId: !isIn ? getVal('tx-ro') : '',
+                refNo: getVal('tx-ref-no'),
+                rakeId: isProcurement ? '' : getVal('tx-rake'),
+                partyId: isMovement ? '' : getVal('tx-party'),
                 vehicleNo: getVal('tx-vehicle'), weightMT, bags, moisture,
                 remarks: getVal('tx-remarks'), createdAt: new Date().toISOString()
             };
@@ -1672,19 +1740,32 @@
         window.resetDailyForm = () => {
             if ($('daily-form')) $('daily-form').reset();
             setVal('tx-edit-id', ''); setVal('tx-date', todayISO());
+            setVal('tx-receipt-type', 'MOVEMENT');
+            setVal('tx-movement-mode', 'RAKE');
             if ($('daily-stack-info-card')) $('daily-stack-info-card').classList.add('hidden');
             if ($('dsi-capacity-warning')) $('dsi-capacity-warning').classList.add('hidden');
             if ($('tx-commodity')) $('tx-commodity').disabled = false;
             if ($('tx-commodity-lock-badge')) $('tx-commodity-lock-badge').classList.add('hidden');
+            onReceiptTypeChange();
         };
 
         window.editTransaction = (id) => {
             const tx = state.transactions.find(t => t.id === id); if (!tx) return;
             setVal('tx-edit-id', tx.id); setVal('tx-date', tx.date); setVal('tx-stack', tx.stackId); setVal('tx-commodity', tx.commodityId);
-            if (tx.type === 'INFLOW') setVal('tx-source', tx.sourceId || ''); else setVal('tx-ro', tx.roId || '');
+            if (tx.type === 'INFLOW') {
+                setVal('tx-source', tx.sourceId || '');
+                setVal('tx-receipt-type', tx.receiptType || 'MOVEMENT');
+                setVal('tx-movement-mode', tx.movementMode || 'RAKE');
+                setVal('tx-depot', tx.fromDepot || '');
+                setVal('tx-agency', tx.agency || '');
+                setVal('tx-centre', tx.centre || '');
+            } else {
+                setVal('tx-ro', tx.roId || '');
+            }
             setVal('tx-ref-no', tx.refNo || ''); setVal('tx-rake', tx.rakeId || ''); setVal('tx-party', tx.partyId || '');
             setVal('tx-vehicle', tx.vehicleNo || ''); setVal('tx-bags', tx.bags); setVal('tx-weight', formatMT(tx.weightMT));
             setVal('tx-moisture', tx.moisture !== null && tx.moisture !== undefined ? tx.moisture : ''); setVal('tx-remarks', tx.remarks || '');
+            onReceiptTypeChange();
             onDailyStackChange();
         };
 
@@ -1698,9 +1779,20 @@
             const dateFilter = getVal('tx-filter-date'), q = getVal('tx-search').toLowerCase(), body = $('daily-log-tbody'); if (!body) return;
             const balances = computeStackBalances();
             const rows = state.transactions.filter(t => t.type === state.activeDaily && (!dateFilter || t.date === dateFilter))
-                .filter(t => `${balances[t.stackId]?.stackName || ''} ${getNameById('masters_commodities', t.commodityId)} ${t.refNo || ''} ${getNameById('masters_parties', t.partyId)}`.toLowerCase().includes(q))
+                .filter(t => `${balances[t.stackId]?.stackName || ''} ${getNameById('masters_commodities', t.commodityId)} ${t.refNo || ''} ${t.fromDepot || ''} ${t.agency || ''} ${t.centre || ''} ${getNameById('masters_parties', t.partyId)}`.toLowerCase().includes(q))
                 .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-            body.innerHTML = rows.length ? rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-3 whitespace-nowrap">${r.date}</td><td class="px-4 py-3 font-semibold">${balances[r.stackId]?.stackName || '-'} <span class="text-xs text-slate-400">(C${r.cycleNumber || 1})</span></td><td class="px-4 py-3">${getNameById('masters_commodities', r.commodityId)}</td><td class="px-4 py-3">${r.refNo || (r.type === 'INFLOW' ? getNameById('masters_sources', r.sourceId) : getNameById('masters_ros', r.roId, 'roNumber'))}</td><td class="px-4 py-3">${getNameById('masters_parties', r.partyId)} ${r.rakeId ? `<span class="text-xs text-slate-400">(${getNameById('masters_rakes', r.rakeId, 'rakeNumber')})</span>` : ''}</td><td class="px-4 py-3 text-right font-semibold ${r.type === 'INFLOW' ? 'text-emerald-700' : 'text-amber-700'}">${formatNum(r.bags)}</td><td class="px-4 py-3 text-right font-semibold">${formatMT(r.weightMT)}</td><td class="px-4 py-3 text-right text-slate-500">${r.moisture !== null && r.moisture !== undefined ? r.moisture + '%' : '-'}</td><td class="px-4 py-3 text-right whitespace-nowrap space-x-2"><button onclick="editTransaction('${r.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button><button onclick="deleteTransaction('${r.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button></td></tr>`).join('') : `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No entries found.</td></tr>`;
+            body.innerHTML = rows.length ? rows.map(r => {
+                let refCol = r.refNo || (r.type === 'INFLOW' ? getNameById('masters_sources', r.sourceId) : getNameById('masters_ros', r.roId, 'roNumber'));
+                let partyRakeCol = `${getNameById('masters_parties', r.partyId)} ${r.rakeId ? `<span class="text-xs text-slate-400">(${getNameById('masters_rakes', r.rakeId, 'rakeNumber')})</span>` : ''}`;
+                if (r.type === 'INFLOW' && r.receiptType === 'MOVEMENT') {
+                    refCol = `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 mr-1">${r.movementMode || 'MOVEMENT'}</span> ${r.fromDepot || refCol || '-'}`;
+                    partyRakeCol = r.rakeId ? `Rake: ${getNameById('masters_rakes', r.rakeId, 'rakeNumber')}` : '<span class="text-slate-400 text-xs">No Party (Depot)</span>';
+                } else if (r.type === 'INFLOW' && r.receiptType === 'PROCUREMENT') {
+                    refCol = `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 mr-1">PROC</span> ${r.centre || refCol || '-'}`;
+                    partyRakeCol = [r.agency, getNameById('masters_parties', r.partyId) !== '-' ? getNameById('masters_parties', r.partyId) : ''].filter(Boolean).join(' • ') || '-';
+                }
+                return `<tr class="hover:bg-slate-50"><td class="px-4 py-3 whitespace-nowrap">${r.date}</td><td class="px-4 py-3 font-semibold">${balances[r.stackId]?.stackName || '-'} <span class="text-xs text-slate-400">(C${r.cycleNumber || 1})</span></td><td class="px-4 py-3">${getNameById('masters_commodities', r.commodityId)}</td><td class="px-4 py-3">${refCol}</td><td class="px-4 py-3">${partyRakeCol}</td><td class="px-4 py-3 text-right font-semibold ${r.type === 'INFLOW' ? 'text-emerald-700' : 'text-amber-700'}">${formatNum(r.bags)}</td><td class="px-4 py-3 text-right font-semibold">${formatMT(r.weightMT)}</td><td class="px-4 py-3 text-right text-slate-500">${r.moisture !== null && r.moisture !== undefined ? r.moisture + '%' : '-'}</td><td class="px-4 py-3 text-right whitespace-nowrap space-x-2"><button onclick="editTransaction('${r.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button><button onclick="deleteTransaction('${r.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button></td></tr>`;
+            }).join('') : `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No entries found.</td></tr>`;
         };
 
         // ---------------- 11. REPORTS & REGISTERS ----------------
@@ -1737,11 +1829,26 @@
                 const isIn = rep === 'daily_receipt';
                 title = isIn ? 'Daily Statement of Receipt' : 'Daily Statement of Issue';
                 subtitle = `Period: ${fromDate || 'All'} to ${toDate || 'All'}`;
-                headers = ['Date', 'Stack', 'Commodity', 'Ref / Source / RO', 'Party', 'Rake', 'Bags', 'Weight (Qtls)'];
+                headers = isIn
+                    ? ['Date', 'Stack', 'Commodity', 'Receipt Type', 'Depot / Centre', 'Agency / Party', 'Rake / Mode', 'Ref No.', 'Bags', 'Weight (Qtls)']
+                    : ['Date', 'Stack', 'Commodity', 'Ref / RO', 'Party', 'Rake', 'Bags', 'Weight (Qtls)'];
                 const filtered = state.transactions.filter(t => t.type === (isIn ? 'INFLOW' : 'OUTFLOW') && (!fromDate || t.date >= fromDate) && (!toDate || t.date <= toDate));
                 let tb = 0, tm = 0;
-                rows = filtered.map(t => { tb += parseInt(t.bags, 10) || 0; tm += parseFloat(t.weightMT) || 0; return [t.date, balMap[t.stackId]?.stackName || '-', getNameById('masters_commodities', t.commodityId), t.refNo || (isIn ? getNameById('masters_sources', t.sourceId) : getNameById('masters_ros', t.roId, 'roNumber')), getNameById('masters_parties', t.partyId), getNameById('masters_rakes', t.rakeId, 'rakeNumber'), formatNum(t.bags), formatMT(t.weightMT)]; });
-                footer = ['TOTAL', '', '', '', '', '', formatNum(tb), formatMT(tm)];
+                rows = filtered.map(t => {
+                    tb += parseInt(t.bags, 10) || 0;
+                    tm += parseFloat(t.weightMT) || 0;
+                    if (isIn) {
+                        const rType = t.receiptType === 'PROCUREMENT' ? 'Procurement' : (t.receiptType === 'MOVEMENT' ? 'Movement' : 'Receipt');
+                        const loc = t.receiptType === 'PROCUREMENT' ? (t.centre || '-') : (t.fromDepot || '-');
+                        const agParty = t.receiptType === 'MOVEMENT' ? '-' : ([t.agency, getNameById('masters_parties', t.partyId) !== '-' ? getNameById('masters_parties', t.partyId) : ''].filter(Boolean).join(' / ') || '-');
+                        const modeRake = t.receiptType === 'MOVEMENT' ? `${t.movementMode || 'RAKE'}${t.rakeId ? ` (${getNameById('masters_rakes', t.rakeId, 'rakeNumber')})` : ''}` : '-';
+                        return [t.date, balMap[t.stackId]?.stackName || '-', getNameById('masters_commodities', t.commodityId), rType, loc, agParty, modeRake, t.refNo || '-', formatNum(t.bags), formatMT(t.weightMT)];
+                    }
+                    return [t.date, balMap[t.stackId]?.stackName || '-', getNameById('masters_commodities', t.commodityId), t.refNo || getNameById('masters_ros', t.roId, 'roNumber'), getNameById('masters_parties', t.partyId), getNameById('masters_rakes', t.rakeId, 'rakeNumber'), formatNum(t.bags), formatMT(t.weightMT)];
+                });
+                footer = isIn
+                    ? ['TOTAL', '', '', '', '', '', '', '', formatNum(tb), formatMT(tm)]
+                    : ['TOTAL', '', '', '', '', '', formatNum(tb), formatMT(tm)];
             } else if (rep === 'commodity_balance') {
                 title = 'Commodity-wise Stock Balance'; subtitle = 'Opening + Receipts − Issues = Closing Balance';
                 headers = ['Commodity', 'Opening Bags', 'Receipts Bags', 'Issues Bags', 'Closing Bags', 'Closing Wt (Qtls)'];
