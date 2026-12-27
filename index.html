@@ -446,7 +446,16 @@
                                     </select>
                                 </div>
 
-                                <!-- Movement Fields (Transfer In) -->
+                                <!-- Issue Type (Only for OUTFLOW) -->
+                                <div id="tx-issue-type-wrap" class="hidden">
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Issue Type *</label>
+                                    <select id="tx-issue-type" onchange="onIssueTypeChange()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 font-medium">
+                                        <option value="TRANSFER_OUT">Transfer Out to Depot</option>
+                                        <option value="SCHEME_ISSUE">Issue in Schemes</option>
+                                    </select>
+                                </div>
+
+                                <!-- Movement Fields (Transfer In / Transfer Out) -->
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div id="tx-movement-mode-wrap">
                                         <label class="block text-xs font-semibold text-slate-600 mb-1">Movement Mode *</label>
@@ -456,7 +465,7 @@
                                         </select>
                                     </div>
                                     <div id="tx-depot-wrap">
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">From Depot *</label>
+                                        <label id="tx-depot-label" class="block text-xs font-semibold text-slate-600 mb-1">From Depot *</label>
                                         <input type="text" id="tx-depot" placeholder="e.g. FSD Naini / Depot Name" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500">
                                     </div>
                                 </div>
@@ -473,27 +482,29 @@
                                     </div>
                                 </div>
 
-                                <!-- Issue-only Fields (RO, Party, Rake) -->
+                                <!-- Scheme Issue Fields (RO + Auto-fetched Party & Scheme) -->
                                 <div id="tx-ro-wrap" class="hidden">
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Release Order (RO)</label>
-                                    <select id="tx-ro" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500"></select>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Release Order No. *</label>
+                                    <select id="tx-ro" onchange="onROChange()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500"></select>
                                 </div>
 
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div id="tx-party-wrap" class="hidden">
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Party / Agency</label>
-                                        <select id="tx-party" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500"></select>
-                                    </div>
-                                    <div id="tx-rake-wrap" class="hidden">
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Rake</label>
-                                        <select id="tx-rake" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500"></select>
-                                    </div>
-                                </div>
-
-                                <!-- Single Shared Ref No. (RR/Challan for Movement, Lot No. for Procurement, Challan/Ref for Issue) & Vehicle/Truck No. -->
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div id="tx-ro-autofetch-wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     <div>
-                                        <label id="tx-ref-label" class="block text-xs font-semibold text-slate-600 mb-1">RR No / Challan No. *</label>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Party (Auto-fetched)</label>
+                                        <input type="text" id="tx-ro-party-display" readonly placeholder="Select Release Order..."
+                                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-100 text-slate-700 cursor-not-allowed">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Scheme (Auto-fetched)</label>
+                                        <input type="text" id="tx-ro-scheme-display" readonly placeholder="Select Release Order..."
+                                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-100 text-slate-700 cursor-not-allowed">
+                                    </div>
+                                </div>
+
+                                <!-- Shared Ref No. (RR/Challan for Movement/Transfer Out, Lot No. for Procurement) & Vehicle/Truck No. -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div id="tx-ref-no-wrap">
+                                        <label id="tx-ref-label" class="block text-xs font-semibold text-slate-600 mb-1">RR No. / Challan No. *</label>
                                         <input type="text" id="tx-ref-no" placeholder="e.g. RR-102 / CH-45" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
                                     </div>
                                     <div>
@@ -570,7 +581,7 @@
                             <select id="rep-type" onchange="renderReport()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 font-medium">
                                 <option value="stack_position">Current Stack Position (Live + Capacity Exceeded)</option>
                                 <option value="daily_receipt">Daily Statement of Receipt (Transfer In &amp; Procurement)</option>
-                                <option value="daily_issue">Daily Statement of Issue</option>
+                                <option value="daily_issue">Daily Statement of Issue (Transfer Out &amp; Schemes)</option>
                                 <option value="godown_stock">Godown-wise Stock Summary</option>
                                 <option value="commodity_balance">Commodity-wise Stock Balance</option>
                                 <option value="capacity_report">Stack Capacity Report (MT)</option>
@@ -655,6 +666,51 @@
                         Confirm Kill &amp; Set VACANT
                     </button>
                     <button type="button" onclick="closeKillModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MADE-UP BAGS POP-OUT MODAL ==================== -->
+    <div id="madeup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-amber-600 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i data-lucide="package-plus" class="w-5 h-5"></i>
+                    <span>Add Made-Up Bags</span>
+                </div>
+                <button type="button" onclick="closeMadeUpModal()" class="text-amber-100 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="confirmAddMadeUpBags(event)" class="p-5 space-y-4">
+                <input type="hidden" id="madeup-stack-id">
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed">
+                    Transaction Issue Bags exceed the current Balance Bags in this stack. Add <b>Made-Up Bags</b> below to adjust the stack balance, then continue with your Issue transaction.
+                </div>
+                <div id="madeup-summary" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Made-Up Bags to Add *</label>
+                        <input type="number" id="madeup-bags" min="1" step="1" required
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Date *</label>
+                        <input type="date" id="madeup-date" required
+                            class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Remarks</label>
+                    <input type="text" id="madeup-remarks" placeholder="e.g. Made-up bags added during Issue"
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500">
+                </div>
+                <div class="flex gap-2 pt-1">
+                    <button type="submit" class="flex-1 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                        Add Made-Up Bags &amp; Back to Issue
+                    </button>
+                    <button type="button" onclick="closeMadeUpModal()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">
                         Cancel
                     </button>
                 </div>
@@ -914,7 +970,7 @@
             const st1 = { id: 'st1', godownId: 'g1', shedId: 's1', stackNo: '1A01', maxBags: 3000, capacityKgPerBag: 50, capacityMT: 150, status: 'ACTIVE' };
             const st2 = { id: 'st2', godownId: 'g1', shedId: 's1', stackNo: '1A02', maxBags: 3000, capacityKgPerBag: 50, capacityMT: 150, status: 'ACTIVE' };
             const p1 = { id: 'p1', name: 'State Civil Supplies', type: 'PDS Agency', contact: '9876543210' };
-            const ro1 = { id: 'ro1', roNumber: 'RO-2026-001', commodityId: 'c1', partyId: 'p1', qtyQtls: 500, date: todayStr() };
+            const ro1 = { id: 'ro1', roNumber: 'RO-2026-001', commodityId: 'c1', partyId: 'p1', scheme: 'NFSA / TPDS', qtyQtls: 500, date: todayStr() };
             const rk1 = { id: 'rk1', rakeNumber: 'RK-101', date: todayStr(), remarks: 'Mainline Rake' };
 
             state.masters_godowns = [g1];
@@ -924,59 +980,35 @@
             state.masters_parties = [p1];
             state.masters_ros = [ro1];
             state.masters_rakes = [rk1];
-            state.opening_balances = [{
-                id: 'ob1', stackId: 'st1', cycleNumber: 1, commodityId: 'c1',
-                bags: 1000, weightMT: 500.00000, date: todayStr(), createdAt: new Date().toISOString()
-            }];
+            state.opening_balances = [
+                { id: 'ob1', stackId: 'st1', cycleNumber: 1, commodityId: 'c1', bags: 1000, weightMT: 500.0, date: '2026-12-01' }
+            ];
+            state.transactions = [
+                {
+                    id: 'tx1', stackId: 'st1', cycleNumber: 1, type: 'INFLOW', receiptType: 'MOVEMENT',
+                    movementMode: 'RAKE', fromDepot: 'FSD Naini', refNo: 'RR-2026-88', vehicleNo: '',
+                    commodityId: 'c1', bags: 2125, weightMT: 1060.25, moisture: 13.4, date: '2026-12-10', remarks: 'Demo Receipt'
+                }
+            ];
+            state.stack_kills = [];
+            state.audit_logs = [
+                { id: 'au1', user: 'vipininfci@gmail.com', action: 'DEMO_INIT', details: 'Initialized demo godown dataset', timestamp: new Date().toISOString() }
+            ];
         }
 
-        // ---------------- 5. NAVIGATION ----------------
-        window.toggleMobileMenu = () => {
-            $('sidebar-nav').classList.toggle('hidden');
-        };
-
-        window.switchTab = (tab) => {
-            state.activeTab = tab;
-            ['dashboard', 'masters', 'opening', 'daily', 'reports'].forEach(t => {
-                const sec = $(`tab-${t}`);
-                if (sec) sec.classList.toggle('hidden', t !== tab);
-            });
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                const active = btn.dataset.tab === tab;
-                btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left ${active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`;
-            });
-            const titles = {
-                dashboard: ['Godown Dashboard', 'Live stock position, capacity utilization & operational alerts'],
-                masters: ['Master Data Management', 'Manage Godowns, Sheds, Stacks, Commodities, ROs, Rakes & Parties'],
-                opening: ['Excel Opening Stock Upload', 'Upload first-time static stock sheet, preview & confirm posting'],
-                daily: ['Daily Receipt & Issue', 'Fast stock entry in Bags & Actual Weight (Qtls)'],
-                reports: ['Reports & Registers', 'Blueprint statements, registers, stack ledger & audit trail']
-            };
-            setText('page-title', titles[tab][0]);
-            setText('page-subtitle', titles[tab][1]);
-
-            if (tab === 'masters') switchMasterSubTab(state.activeMaster);
-            if (tab === 'daily') switchDailySubTab(state.activeDaily);
-            if (tab === 'reports') renderReport();
-            if (tab === 'dashboard') renderDashboard();
-            if (tab === 'opening') renderOpeningTable();
-            if (window.lucide) window.lucide.createIcons();
-        };
-
-        // ---------------- 6. BLUEPRINT STOCK & STATUS ENGINE ----------------
+        // ---------------- 5. CORE STOCK & STATUS ENGINE (Blueprint Sections 5, 6, 7, 8, 9, 10) ----------------
         function computeStackPositions() {
             const map = {};
-            const today = new Date();
+            const nowMs = Date.now();
 
             state.masters_stacks.forEach(st => {
-                const kills = state.stack_kills
-                    .filter(k => k.stackId === st.id)
-                    .sort((a, b) => (a.cycleNumber || 1) - (b.cycleNumber || 1));
-                const currentCycle = kills.length + 1;
+                const kills = state.stack_kills.filter(k => k.stackId === st.id);
+                const maxKilledCycle = kills.reduce((m, k) => Math.max(m, parseInt(k.cycleNumber, 10) || 1), 0);
+                const activeCycle = maxKilledCycle + 1;
 
-                const obs = state.opening_balances.filter(o => o.stackId === st.id && (o.cycleNumber || 1) === currentCycle);
+                const obs = state.opening_balances.filter(o => o.stackId === st.id && (parseInt(o.cycleNumber, 10) || 1) === activeCycle);
                 const txs = state.transactions
-                    .filter(t => t.stackId === st.id && (t.cycleNumber || 1) === currentCycle)
+                    .filter(t => t.stackId === st.id && (parseInt(t.cycleNumber, 10) || 1) === activeCycle)
                     .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
 
                 let bags = 0;
@@ -992,61 +1024,65 @@
                 obs.forEach(o => {
                     bags += parseInt(o.bags, 10) || 0;
                     weightQtls += parseFloat(o.weightMT) || 0;
-                    if (o.commodityId) commodityId = o.commodityId;
+                    if (!commodityId && o.commodityId) commodityId = o.commodityId;
                     hasReceipt = true;
                     lastReceiptDate = o.date || lastReceiptDate;
-                    lastTx = { type: 'OPENING', date: o.date };
+                    lastTx = { type: 'Opening', date: o.date || '-' };
                 });
 
                 txs.forEach(t => {
-                    if (t.commodityId) commodityId = t.commodityId;
                     const b = parseInt(t.bags, 10) || 0;
                     const w = parseFloat(t.weightMT) || 0;
+                    if (!commodityId && t.commodityId) commodityId = t.commodityId;
                     if (t.type === 'INFLOW') {
                         bags += b;
                         weightQtls += w;
                         hasReceipt = true;
-                        lastReceiptDate = t.date;
+                        lastReceiptDate = t.date || lastReceiptDate;
                         if (t.moisture !== null && t.moisture !== undefined && t.moisture !== '') recMoist.push(parseFloat(t.moisture));
                         lastTx = { type: t.receiptType === 'PROCUREMENT' ? 'Procurement' : 'Transfer In', date: t.date };
+                    } else if (t.type === 'MADE_UP') {
+                        bags += b;
+                        weightQtls += w;
+                        lastTx = { type: 'Made Up Bags', date: t.date };
                     } else {
                         bags -= b;
                         weightQtls -= w;
                         hasIssue = true;
                         if (t.moisture !== null && t.moisture !== undefined && t.moisture !== '') issMoist.push(parseFloat(t.moisture));
-                        lastTx = { type: 'Issue', date: t.date };
+                        lastTx = { type: t.issueType === 'TRANSFER_OUT' ? 'Transfer Out' : 'Issue (Scheme)', date: t.date };
                     }
                 });
 
                 const maxBags = parseInt(st.maxBags, 10) || 0;
-                const capKg = parseFloat(st.capacityKgPerBag) || 50;
-                const capacityMT = (maxBags * capKg) / 1000;
+                const kgPerBag = parseFloat(st.capacityKgPerBag) || 50;
+                const capacityMT = st.capacityMT ? parseFloat(st.capacityMT) : (maxBags * kgPerBag) / 1000;
+                const capacityExceeded = maxBags > 0 && bags > maxBags;
 
                 // Blueprint Section 6: Stack Status Engine
                 let stackStatus = 'VACANT';
-                if (!hasReceipt && !hasIssue) {
+                if (!hasReceipt && !hasIssue && bags === 0) {
                     stackStatus = 'VACANT';
-                    commodityId = ''; // Commodity MUST be blank when VACANT
+                    commodityId = ''; // Blueprint Rule: Commodity MUST be NULL/BLANK when VACANT
                 } else if (hasIssue) {
-                    // Once Issue begins, stays UNDER ISSUE even if Bags == 0 until Kill
+                    // Critical: Zero bags after issue remains UNDER ISSUE until Stack Kill
                     stackStatus = 'UNDER ISSUE';
                 } else if (maxBags > 0 && bags >= maxBags) {
                     stackStatus = 'FULL';
-                } else {
+                } else if (hasReceipt) {
                     stackStatus = 'UNDER RECEIPT';
                 }
 
-                const capacityExceeded = maxBags > 0 && bags > maxBags;
                 const amcr = recMoist.length ? (recMoist.reduce((a, b) => a + b, 0) / recMoist.length).toFixed(2) : null;
                 const amci = issMoist.length ? (issMoist.reduce((a, b) => a + b, 0) / issMoist.length).toFixed(2) : null;
 
-                // Blueprint Section 8: Full / 10-Day AMCR Prompt
+                // Blueprint Section 8: FULL / 10-Day AMCR Prompt
                 let daysSinceReceipt = 0;
                 if (lastReceiptDate) {
-                    const diffMs = today - new Date(lastReceiptDate);
-                    daysSinceReceipt = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                    const diff = nowMs - new Date(lastReceiptDate).getTime();
+                    daysSinceReceipt = Math.floor(diff / (1000 * 60 * 60 * 24));
                 }
-                const needsAmcrReview = !amcr && (stackStatus === 'FULL' || (stackStatus === 'UNDER RECEIPT' && daysSinceReceipt >= 10));
+                const needsAmcrReview = (stackStatus === 'FULL' && !amcr) || (stackStatus === 'UNDER RECEIPT' && daysSinceReceipt >= 10 && !amcr);
 
                 map[st.id] = {
                     stackId: st.id,
@@ -1055,129 +1091,189 @@
                     shedId: st.shedId,
                     godownName: getNameById('masters_godowns', st.godownId, 'godownName'),
                     shedName: getNameById('masters_sheds', st.shedId, 'shedName'),
-                    commodityId,
-                    commodityName: commodityId ? getNameById('masters_commodities', commodityId, 'name') : '',
+                    cycleNumber: activeCycle,
+                    commodityId: stackStatus === 'VACANT' ? '' : commodityId,
+                    commodityName: stackStatus === 'VACANT' ? '' : getNameById('masters_commodities', commodityId, 'name'),
                     maxBags,
-                    capacityKgPerBag: capKg,
+                    capacityKgPerBag: kgPerBag,
                     capacityMT,
                     currentBags: bags,
                     currentWeightQtls: weightQtls,
+                    capacityExceeded,
                     amcr,
                     amci,
                     stackStatus,
-                    capacityExceeded,
-                    cycleNumber: currentCycle,
                     lastTx,
                     daysSinceReceipt,
                     needsAmcrReview,
-                    active: st.status !== 'INACTIVE'
+                    status: st.status || 'ACTIVE'
                 };
             });
+
             return map;
         }
 
-        // ---------------- 7. DASHBOARD RENDER ----------------
+        // ---------------- 6. NAVIGATION ----------------
+        window.toggleMobileMenu = () => {
+            $('sidebar-nav').classList.toggle('hidden');
+            $('sidebar-nav').classList.toggle('flex');
+        };
+
+        window.switchTab = (tab) => {
+            state.activeTab = tab;
+            ['dashboard', 'masters', 'opening', 'daily', 'reports'].forEach(t => {
+                const sec = $(`tab-${t}`);
+                if (sec) sec.classList.toggle('hidden', t !== tab);
+            });
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition text-left ${active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`;
+            });
+
+            const titles = {
+                dashboard: ['Godown Dashboard', 'Live stock position, capacity utilization & operational alerts'],
+                masters: ['Master Data Management', 'Godowns, Sheds, Stacks, Commodities, Release Orders, Rakes & Parties'],
+                opening: ['Excel Opening Stock Upload', 'Upload static opening stock sheet → Preview → Confirm & Post'],
+                daily: ['Daily Receipt & Issue', 'Fast stock inflow (Transfer In / Procurement) & outflow (Transfer Out / Schemes)'],
+                reports: ['Reports & Registers', 'Blueprint-compliant operational statements, registers & CSV export']
+            };
+            setText('page-title', titles[tab][0]);
+            setText('page-subtitle', titles[tab][1]);
+
+            if (tab === 'masters') switchMasterSubTab(state.activeMaster);
+            if (tab === 'opening') renderOBTable();
+            if (tab === 'daily') {
+                populateDailyDropdowns();
+                switchDailySubTab(state.activeDaily);
+            }
+            if (tab === 'reports') {
+                populateReportStackFilter();
+                renderReport();
+            }
+            if (tab === 'dashboard') renderDashboard();
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        function renderAll() {
+            if ($('app-shell').classList.contains('hidden')) return;
+            renderDashboard();
+            if (state.activeTab === 'masters') renderMasterTable();
+            if (state.activeTab === 'opening') renderOBTable();
+            if (state.activeTab === 'daily') {
+                populateDailyDropdowns();
+                renderDailyLog();
+            }
+            if (state.activeTab === 'reports') {
+                populateReportStackFilter();
+                renderReport();
+            }
+        }
+
+        // ---------------- 7. DASHBOARD RENDERING ----------------
         window.renderDashboard = () => {
             const posMap = computeStackPositions();
             const list = Object.values(posMap);
 
-            let totalCapMT = 0, totalStockQtls = 0;
-            let vacant = 0, underRec = 0, underIss = 0, full = 0;
-            const reminders = [];
+            let totalCapMT = 0;
+            let totalStockQtls = 0;
+            let vacant = 0, receipt = 0, issue = 0, full = 0;
 
             list.forEach(p => {
-                if (p.active) totalCapMT += p.capacityMT;
-                if (p.currentWeightQtls > 0) totalStockQtls += p.currentWeightQtls;
+                if (p.status === 'ACTIVE') totalCapMT += p.capacityMT;
+                totalStockQtls += p.currentWeightQtls;
                 if (p.stackStatus === 'VACANT') vacant++;
-                else if (p.stackStatus === 'UNDER RECEIPT') underRec++;
-                else if (p.stackStatus === 'UNDER ISSUE') underIss++;
+                else if (p.stackStatus === 'UNDER RECEIPT') receipt++;
+                else if (p.stackStatus === 'UNDER ISSUE') issue++;
                 else if (p.stackStatus === 'FULL') full++;
-                if (p.needsAmcrReview) reminders.push(p);
             });
 
             const totalStockMT = totalStockQtls / 100;
-            const utilPct = totalCapMT > 0 ? (totalStockMT / totalCapMT) * 100 : 0;
+            const utilPct = totalCapMT > 0 ? Math.min(999, (totalStockMT / totalCapMT) * 100) : 0;
 
-            let totalLoss = 0, totalGain = 0, totalMadeUp = 0;
-            state.stack_kills.forEach(k => {
-                totalLoss += parseFloat(k.storageLossQtls) || 0;
-                totalGain += parseFloat(k.storageGainQtls) || 0;
-                totalMadeUp += parseInt(k.madeUpBags, 10) || 0;
-            });
-
-            setText('kpi-capacity-mt', `${formatMT(totalCapMT)} MT`);
+            const totalLoss = state.stack_kills.reduce((s, k) => s + (parseFloat(k.storageLossQtls) || 0), 0);
+            const totalGain = state.stack_kills.reduce((s, k) => s + (parseFloat(k.storageGainQtls) || 0), 0);
+            const killMadeUp = state.stack_kills.reduce((s, k) => s + (parseInt(k.madeUpBags, 10) || 0), 0);
+            const txMadeUp = state.transactions.filter(t => t.type === 'MADE_UP').reduce((s, t) => s + (parseInt(t.bags, 10) || 0), 0);
+            const totalMadeUp = killMadeUp + txMadeUp;
             setText('kpi-stock-mt', `${formatMT(totalStockMT)} MT`);
             setText('kpi-stock-qtls', `${formatQtls(totalStockQtls)} Qtls (÷ 100)`);
             setText('kpi-utilization', `${utilPct.toFixed(1)}%`);
-            if ($('kpi-utilization-bar')) $('kpi-utilization-bar').style.width = `${Math.min(100, utilPct)}%`;
+            if ($('kpi-utilization-bar')) $('kpi-utilization-bar').style.width = `${Math.min(100, Math.max(0, utilPct))}%`;
             setText('kpi-vacant', vacant);
-            setText('kpi-receipt', underRec);
-            setText('kpi-issue', underIss);
+            setText('kpi-receipt', receipt);
+            setText('kpi-issue', issue);
             setText('kpi-full', full);
             setText('kpi-loss', `${formatQtls(totalLoss)} Qtls`);
             setText('kpi-gain', `${formatQtls(totalGain)} Qtls`);
             setText('kpi-madeup', `${formatNum(totalMadeUp)} Bags`);
 
-            // AMCR Reminders
+            // AMCR Reminders (Blueprint Section 8)
+            const reminders = list.filter(p => p.needsAmcrReview);
             const remBox = $('amcr-reminders-box');
             const remList = $('amcr-reminders-list');
             if (reminders.length) {
                 remBox.classList.remove('hidden');
-                remList.innerHTML = reminders.map(r =>
-                    `<div>• Stack <b>${r.stackName}</b> (${r.commodityName || '-'}) — Status: <b>${r.stackStatus}</b>${r.stackStatus === 'UNDER RECEIPT' ? ` (${r.daysSinceReceipt} days since last receipt)` : ''}. Please review/update AMCR moisture.</div>`
-                ).join('');
+                remList.innerHTML = reminders.map(r => `
+                    <div class="flex items-center justify-between bg-white/80 px-3 py-1.5 rounded-lg border border-amber-200">
+                        <span><b>Stack ${r.stackName}</b> (${r.commodityName || '-'}) is <b>${r.stackStatus}</b>${r.stackStatus === 'UNDER RECEIPT' ? ` with ${r.daysSinceReceipt} days since last receipt` : ''} — AMCR review recommended.</span>
+                        <span class="text-[11px] font-semibold text-amber-700">Non-blocking</span>
+                    </div>
+                `).join('');
             } else {
                 remBox.classList.add('hidden');
             }
 
-            // Stack Position Table
-            const q = getVal('dash-search').toLowerCase();
-            const filtered = list.filter(p => `${p.stackName} ${p.godownName} ${p.shedName} ${p.commodityName} ${p.stackStatus}`.toLowerCase().includes(q));
-            const tbody = $('dash-stack-tbody');
-            const badgeCls = {
-                'VACANT': 'bg-slate-100 text-slate-600',
+            // Current Stack Position Table
+            const q = getVal('dash-search').trim().toLowerCase();
+            const filtered = list.filter(p => !q || `${p.stackName} ${p.godownName} ${p.shedName} ${p.commodityName} ${p.stackStatus}`.toLowerCase().includes(q));
+
+            const statusColors = {
+                'VACANT': 'bg-slate-100 text-slate-700',
                 'UNDER RECEIPT': 'bg-emerald-50 text-emerald-700 border border-emerald-200',
                 'UNDER ISSUE': 'bg-amber-50 text-amber-700 border border-amber-200',
                 'FULL': 'bg-indigo-50 text-indigo-700 border border-indigo-200'
             };
 
+            const tbody = $('dash-stack-tbody');
             tbody.innerHTML = filtered.length ? filtered.map(p => `
                 <tr class="hover:bg-slate-50">
                     <td class="px-4 py-3 font-bold text-slate-900">${p.stackName} <span class="text-[10px] font-normal text-slate-400">C${p.cycleNumber}</span></td>
                     <td class="px-4 py-3 text-slate-600">${p.godownName} / ${p.shedName}</td>
-                    <td class="px-4 py-3 font-medium">${p.commodityName || '<span class="text-slate-400">—</span>'}</td>
+                    <td class="px-4 py-3 font-medium">${p.commodityName || '<span class="text-slate-400">-</span>'}</td>
                     <td class="px-4 py-3 text-right">${formatNum(p.maxBags)}</td>
-                    <td class="px-4 py-3 text-right font-bold ${p.capacityExceeded ? 'text-rose-600' : 'text-slate-900'}">${formatNum(p.currentBags)}</td>
+                    <td class="px-4 py-3 text-right font-bold ${p.currentBags < 0 ? 'text-rose-600' : 'text-slate-900'}">${formatNum(p.currentBags)}</td>
                     <td class="px-4 py-3 text-right">${formatMT(p.capacityMT)}</td>
                     <td class="px-4 py-3">
                         ${p.capacityExceeded
-                            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Capacity Exceeded</span>'
-                            : '<span class="text-[11px] text-slate-400">Within Limit</span>'}
+                            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Capacity Exceeded</span>'
+                            : '<span class="text-slate-400 text-[11px]">Normal</span>'}
                     </td>
                     <td class="px-4 py-3 text-right font-semibold">${formatQtls(p.currentWeightQtls)}</td>
-                    <td class="px-4 py-3 text-right text-slate-500">${p.amcr ? p.amcr + '%' : '-'} / ${p.amci ? p.amci + '%' : '-'}</td>
-                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls[p.stackStatus]}">${p.stackStatus}</span></td>
+                    <td class="px-4 py-3 text-right text-slate-600">${p.amcr ? p.amcr + '%' : '-'} / ${p.amci ? p.amci + '%' : '-'}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${statusColors[p.stackStatus] || ''}">${p.stackStatus}</span>
+                    </td>
                     <td class="px-4 py-3 text-right">
-                        ${p.stackStatus === 'UNDER ISSUE'
-                            ? `<button onclick="openKillModal('${p.stackId}')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold rounded-lg transition">Kill Stack</button>`
+                        ${p.stackStatus !== 'VACANT'
+                            ? `<button onclick="openKillModal('${p.stackId}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-semibold transition">Kill Stack</button>`
                             : '<span class="text-slate-300 text-[11px]">—</span>'}
                     </td>
                 </tr>
-            `).join('') : `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">No stacks configured yet. Add Stacks in Masters or upload Opening Excel.</td></tr>`;
+            `).join('') : `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">No stacks configured yet. Add Stacks in Masters or upload Opening Stock Excel.</td></tr>`;
         };
 
         // ---------------- 8. MASTERS CRUD ----------------
-        const masterConfig = {
+        const MASTER_CONFIG = {
             godowns: {
                 title: 'Godown', col: 'masters_godowns',
                 headers: ['Code', 'Godown Name', 'Location', 'Status'],
                 fields: () => [
                     { id: 'godownCode', label: 'Godown Code *', type: 'text', required: true, placeholder: 'e.g. G-01' },
                     { id: 'godownName', label: 'Godown Name *', type: 'text', required: true, placeholder: 'e.g. Godown 1' },
-                    { id: 'location', label: 'Location', type: 'text', placeholder: 'e.g. Naini Complex' },
+                    { id: 'location', label: 'Location', type: 'text', placeholder: 'e.g. North Wing' },
                     { id: 'status', label: 'Status', type: 'select', options: [['ACTIVE', 'ACTIVE'], ['INACTIVE', 'INACTIVE']] }
                 ],
-                rowFn: (r) => [r.godownCode || '-', r.godownName || '-', r.location || '-', r.status || 'ACTIVE']
+                rowFn: (r) => [r.godownCode, r.godownName, r.location || '-', r.status || 'ACTIVE']
             },
             sheds: {
                 title: 'Shed', col: 'masters_sheds',
@@ -1188,66 +1284,78 @@
                     { id: 'shedName', label: 'Shed Name *', type: 'text', required: true, placeholder: 'e.g. Shed 1A' },
                     { id: 'status', label: 'Status', type: 'select', options: [['ACTIVE', 'ACTIVE'], ['INACTIVE', 'INACTIVE']] }
                 ],
-                rowFn: (r) => [getNameById('masters_godowns', r.godownId, 'godownName'), r.shedCode || '-', r.shedName || '-', r.status || 'ACTIVE']
+                rowFn: (r) => [getNameById('masters_godowns', r.godownId, 'godownName'), r.shedCode, r.shedName, r.status || 'ACTIVE']
             },
             stacks: {
                 title: 'Stack', col: 'masters_stacks',
                 headers: ['Stack No.', 'Godown / Shed', 'Max Bags', 'Kg/Bag', 'Capacity MT', 'Status'],
                 fields: () => [
-                    { id: 'godownId', label: 'Godown *', type: 'select', required: true, options: state.masters_godowns.map(g => [g.id, `${g.godownCode} - ${g.godownName}`]) },
-                    { id: 'shedId', label: 'Shed *', type: 'select', required: true, options: state.masters_sheds.map(s => [s.id, `${s.shedCode} - ${s.shedName}`]) },
+                    { id: 'godownId', label: 'Godown *', type: 'select', required: true, options: state.masters_godowns.map(g => [g.id, g.godownName]) },
+                    { id: 'shedId', label: 'Shed *', type: 'select', required: true, options: state.masters_sheds.map(s => [s.id, s.shedName]) },
                     { id: 'stackNo', label: 'Stack No. *', type: 'text', required: true, placeholder: 'e.g. 1A01' },
-                    { id: 'maxBags', label: 'Max Bags (Nominal Reference) *', type: 'number', required: true, placeholder: '3000' },
-                    { id: 'capacityKgPerBag', label: 'Capacity Weight/Bag (Kg) *', type: 'number', required: true, defaultVal: 50 },
+                    { id: 'maxBags', label: 'Max Bags (Nominal) *', type: 'number', required: true, defaultVal: 3000, oninput: 'updateStackCapPreview()' },
+                    { id: 'capacityKgPerBag', label: 'Capacity Weight / Bag (Kg) *', type: 'number', step: '0.001', required: true, defaultVal: 50, oninput: 'updateStackCapPreview()' },
+                    { id: 'capacityMT', label: 'Calculated Capacity (MT)', type: 'number', step: '0.001', readonly: true, defaultVal: '150.000' },
                     { id: 'status', label: 'Status', type: 'select', options: [['ACTIVE', 'ACTIVE'], ['INACTIVE', 'INACTIVE']] }
                 ],
-                rowFn: (r) => {
-                    const cap = ((parseInt(r.maxBags, 10) || 0) * (parseFloat(r.capacityKgPerBag) || 50)) / 1000;
-                    return [r.stackNo, `${getNameById('masters_godowns', r.godownId, 'godownName')} / ${getNameById('masters_sheds', r.shedId, 'shedName')}`, formatNum(r.maxBags), r.capacityKgPerBag || 50, formatMT(cap), r.status || 'ACTIVE'];
-                }
+                rowFn: (r) => [
+                    r.stackNo,
+                    `${getNameById('masters_godowns', r.godownId, 'godownName')} / ${getNameById('masters_sheds', r.shedId, 'shedName')}`,
+                    formatNum(r.maxBags),
+                    r.capacityKgPerBag || 50,
+                    formatMT(r.capacityMT || ((r.maxBags || 0) * (r.capacityKgPerBag || 50) / 1000)),
+                    r.status || 'ACTIVE'
+                ]
             },
             commodities: {
                 title: 'Commodity', col: 'masters_commodities',
                 headers: ['Code', 'Commodity Name', 'Variety'],
                 fields: () => [
                     { id: 'code', label: 'Code *', type: 'text', required: true, placeholder: 'e.g. RICE-A' },
-                    { id: 'name', label: 'Commodity Name *', type: 'text', required: true, placeholder: 'e.g. Rice' },
+                    { id: 'name', label: 'Commodity Name *', type: 'text', required: true, placeholder: 'e.g. Rice / Wheat' },
                     { id: 'variety', label: 'Variety', type: 'text', placeholder: 'e.g. Grade-A / FAQ' }
                 ],
-                rowFn: (r) => [r.code || '-', r.name || '-', r.variety || '-']
+                rowFn: (r) => [r.code || '-', r.name, r.variety || '-']
             },
             ros: {
                 title: 'Release Order (RO)', col: 'masters_ros',
-                headers: ['RO Number', 'Date', 'Commodity', 'Party', 'Qty (Qtls)'],
+                headers: ['RO Number', 'Date', 'Commodity', 'Party', 'Scheme', 'Qty (Qtls)'],
                 fields: () => [
                     { id: 'roNumber', label: 'RO Number *', type: 'text', required: true, placeholder: 'e.g. RO-2026-001' },
                     { id: 'date', label: 'RO Date *', type: 'date', required: true, defaultVal: todayStr() },
                     { id: 'commodityId', label: 'Commodity *', type: 'select', required: true, options: state.masters_commodities.map(c => [c.id, c.name]) },
-                    { id: 'partyId', label: 'Party', type: 'select', options: [['', '-- Select --'], ...state.masters_parties.map(p => [p.id, p.name])] },
+                    { id: 'partyId', label: 'Party *', type: 'select', required: true, options: [['', '-- Select Party --'], ...state.masters_parties.map(p => [p.id, p.name])] },
+                    { id: 'scheme', label: 'Scheme *', type: 'text', required: true, placeholder: 'e.g. NFSA / TPDS / OMSS / Welfare' },
                     { id: 'qtyQtls', label: 'RO Quantity (Qtls)', type: 'number', step: '0.00001' }
                 ],
-                rowFn: (r) => [r.roNumber, r.date || '-', getNameById('masters_commodities', r.commodityId), getNameById('masters_parties', r.partyId), formatQtls(r.qtyQtls)]
+                rowFn: (r) => [r.roNumber, r.date || '-', getNameById('masters_commodities', r.commodityId), getNameById('masters_parties', r.partyId), r.scheme || '-', formatQtls(r.qtyQtls)]
             },
             rakes: {
                 title: 'Rake', col: 'masters_rakes',
                 headers: ['Rake Number', 'Date', 'Remarks'],
                 fields: () => [
                     { id: 'rakeNumber', label: 'Rake Number *', type: 'text', required: true, placeholder: 'e.g. RK-101' },
-                    { id: 'date', label: 'Date', type: 'date', defaultVal: todayStr() },
-                    { id: 'remarks', label: 'Remarks', type: 'text' }
+                    { id: 'date', label: 'Arrival Date', type: 'date', defaultVal: todayStr() },
+                    { id: 'remarks', label: 'Remarks', type: 'text', placeholder: 'Origin / notes' }
                 ],
                 rowFn: (r) => [r.rakeNumber, r.date || '-', r.remarks || '-']
             },
             parties: {
                 title: 'Party / Agency', col: 'masters_parties',
-                headers: ['Name', 'Type', 'Contact'],
+                headers: ['Party Name', 'Type', 'Contact'],
                 fields: () => [
-                    { id: 'name', label: 'Party / Agency Name *', type: 'text', required: true },
-                    { id: 'type', label: 'Type', type: 'text', placeholder: 'e.g. PDS / Mill / Agency' },
-                    { id: 'contact', label: 'Contact', type: 'text' }
+                    { id: 'name', label: 'Party / Agency Name *', type: 'text', required: true, placeholder: 'e.g. State Civil Supplies' },
+                    { id: 'type', label: 'Type', type: 'text', placeholder: 'e.g. PDS / Miller / Agency' },
+                    { id: 'contact', label: 'Contact', type: 'text', placeholder: 'Phone / Address' }
                 ],
                 rowFn: (r) => [r.name, r.type || '-', r.contact || '-']
             }
+        };
+
+        window.updateStackCapPreview = () => {
+            const mb = parseFloat(getVal('mf-maxBags')) || 0;
+            const kg = parseFloat(getVal('mf-capacityKgPerBag')) || 50;
+            setVal('mf-capacityMT', ((mb * kg) / 1000).toFixed(3));
         };
 
         window.switchMasterSubTab = (key) => {
@@ -1261,54 +1369,58 @@
         };
 
         function renderMasterForm() {
-            const cfg = masterConfig[state.activeMaster];
+            const cfg = MASTER_CONFIG[state.activeMaster];
             setText('master-form-title', `Add / Edit ${cfg.title}`);
+            setVal('master-edit-id', '');
             const wrap = $('master-form-fields');
             wrap.innerHTML = cfg.fields().map(f => {
                 if (f.type === 'select') {
+                    const opts = (f.options || []).map(([val, lbl]) => `<option value="${val}">${lbl}</option>`).join('');
                     return `<div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">${f.label}</label>
-                        <select id="mf-${f.id}" ${f.required ? 'required' : ''} class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                            ${f.options.map(([val, lbl]) => `<option value="${val}">${lbl}</option>`).join('')}
-                        </select>
+                        <select id="mf-${f.id}" ${f.required ? 'required' : ''} class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">${opts}</select>
                     </div>`;
                 }
                 return `<div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">${f.label}</label>
-                    <input type="${f.type}" id="mf-${f.id}" ${f.required ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} value="${f.defaultVal ?? ''}" placeholder="${f.placeholder || ''}"
-                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                    <input type="${f.type}" id="mf-${f.id}" value="${f.defaultVal ?? ''}" placeholder="${f.placeholder || ''}"
+                        ${f.step ? `step="${f.step}"` : ''} ${f.required ? 'required' : ''} ${f.readonly ? 'readonly' : ''}
+                        ${f.oninput ? `oninput="${f.oninput}"` : ''}
+                        class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 ${f.readonly ? 'bg-slate-100 text-slate-600' : ''}">
                 </div>`;
             }).join('');
-            setVal('master-edit-id', '');
         }
 
         window.resetMasterForm = () => renderMasterForm();
 
         window.saveMasterRecord = async (e) => {
             e.preventDefault();
-            const cfg = masterConfig[state.activeMaster];
-            const editId = getVal('master-edit-id');
-            const payload = { updatedAt: new Date().toISOString() };
+            const cfg = MASTER_CONFIG[state.activeMaster];
+            const payload = {};
             cfg.fields().forEach(f => {
-                let val = getVal(`mf-${f.id}`).trim();
-                if (f.type === 'number') val = parseFloat(val) || 0;
-                payload[f.id] = val;
+                let v = getVal(`mf-${f.id}`);
+                if (f.type === 'number') v = parseFloat(v) || 0;
+                else v = (v || '').trim();
+                payload[f.id] = v;
             });
             if (state.activeMaster === 'stacks') {
-                payload.capacityMT = ((parseInt(payload.maxBags, 10) || 0) * (parseFloat(payload.capacityKgPerBag) || 50)) / 1000;
+                payload.capacityMT = ((payload.maxBags || 0) * (payload.capacityKgPerBag || 50)) / 1000;
             }
+            payload.updatedAt = new Date().toISOString();
+
+            const editId = getVal('master-edit-id');
             try {
                 if (editId) {
                     await dbUpdate(cfg.col, editId, payload);
-                    await logAudit(`UPDATE_${cfg.title.toUpperCase()}`, JSON.stringify(payload));
+                    await logAudit(`UPDATE_${state.activeMaster.toUpperCase()}`, JSON.stringify(payload).slice(0, 120));
                     showToast(`${cfg.title} updated`, 'success');
                 } else {
                     payload.createdAt = new Date().toISOString();
                     await dbAdd(cfg.col, payload);
-                    await logAudit(`CREATE_${cfg.title.toUpperCase()}`, JSON.stringify(payload));
+                    await logAudit(`CREATE_${state.activeMaster.toUpperCase()}`, JSON.stringify(payload).slice(0, 120));
                     showToast(`${cfg.title} saved`, 'success');
                 }
-                resetMasterForm();
+                renderMasterForm();
                 renderAll();
             } catch (err) {
                 showToast(`Save failed: ${err.message}`, 'error');
@@ -1316,19 +1428,21 @@
         };
 
         window.editMasterRecord = (id) => {
-            const cfg = masterConfig[state.activeMaster];
-            const rec = state[cfg.col].find(r => r.id === id);
+            const cfg = MASTER_CONFIG[state.activeMaster];
+            const rec = state[cfg.col].find(x => x.id === id);
             if (!rec) return;
             setVal('master-edit-id', rec.id);
             cfg.fields().forEach(f => setVal(`mf-${f.id}`, rec[f.id] ?? ''));
+            setText('master-form-title', `Edit ${cfg.title}`);
         };
 
         window.deleteMasterRecord = async (id) => {
-            const cfg = masterConfig[state.activeMaster];
-            if (!(await askConfirm(`Delete ${cfg.title}`, 'Are you sure you want to delete this master record?'))) return;
+            const cfg = MASTER_CONFIG[state.activeMaster];
+            const ok = await askConfirm(`Delete ${cfg.title}?`, 'Are you sure you want to remove this master record?');
+            if (!ok) return;
             try {
                 await dbDelete(cfg.col, id);
-                await logAudit(`DELETE_${cfg.title.toUpperCase()}`, `ID: ${id}`);
+                await logAudit(`DELETE_${state.activeMaster.toUpperCase()}`, `ID: ${id}`);
                 showToast(`${cfg.title} deleted`, 'info');
                 renderAll();
             } catch (err) {
@@ -1337,92 +1451,108 @@
         };
 
         window.renderMasterTable = () => {
-            const cfg = masterConfig[state.activeMaster];
-            setText('master-table-title', `${cfg.title} List`);
-            const head = $('master-table-head'), body = $('master-table-body');
-            if (!head || !body) return;
-            head.innerHTML = `<tr>${cfg.headers.map(h => `<th class="px-4 py-3">${h}</th>`).join('')}<th class="px-4 py-3 text-right">Actions</th></tr>`;
-            const q = getVal('master-search').toLowerCase();
-            const rows = state[cfg.col].filter(r => JSON.stringify(r).toLowerCase().includes(q));
-            body.innerHTML = rows.length ? rows.map(r => `
+            const cfg = MASTER_CONFIG[state.activeMaster];
+            setText('master-table-title', `${cfg.title}s (${state[cfg.col].length})`);
+            $('master-table-head').innerHTML = `<tr>${cfg.headers.map(h => `<th class="px-4 py-3">${h}</th>`).join('')}<th class="px-4 py-3 text-right">Actions</th></tr>`;
+            const q = getVal('master-search').trim().toLowerCase();
+            const rows = state[cfg.col].filter(r => !q || cfg.rowFn(r).join(' ').toLowerCase().includes(q));
+            $('master-table-body').innerHTML = rows.length ? rows.map(r => `
                 <tr class="hover:bg-slate-50">
                     ${cfg.rowFn(r).map(c => `<td class="px-4 py-3">${c}</td>`).join('')}
                     <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                        <button onclick="editMasterRecord('${r.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button>
-                        <button onclick="deleteMasterRecord('${r.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button>
+                        <button onclick="editMasterRecord('${r.id}')" class="text-indigo-600 hover:underline font-semibold">Edit</button>
+                        <button onclick="deleteMasterRecord('${r.id}')" class="text-rose-600 hover:underline font-semibold">Delete</button>
                     </td>
                 </tr>
             `).join('') : `<tr><td colspan="${cfg.headers.length + 1}" class="px-4 py-8 text-center text-slate-400">No records found.</td></tr>`;
         };
 
-        // ---------------- 9. EXCEL OPENING UPLOAD ----------------
+        // ---------------- 9. EXCEL OPENING UPLOAD (Blueprint Section 21) ----------------
         window.downloadOpeningTemplate = () => {
+            if (!window.XLSX) { showToast('SheetJS library not loaded yet', 'error'); return; }
             const sample = [
-                { 'Godown No': 'G-01', 'Shed No.': 'S-1A', 'Stack No.': '1A01', 'Commodity': 'Rice', 'Bags': 1000, 'Weight': 500.00000, 'Date of Storage': todayStr() },
-                { 'Godown No': 'G-01', 'Shed No.': 'S-1A', 'Stack No.': '1A02', 'Commodity': 'Wheat', 'Bags': 2500, 'Weight': 1248.50000, 'Date of Storage': todayStr() }
+                {
+                    'Godown No': 'G-01',
+                    'Shed No.': 'S-1A',
+                    'Stack No.': '1A01',
+                    'Commodity': 'Rice',
+                    'Bags': 1000,
+                    'Weight': 500.00000,
+                    'Date of Storage': todayStr()
+                },
+                {
+                    'Godown No': 'G-01',
+                    'Shed No.': 'S-1A',
+                    'Stack No.': '1A02',
+                    'Commodity': 'Wheat',
+                    'Bags': 1500,
+                    'Weight': 750.25000,
+                    'Date of Storage': todayStr()
+                }
             ];
             const ws = XLSX.utils.json_to_sheet(sample);
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Opening_Stock');
+            XLSX.utils.book_append_sheet(wb, ws, 'OpeningStock');
             XLSX.writeFile(wb, 'Opening_Stock_Template.xlsx');
         };
 
-        function parseExcelDate(val) {
-            if (!val) return todayStr();
-            if (typeof val === 'number') {
-                const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        function normalizeExcelDate(raw) {
+            if (!raw) return todayStr();
+            if (typeof raw === 'number') {
+                const d = new Date(Math.round((raw - 25569) * 86400 * 1000));
                 return isNaN(d.getTime()) ? todayStr() : d.toISOString().split('T')[0];
             }
-            const s = String(val).trim();
+            const s = String(raw).trim();
             if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
             const d = new Date(s);
             return isNaN(d.getTime()) ? todayStr() : d.toISOString().split('T')[0];
         }
 
-        function pickCol(row, keys) {
-            const map = {};
-            Object.keys(row).forEach(k => map[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = row[k]);
+        function pickField(obj, keys) {
+            const normMap = {};
+            Object.keys(obj).forEach(k => { normMap[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = obj[k]; });
             for (const k of keys) {
-                const norm = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-                if (map[norm] !== undefined && map[norm] !== null && String(map[norm]).trim() !== '') return map[norm];
+                const nk = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+                if (normMap[nk] !== undefined && normMap[nk] !== '') return normMap[nk];
             }
             return '';
         }
 
         window.handleExcelFile = (e) => {
-            const file = e.target.files[0];
+            const file = e.target.files?.[0];
             if (!file) return;
+            if (!window.XLSX) { showToast('Excel parser not loaded', 'error'); return; }
             const reader = new FileReader();
-            reader.onload = (evt) => {
+            reader.onload = (ev) => {
                 try {
-                    const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
+                    const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
                     const sheet = wb.Sheets[wb.SheetNames[0]];
-                    const raw = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-                    if (!raw.length) { showToast('Excel sheet is empty', 'warning'); return; }
+                    const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                    if (!json.length) { showToast('Excel sheet is empty', 'warning'); return; }
 
-                    state.excelPreviewRows = raw.map((r, i) => {
-                        const godownNo = String(pickCol(r, ['Godown No', 'Godown', 'Godown Code'])).trim();
-                        const shedNo = String(pickCol(r, ['Shed No.', 'Shed No', 'Shed', 'Shed Code'])).trim();
-                        const stackNo = String(pickCol(r, ['Stack No.', 'Stack No', 'Stack'])).trim();
-                        const commodity = String(pickCol(r, ['Commodity', 'Commodity Name'])).trim();
-                        const bags = parseInt(pickCol(r, ['Bags', 'Opening Bags', 'Qty Bags']), 10) || 0;
-                        const weight = parseFloat(pickCol(r, ['Weight', 'Weight (Qtls)', 'Actual Weight', 'Qty Qtls'])) || 0;
-                        const date = parseExcelDate(pickCol(r, ['Date of Storage', 'Date', 'Storage Date']));
+                    state.excelPreviewRows = json.map((row, idx) => {
+                        const godownNo = String(pickField(row, ['Godown No', 'Godown', 'Godown Code', 'Godown Name'])).trim();
+                        const shedNo = String(pickField(row, ['Shed No.', 'Shed No', 'Shed', 'Shed Code'])).trim();
+                        const stackNo = String(pickField(row, ['Stack No.', 'Stack No', 'Stack'])).trim();
+                        const commodity = String(pickField(row, ['Commodity', 'Commodity Name'])).trim();
+                        const bags = parseInt(pickField(row, ['Bags', 'Opening Bags', 'No of Bags']), 10) || 0;
+                        const weight = parseFloat(pickField(row, ['Weight', 'Weight (Qtls)', 'Weight Qtls', 'Actual Weight', 'Qty'])) || 0;
+                        const date = normalizeExcelDate(pickField(row, ['Date of Storage', 'Storage Date', 'Date']));
 
                         const errors = [];
                         if (!godownNo) errors.push('Missing Godown');
                         if (!shedNo) errors.push('Missing Shed');
                         if (!stackNo) errors.push('Missing Stack');
                         if (!commodity) errors.push('Missing Commodity');
-                        if (bags <= 0) errors.push('Invalid Bags');
-                        if (weight <= 0) errors.push('Invalid Weight');
+                        if (bags <= 0) errors.push('Bags <= 0');
+                        if (weight <= 0) errors.push('Weight <= 0');
 
-                        return { rowNum: i + 1, godownNo, shedNo, stackNo, commodity, bags, weight, date, valid: errors.length === 0, errorText: errors.join(', ') };
+                        return { rowNum: idx + 1, godownNo, shedNo, stackNo, commodity, bags, weight, date, valid: errors.length === 0, errors };
                     });
 
                     renderExcelPreview();
                 } catch (err) {
-                    showToast(`Failed to read Excel: ${err.message}`, 'error');
+                    showToast(`Failed to parse Excel: ${err.message}`, 'error');
                 }
             };
             reader.readAsArrayBuffer(file);
@@ -1430,134 +1560,152 @@
 
         function renderExcelPreview() {
             const rows = state.excelPreviewRows;
-            const validRows = rows.filter(r => r.valid);
-            const totBags = validRows.reduce((s, r) => s + r.bags, 0);
-            const totWt = validRows.reduce((s, r) => s + r.weight, 0);
-            setText('excel-preview-summary', `Parsed ${rows.length} rows • Valid: ${validRows.length} • Total: ${formatNum(totBags)} Bags / ${formatQtls(totWt)} Qtls`);
+            const validCount = rows.filter(r => r.valid).length;
+            const totalBags = rows.filter(r => r.valid).reduce((s, r) => s + r.bags, 0);
+            const totalWt = rows.filter(r => r.valid).reduce((s, r) => s + r.weight, 0);
+
+            $('excel-preview-wrap').classList.remove('hidden');
+            setText('excel-preview-summary', `Parsed ${rows.length} rows (${validCount} valid) • Total: ${formatNum(totalBags)} Bags / ${formatQtls(totalWt)} Qtls`);
+            $('excel-confirm-btn').disabled = validCount === 0;
+
             $('excel-preview-body').innerHTML = rows.map(r => `
                 <tr class="${r.valid ? 'hover:bg-slate-50' : 'bg-rose-50/70'}">
                     <td class="px-3 py-2 text-slate-400">${r.rowNum}</td>
-                    <td class="px-3 py-2">${r.godownNo || '-'}</td>
+                    <td class="px-3 py-2 font-medium">${r.godownNo || '-'}</td>
                     <td class="px-3 py-2">${r.shedNo || '-'}</td>
                     <td class="px-3 py-2 font-bold">${r.stackNo || '-'}</td>
                     <td class="px-3 py-2">${r.commodity || '-'}</td>
-                    <td class="px-3 py-2 text-right font-semibold">${formatNum(r.bags)}</td>
-                    <td class="px-3 py-2 text-right font-semibold">${formatQtls(r.weight)}</td>
+                    <td class="px-3 py-2 text-right">${formatNum(r.bags)}</td>
+                    <td class="px-3 py-2 text-right">${formatQtls(r.weight)}</td>
                     <td class="px-3 py-2">${r.date}</td>
-                    <td class="px-3 py-2">${r.valid ? '<span class="text-emerald-700 font-semibold">Valid</span>' : `<span class="text-rose-700 font-semibold">${r.errorText}</span>`}</td>
+                    <td class="px-3 py-2">
+                        ${r.valid
+                            ? '<span class="text-emerald-700 font-semibold">Valid</span>'
+                            : `<span class="text-rose-700 font-semibold">${r.errors.join(', ')}</span>`}
+                    </td>
                 </tr>
             `).join('');
-            $('excel-preview-wrap').classList.remove('hidden');
         }
 
         window.clearExcelPreview = () => {
             state.excelPreviewRows = [];
-            $('excel-upload-input').value = '';
             $('excel-preview-wrap').classList.add('hidden');
+            $('excel-upload-input').value = '';
         };
 
         window.confirmExcelOpeningUpload = async () => {
             const validRows = state.excelPreviewRows.filter(r => r.valid);
-            if (!validRows.length) { showToast('No valid rows to post', 'warning'); return; }
+            if (!validRows.length) return;
             const btn = $('excel-confirm-btn');
             btn.disabled = true;
+            btn.textContent = 'Posting...';
+
             try {
                 for (const r of validRows) {
-                    // Ensure Godown
-                    let gd = state.masters_godowns.find(g => (g.godownCode || '').toLowerCase() === r.godownNo.toLowerCase() || (g.godownName || '').toLowerCase() === r.godownNo.toLowerCase());
-                    if (!gd) gd = await dbAdd('masters_godowns', { godownCode: r.godownNo, godownName: r.godownNo, location: '', status: 'ACTIVE', createdAt: new Date().toISOString() });
+                    // Auto-create Godown if missing
+                    let gd = state.masters_godowns.find(g => g.godownCode?.toLowerCase() === r.godownNo.toLowerCase() || g.godownName?.toLowerCase() === r.godownNo.toLowerCase());
+                    if (!gd) {
+                        gd = await dbAdd('masters_godowns', { godownCode: r.godownNo, godownName: r.godownNo, location: '', status: 'ACTIVE', createdAt: new Date().toISOString() });
+                        if (!state.isDemoMode) state.masters_godowns.push(gd);
+                    }
+                    // Auto-create Shed if missing
+                    let sh = state.masters_sheds.find(s => s.godownId === gd.id && (s.shedCode?.toLowerCase() === r.shedNo.toLowerCase() || s.shedName?.toLowerCase() === r.shedNo.toLowerCase()));
+                    if (!sh) {
+                        sh = await dbAdd('masters_sheds', { godownId: gd.id, shedCode: r.shedNo, shedName: r.shedNo, status: 'ACTIVE', createdAt: new Date().toISOString() });
+                        if (!state.isDemoMode) state.masters_sheds.push(sh);
+                    }
+                    // Auto-create Commodity if missing
+                    let cm = state.masters_commodities.find(c => c.name?.toLowerCase() === r.commodity.toLowerCase());
+                    if (!cm) {
+                        cm = await dbAdd('masters_commodities', { code: r.commodity.toUpperCase().slice(0, 8), name: r.commodity, variety: '', createdAt: new Date().toISOString() });
+                        if (!state.isDemoMode) state.masters_commodities.push(cm);
+                    }
+                    // Auto-create Stack if missing
+                    let st = state.masters_stacks.find(s => s.stackNo?.toLowerCase() === r.stackNo.toLowerCase());
+                    if (!st) {
+                        st = await dbAdd('masters_stacks', { godownId: gd.id, shedId: sh.id, stackNo: r.stackNo, maxBags: 3000, capacityKgPerBag: 50, capacityMT: 150, status: 'ACTIVE', createdAt: new Date().toISOString() });
+                        if (!state.isDemoMode) state.masters_stacks.push(st);
+                    }
 
-                    // Ensure Shed
-                    let sh = state.masters_sheds.find(s => s.godownId === gd.id && ((s.shedCode || '').toLowerCase() === r.shedNo.toLowerCase() || (s.shedName || '').toLowerCase() === r.shedNo.toLowerCase()));
-                    if (!sh) sh = await dbAdd('masters_sheds', { godownId: gd.id, shedCode: r.shedNo, shedName: r.shedNo, status: 'ACTIVE', createdAt: new Date().toISOString() });
-
-                    // Ensure Commodity
-                    let cm = state.masters_commodities.find(c => (c.name || '').toLowerCase() === r.commodity.toLowerCase());
-                    if (!cm) cm = await dbAdd('masters_commodities', { code: r.commodity.toUpperCase().slice(0, 8), name: r.commodity, variety: '', createdAt: new Date().toISOString() });
-
-                    // Ensure Stack
-                    let st = state.masters_stacks.find(s => (s.stackNo || '').toLowerCase() === r.stackNo.toLowerCase());
-                    if (!st) st = await dbAdd('masters_stacks', { godownId: gd.id, shedId: sh.id, stackNo: r.stackNo, maxBags: 3000, capacityKgPerBag: 50, capacityMT: 150, status: 'ACTIVE', createdAt: new Date().toISOString() });
-
-                    // Post Opening Balance
+                    const pos = computeStackPositions()[st.id];
                     await dbAdd('opening_balances', {
-                        stackId: st.id, cycleNumber: 1, commodityId: cm.id,
-                        bags: r.bags, weightMT: r.weight, date: r.date,
-                        source: 'EXCEL_UPLOAD', createdAt: new Date().toISOString()
+                        stackId: st.id,
+                        cycleNumber: pos?.cycleNumber || 1,
+                        commodityId: cm.id,
+                        bags: r.bags,
+                        weightMT: r.weight,
+                        date: r.date,
+                        createdAt: new Date().toISOString()
                     });
                 }
-                await logAudit('EXCEL_OPENING_UPLOAD', `Posted ${validRows.length} opening stock records`);
-                showToast(`Posted ${validRows.length} opening stock records!`, 'success');
+                await logAudit('EXCEL_OPENING_UPLOAD', `Posted ${validRows.length} opening stock rows`);
                 clearExcelPreview();
+                showToast(`Successfully posted ${validRows.length} opening stock records!`, 'success');
                 renderAll();
             } catch (err) {
-                showToast(`Upload failed: ${err.message}`, 'error');
+                showToast(`Upload error: ${err.message}`, 'error');
             } finally {
                 btn.disabled = false;
+                btn.textContent = 'Confirm & Post Opening Stock';
             }
         };
 
-        window.deleteOpeningRecord = async (id) => {
-            if (!(await askConfirm('Delete Opening Entry', 'Delete this opening stock entry?'))) return;
+        window.deleteOB = async (id) => {
+            const ok = await askConfirm('Delete Opening Stock Entry?', 'This will remove the opening stock entry and recalculate stack balance.');
+            if (!ok) return;
             try {
                 await dbDelete('opening_balances', id);
-                showToast('Opening entry deleted', 'info');
+                await logAudit('DELETE_OPENING', `ID: ${id}`);
+                showToast('Opening stock entry deleted', 'info');
                 renderAll();
             } catch (err) {
                 showToast(`Delete failed: ${err.message}`, 'error');
             }
         };
 
-        function renderOpeningTable() {
+        function renderOBTable() {
             const posMap = computeStackPositions();
             setText('ob-count-badge', `${state.opening_balances.length} records`);
             const tbody = $('ob-table-body');
-            if (!tbody) return;
             tbody.innerHTML = state.opening_balances.length ? state.opening_balances.map(o => {
-                const st = posMap[o.stackId];
+                const p = posMap[o.stackId];
                 return `<tr class="hover:bg-slate-50">
                     <td class="px-4 py-3">${o.date || '-'}</td>
-                    <td class="px-4 py-3 text-slate-600">${st ? `${st.godownName} / ${st.shedName}` : '-'}</td>
-                    <td class="px-4 py-3 font-bold">${st ? st.stackName : '-'}</td>
+                    <td class="px-4 py-3 text-slate-600">${p ? `${p.godownName} / ${p.shedName}` : '-'}</td>
+                    <td class="px-4 py-3 font-bold">${p?.stackName || '-'} <span class="text-[10px] text-slate-400">C${o.cycleNumber || 1}</span></td>
                     <td class="px-4 py-3">${getNameById('masters_commodities', o.commodityId)}</td>
                     <td class="px-4 py-3 text-right font-semibold">${formatNum(o.bags)}</td>
                     <td class="px-4 py-3 text-right font-semibold">${formatQtls(o.weightMT)}</td>
-                    <td class="px-4 py-3 text-right"><button onclick="deleteOpeningRecord('${o.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button></td>
+                    <td class="px-4 py-3 text-right">
+                        <button onclick="deleteOB('${o.id}')" class="text-rose-600 hover:underline font-semibold">Delete</button>
+                    </td>
                 </tr>`;
             }).join('') : `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No opening stock uploaded yet.</td></tr>`;
         }
 
-        // ---------------- 10. DAILY RECEIPT / ISSUE ----------------
+        // ---------------- 10. DAILY RECEIPT & ISSUE ----------------
         function populateDailyDropdowns() {
-            const stSel = $('tx-stack');
-            if (stSel) {
-                const cur = stSel.value;
-                stSel.innerHTML = `<option value="">-- Select Stack --</option>` + state.masters_stacks.map(s => `<option value="${s.id}">${s.stackNo} (${getNameById('masters_godowns', s.godownId, 'godownName')})</option>`).join('');
-                if (cur) stSel.value = cur;
+            const stackSel = $('tx-stack');
+            if (stackSel) {
+                const cur = stackSel.value;
+                const posMap = computeStackPositions();
+                stackSel.innerHTML = `<option value="">-- Select Stack --</option>` + state.masters_stacks.map(s => {
+                    const p = posMap[s.id];
+                    return `<option value="${s.id}">${s.stackNo} (${p?.stackStatus || 'VACANT'}${p?.commodityName ? ` • ${p.commodityName}` : ''})</option>`;
+                }).join('');
+                if (cur) stackSel.value = cur;
             }
-            const cmSel = $('tx-commodity');
-            if (cmSel) {
-                const cur = cmSel.value;
-                cmSel.innerHTML = `<option value="">-- Select Commodity --</option>` + state.masters_commodities.map(c => `<option value="${c.id}">${c.name}${c.variety ? ` (${c.variety})` : ''}</option>`).join('');
-                if (cur) cmSel.value = cur;
+            const comSel = $('tx-commodity');
+            if (comSel) {
+                const cur = comSel.value;
+                comSel.innerHTML = `<option value="">-- Select Commodity --</option>` + state.masters_commodities.map(c => `<option value="${c.id}">${c.name}${c.variety ? ` (${c.variety})` : ''}</option>`).join('');
+                if (cur) comSel.value = cur;
             }
             const roSel = $('tx-ro');
             if (roSel) {
                 const cur = roSel.value;
-                roSel.innerHTML = `<option value="">-- Optional RO --</option>` + state.masters_ros.map(r => `<option value="${r.id}">${r.roNumber}</option>`).join('');
+                roSel.innerHTML = `<option value="">-- Select Release Order --</option>` + state.masters_ros.map(r => `<option value="${r.id}">${r.roNumber}${r.scheme ? ` (${r.scheme})` : ''}</option>`).join('');
                 if (cur) roSel.value = cur;
-            }
-            const pSel = $('tx-party');
-            if (pSel) {
-                const cur = pSel.value;
-                pSel.innerHTML = `<option value="">-- Select Party --</option>` + state.masters_parties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-                if (cur) pSel.value = cur;
-            }
-            const rkSel = $('tx-rake');
-            if (rkSel) {
-                const cur = rkSel.value;
-                rkSel.innerHTML = `<option value="">-- Optional Rake --</option>` + state.masters_rakes.map(r => `<option value="${r.id}">${r.rakeNumber}</option>`).join('');
-                if (cur) rkSel.value = cur;
             }
         }
 
@@ -1577,33 +1725,48 @@
                 submitBtn.className = `flex-1 py-2.5 px-4 text-white text-sm font-semibold rounded-xl shadow-sm transition ${isIn ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'}`;
             }
             $('tx-receipt-type-wrap').classList.toggle('hidden', !isIn);
-            $('tx-ro-wrap').classList.toggle('hidden', isIn);
+            $('tx-issue-type-wrap').classList.toggle('hidden', isIn);
             resetDailyForm();
-            onReceiptTypeChange();
+            updateTransactionFieldVisibility();
             renderDailyLog();
         };
 
-        window.onReceiptTypeChange = () => {
+        function updateTransactionFieldVisibility() {
             const isIn = state.activeDaily === 'INFLOW';
             const recType = getVal('tx-receipt-type') || 'MOVEMENT';
-            const isMovement = isIn && recType === 'MOVEMENT';
-            const isProcurement = isIn && recType === 'PROCUREMENT';
+            const issType = getVal('tx-issue-type') || 'TRANSFER_OUT';
 
-            $('tx-movement-mode-wrap').classList.toggle('hidden', !isMovement);
-            $('tx-depot-wrap').classList.toggle('hidden', !isMovement);
+            const isMovementIn = isIn && recType === 'MOVEMENT';
+            const isProcurement = isIn && recType === 'PROCUREMENT';
+            const isTransferOut = !isIn && issType === 'TRANSFER_OUT';
+            const isSchemeIssue = !isIn && issType === 'SCHEME_ISSUE';
+
+            // Movement Mode & Depot (Transfer In / Transfer Out)
+            $('tx-movement-mode-wrap').classList.toggle('hidden', !(isMovementIn || isTransferOut));
+            $('tx-depot-wrap').classList.toggle('hidden', !(isMovementIn || isTransferOut));
+            setText('tx-depot-label', isTransferOut ? 'To Depot (Optional)' : 'From Depot *');
+            $('tx-depot').placeholder = isTransferOut ? 'e.g. Destination Depot Name' : 'e.g. FSD Naini / Depot Name';
+
+            // Procurement fields
             $('tx-agency-wrap').classList.toggle('hidden', !isProcurement);
             $('tx-centre-wrap').classList.toggle('hidden', !isProcurement);
 
-            $('tx-rake-wrap').classList.toggle('hidden', isIn);
-            $('tx-party-wrap').classList.toggle('hidden', isIn);
+            // Scheme Issue fields (RO + auto-fetched Party & Scheme)
+            $('tx-ro-wrap').classList.toggle('hidden', !isSchemeIssue);
+            $('tx-ro-autofetch-wrap').classList.toggle('hidden', !isSchemeIssue);
 
-            $('tx-depot').required = isMovement;
+            // Ref No. wrap (RR/Challan for Movement In & Transfer Out, Lot No. for Procurement; hidden for Scheme Issue)
+            $('tx-ref-no-wrap').classList.toggle('hidden', isSchemeIssue);
+
+            // Required flags
+            $('tx-depot').required = isMovementIn;
             $('tx-agency').required = isProcurement;
             $('tx-centre').required = isProcurement;
-            $('tx-ref-no').required = isIn;
+            $('tx-ro').required = isSchemeIssue;
+            $('tx-ref-no').required = isMovementIn || isProcurement || isTransferOut;
 
-            if (isMovement) {
-                setText('tx-ref-label', 'RR No / Challan No. *');
+            if (isMovementIn || isTransferOut) {
+                setText('tx-ref-label', 'RR No. / Challan No. *');
                 $('tx-ref-no').placeholder = 'e.g. RR-102 / CH-45';
                 setText('tx-vehicle-label', 'Vehicle No. (Optional)');
             } else if (isProcurement) {
@@ -1611,57 +1774,74 @@
                 $('tx-ref-no').placeholder = 'e.g. LOT-2026-01';
                 setText('tx-vehicle-label', 'Truck No. (Optional)');
             } else {
-                setText('tx-ref-label', 'Challan / Ref No.');
-                $('tx-ref-no').placeholder = 'e.g. CH-45';
                 setText('tx-vehicle-label', 'Vehicle No. (Optional)');
             }
+        }
+
+        window.onReceiptTypeChange = () => updateTransactionFieldVisibility();
+        window.onIssueTypeChange = () => {
+            updateTransactionFieldVisibility();
+            onROChange();
+        };
+
+        window.onROChange = () => {
+            const roId = getVal('tx-ro');
+            const ro = state.masters_ros.find(r => r.id === roId);
+            if (!ro) {
+                setVal('tx-ro-party-display', '');
+                setVal('tx-ro-scheme-display', '');
+                return;
+            }
+            setVal('tx-ro-party-display', getNameById('masters_parties', ro.partyId));
+            setVal('tx-ro-scheme-display', ro.scheme || '-');
         };
 
         window.onDailyStackChange = () => {
             const stackId = getVal('tx-stack');
-            const infoBox = $('tx-stack-info');
-            const cmSel = $('tx-commodity');
+            const info = $('tx-stack-info');
+            const comSel = $('tx-commodity');
             const lockBadge = $('tx-commodity-lock-badge');
 
             if (!stackId) {
-                infoBox.classList.add('hidden');
-                cmSel.disabled = false;
+                info.classList.add('hidden');
+                comSel.disabled = false;
                 lockBadge.classList.add('hidden');
-                checkCapacityWarning();
+                $('tx-capacity-warning').classList.add('hidden');
                 return;
             }
+
             const pos = computeStackPositions()[stackId];
             if (!pos) return;
 
-            infoBox.classList.remove('hidden');
-            infoBox.innerHTML = `
+            info.classList.remove('hidden');
+            info.innerHTML = `
                 <span>Status: <b>${pos.stackStatus}</b></span>
-                <span>Current: <b>${formatNum(pos.currentBags)} / ${formatNum(pos.maxBags)} Bags</b></span>
-                <span>Weight: <b>${formatQtls(pos.currentWeightQtls)} Qtls</b></span>
+                <span>Current: <b>${formatNum(pos.currentBags)} Bags</b> / <b>${formatQtls(pos.currentWeightQtls)} Qtls</b></span>
+                <span>Max Bags: <b>${formatNum(pos.maxBags)}</b></span>
             `;
 
             if (pos.commodityId) {
-                cmSel.value = pos.commodityId;
-                cmSel.disabled = true;
+                comSel.value = pos.commodityId;
+                comSel.disabled = true;
                 lockBadge.classList.remove('hidden');
             } else {
-                cmSel.disabled = false;
+                comSel.disabled = false;
                 lockBadge.classList.add('hidden');
             }
             checkCapacityWarning();
         };
 
         window.checkCapacityWarning = () => {
-            const warnBox = $('tx-capacity-warning');
             const stackId = getVal('tx-stack');
-            const bags = parseInt(getVal('tx-bags'), 10) || 0;
-            if (!stackId || state.activeDaily !== 'INFLOW' || bags <= 0) {
+            const warnBox = $('tx-capacity-warning');
+            if (!stackId || state.activeDaily !== 'INFLOW') {
                 warnBox.classList.add('hidden');
                 return;
             }
             const pos = computeStackPositions()[stackId];
-            if (pos && pos.maxBags > 0 && (pos.currentBags + bags) > pos.maxBags) {
-                setText('tx-capacity-warning-text', `CAPACITY EXCEEDED: New balance will be ${formatNum(pos.currentBags + bags)} Bags (Max ${formatNum(pos.maxBags)}). Transaction is still allowed.`);
+            const addBags = parseInt(getVal('tx-bags'), 10) || 0;
+            if (pos && pos.maxBags > 0 && (pos.currentBags + addBags) > pos.maxBags) {
+                setText('tx-capacity-warning-text', `CAPACITY EXCEEDED: Projected ${formatNum(pos.currentBags + addBags)} Bags > Max ${formatNum(pos.maxBags)} Bags (Transaction allowed)`);
                 warnBox.classList.remove('hidden');
             } else {
                 warnBox.classList.add('hidden');
@@ -1676,13 +1856,14 @@
             $('tx-commodity').disabled = false;
             $('tx-commodity-lock-badge').classList.add('hidden');
             setVal('tx-receipt-type', 'MOVEMENT');
+            setVal('tx-issue-type', 'TRANSFER_OUT');
             setVal('tx-movement-mode', 'RAKE');
             setVal('tx-depot', '');
             setVal('tx-agency', '');
             setVal('tx-centre', '');
             setVal('tx-ro', '');
-            setVal('tx-party', '');
-            setVal('tx-rake', '');
+            setVal('tx-ro-party-display', '');
+            setVal('tx-ro-scheme-display', '');
             setVal('tx-ref-no', '');
             setVal('tx-vehicle', '');
             setVal('tx-bags', '');
@@ -1691,7 +1872,7 @@
             setVal('tx-remarks', '');
             $('tx-stack-info').classList.add('hidden');
             $('tx-capacity-warning').classList.add('hidden');
-            onReceiptTypeChange();
+            updateTransactionFieldVisibility();
         };
 
         window.saveTransaction = async (e) => {
@@ -1702,12 +1883,39 @@
             const type = state.activeDaily;
             const isIn = type === 'INFLOW';
             const receiptType = isIn ? (getVal('tx-receipt-type') || 'MOVEMENT') : '';
-            const isMovement = isIn && receiptType === 'MOVEMENT';
+            const issueType = !isIn ? (getVal('tx-issue-type') || 'TRANSFER_OUT') : '';
+            const isMovementIn = isIn && receiptType === 'MOVEMENT';
             const isProcurement = isIn && receiptType === 'PROCUREMENT';
+            const isTransferOut = !isIn && issueType === 'TRANSFER_OUT';
+            const isSchemeIssue = !isIn && issueType === 'SCHEME_ISSUE';
+
+            const roId = isSchemeIssue ? getVal('tx-ro') : '';
+            const roObj = isSchemeIssue ? state.masters_ros.find(r => r.id === roId) : null;
+            if (isSchemeIssue && !roObj) {
+                showToast('Please select a valid Release Order', 'warning');
+                return;
+            }
+
             const bags = parseInt(getVal('tx-bags'), 10) || 0;
             const weightMT = parseFloat(getVal('tx-weight')) || 0;
             const moistRaw = getVal('tx-moisture').trim();
             const moisture = moistRaw !== '' ? parseFloat(moistRaw) : null;
+            const editId = getVal('tx-edit-id');
+
+            // Check if Issue Transaction Bags exceed current Balance Bags in the stack
+            if (!isIn) {
+                let availableBags = pos?.currentBags || 0;
+                if (editId) {
+                    const existingTx = state.transactions.find(t => t.id === editId);
+                    if (existingTx && existingTx.stackId === stackId && existingTx.type === 'OUTFLOW') {
+                        availableBags += parseInt(existingTx.bags, 10) || 0;
+                    }
+                }
+                if (bags > availableBags) {
+                    openMadeUpModal(stackId, availableBags, bags);
+                    return;
+                }
+            }
 
             const payload = {
                 stackId,
@@ -1716,14 +1924,16 @@
                 date: getVal('tx-date'),
                 commodityId: getVal('tx-commodity') || pos?.commodityId || '',
                 receiptType,
-                movementMode: isMovement ? (getVal('tx-movement-mode') || 'RAKE') : '',
-                fromDepot: isMovement ? getVal('tx-depot').trim() : '',
+                issueType,
+                movementMode: (isMovementIn || isTransferOut) ? (getVal('tx-movement-mode') || 'RAKE') : '',
+                fromDepot: isMovementIn ? getVal('tx-depot').trim() : '',
+                toDepot: isTransferOut ? getVal('tx-depot').trim() : '',
                 agency: isProcurement ? getVal('tx-agency').trim() : '',
                 centre: isProcurement ? getVal('tx-centre').trim() : '',
-                roId: !isIn ? getVal('tx-ro') : '',
-                refNo: getVal('tx-ref-no').trim(),
-                rakeId: !isIn ? getVal('tx-rake') : '',
-                partyId: !isIn ? getVal('tx-party') : '',
+                roId,
+                partyId: isSchemeIssue ? (roObj?.partyId || '') : '',
+                scheme: isSchemeIssue ? (roObj?.scheme || '') : '',
+                refNo: isSchemeIssue ? (roObj?.roNumber || '') : getVal('tx-ref-no').trim(),
                 vehicleNo: getVal('tx-vehicle').trim(),
                 weightMT,
                 bags,
@@ -1732,7 +1942,6 @@
                 createdAt: new Date().toISOString()
             };
 
-            const editId = getVal('tx-edit-id');
             try {
                 if (editId) {
                     await dbUpdate('transactions', editId, payload);
@@ -1740,7 +1949,10 @@
                     showToast('Transaction updated', 'success');
                 } else {
                     await dbAdd('transactions', payload);
-                    await logAudit(isIn ? (isProcurement ? 'PROCUREMENT' : 'TRANSFER_IN') : 'ISSUE', `Stack ${pos?.stackName}, ${bags} Bags, ${formatQtls(weightMT)} Qtls`);
+                    const auditAction = isIn
+                        ? (isProcurement ? 'PROCUREMENT' : 'TRANSFER_IN')
+                        : (isTransferOut ? 'TRANSFER_OUT' : 'SCHEME_ISSUE');
+                    await logAudit(auditAction, `Stack ${pos?.stackName}, ${bags} Bags, ${formatQtls(weightMT)} Qtls`);
                     showToast(isIn ? 'Daily Receipt saved!' : 'Daily Issue saved!', 'success');
                 }
                 resetDailyForm();
@@ -1776,22 +1988,26 @@
                 setVal('tx-agency', tx.agency || '');
                 setVal('tx-centre', tx.centre || '');
             } else {
+                const resolvedIssueType = tx.issueType || (tx.roId ? 'SCHEME_ISSUE' : 'TRANSFER_OUT');
+                setVal('tx-issue-type', resolvedIssueType);
+                setVal('tx-movement-mode', tx.movementMode || 'RAKE');
+                setVal('tx-depot', tx.toDepot || '');
                 setVal('tx-ro', tx.roId || '');
             }
             setVal('tx-ref-no', tx.refNo || '');
-            setVal('tx-rake', tx.rakeId || '');
-            setVal('tx-party', tx.partyId || '');
             setVal('tx-vehicle', tx.vehicleNo || '');
             setVal('tx-bags', tx.bags);
             setVal('tx-weight', formatQtls(tx.weightMT));
             setVal('tx-moisture', tx.moisture !== null && tx.moisture !== undefined ? tx.moisture : '');
             setVal('tx-remarks', tx.remarks || '');
-            onReceiptTypeChange();
+            updateTransactionFieldVisibility();
+            onROChange();
             onDailyStackChange();
         };
 
         window.deleteTransaction = async (id) => {
-            if (!(await askConfirm('Delete Transaction', 'Are you sure you want to delete this transaction?'))) return;
+            const ok = await askConfirm('Delete Transaction?', 'Are you sure you want to delete this transaction? Stack balance will be recalculated.');
+            if (!ok) return;
             try {
                 await dbDelete('transactions', id);
                 await logAudit('DELETE_TRANSACTION', `ID: ${id}`);
@@ -1803,24 +2019,32 @@
         };
 
         window.renderDailyLog = () => {
-            const body = $('daily-log-body');
-            if (!body) return;
             const balances = computeStackPositions();
-            const q = getVal('daily-search').toLowerCase();
+            const q = getVal('daily-search').trim().toLowerCase();
             const rows = state.transactions
                 .filter(t => t.type === state.activeDaily)
-                .filter(t => JSON.stringify(t).toLowerCase().includes(q) || (balances[t.stackId]?.stackName || '').toLowerCase().includes(q))
+                .filter(t => !q || `${t.date} ${balances[t.stackId]?.stackName || ''} ${getNameById('masters_commodities', t.commodityId)} ${t.refNo || ''} ${t.fromDepot || ''} ${t.toDepot || ''} ${t.agency || ''} ${t.centre || ''} ${t.scheme || ''}`.toLowerCase().includes(q))
                 .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || '').localeCompare(a.createdAt || ''));
 
+            const body = $('daily-log-body');
             body.innerHTML = rows.length ? rows.map(r => {
                 let refCol = r.refNo || getNameById('masters_ros', r.roId, 'roNumber');
-                let partyRakeCol = `${getNameById('masters_parties', r.partyId)} ${r.rakeId ? `<span class="text-xs text-slate-400">(${getNameById('masters_rakes', r.rakeId, 'rakeNumber')})</span>` : ''}`;
+                let partyRakeCol = getNameById('masters_parties', r.partyId);
                 if (r.type === 'INFLOW' && r.receiptType === 'MOVEMENT') {
                     refCol = `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 mr-1">Transfer In (${r.movementMode || 'RAKE'})</span> ${r.refNo || '-'}`;
                     partyRakeCol = r.fromDepot || '-';
                 } else if (r.type === 'INFLOW' && r.receiptType === 'PROCUREMENT') {
                     refCol = `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 mr-1">Procurement</span> Lot: ${r.refNo || '-'}`;
                     partyRakeCol = [r.agency, r.centre].filter(Boolean).join(' • ') || '-';
+                } else if (r.type === 'OUTFLOW' && (r.issueType === 'TRANSFER_OUT' || (!r.issueType && !r.roId))) {
+                    refCol = `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 mr-1">Transfer Out (${r.movementMode || 'RAKE'})</span> ${r.refNo || '-'}`;
+                    partyRakeCol = r.toDepot || '-';
+                } else if (r.type === 'OUTFLOW') {
+                    const roObj = state.masters_ros.find(x => x.id === r.roId);
+                    const partyLabel = getNameById('masters_parties', r.partyId || roObj?.partyId);
+                    const schemeLabel = r.scheme || roObj?.scheme || '';
+                    refCol = `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 mr-1">Scheme Issue</span> ${roObj?.roNumber || r.refNo || '-'}`;
+                    partyRakeCol = [partyLabel, schemeLabel].filter(Boolean).join(' • ') || '-';
                 }
                 return `<tr class="hover:bg-slate-50">
                     <td class="px-4 py-3 whitespace-nowrap">${r.date}</td>
@@ -1867,6 +2091,67 @@
         };
 
         window.closeKillModal = () => $('kill-modal').classList.add('hidden');
+
+        // ---------------- 11B. MADE-UP BAGS POP-OUT WORKFLOW ----------------
+        window.openMadeUpModal = (stackId, availableBags, requestedBags) => {
+            const pos = computeStackPositions()[stackId];
+            if (!pos) return;
+            const shortfall = Math.max(1, requestedBags - availableBags);
+            setVal('madeup-stack-id', stackId);
+            setVal('madeup-bags', shortfall);
+            setVal('madeup-date', getVal('tx-date') || todayStr());
+            setVal('madeup-remarks', 'Made-up bags added before Issue');
+
+            $('madeup-summary').innerHTML = `
+                <div class="flex justify-between"><span>Stack / Cycle:</span><b>${pos.stackName} (Cycle ${pos.cycleNumber})</b></div>
+                <div class="flex justify-between"><span>Commodity:</span><b>${pos.commodityName || '-'}</b></div>
+                <div class="flex justify-between"><span>Current Balance Bags:</span><b class="text-slate-800">${formatNum(availableBags)} Bags</b></div>
+                <div class="flex justify-between"><span>Issue Transaction Bags:</span><b class="text-amber-700">${formatNum(requestedBags)} Bags</b></div>
+                <hr class="border-slate-200 my-1">
+                <div class="flex justify-between text-rose-700"><span>Shortfall (Suggested Made-Up):</span><b>${formatNum(shortfall)} Bags</b></div>
+            `;
+            $('madeup-modal').classList.remove('hidden');
+            if (window.lucide) window.lucide.createIcons();
+        };
+
+        window.closeMadeUpModal = () => $('madeup-modal').classList.add('hidden');
+
+        window.confirmAddMadeUpBags = async (e) => {
+            e.preventDefault();
+            const stackId = getVal('madeup-stack-id');
+            const pos = computeStackPositions()[stackId];
+            if (!pos) return;
+
+            const madeUpBags = parseInt(getVal('madeup-bags'), 10) || 0;
+            if (madeUpBags <= 0) {
+                showToast('Please enter a valid number of Made-Up Bags', 'warning');
+                return;
+            }
+
+            const payload = {
+                stackId,
+                cycleNumber: pos.cycleNumber || 1,
+                type: 'MADE_UP',
+                date: getVal('madeup-date') || todayStr(),
+                commodityId: pos.commodityId || getVal('tx-commodity') || '',
+                bags: madeUpBags,
+                weightMT: 0,
+                refNo: 'MADE-UP',
+                remarks: getVal('madeup-remarks').trim() || 'Made-up bags added during Issue',
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                await dbAdd('transactions', payload);
+                await logAudit('ADD_MADE_UP_BAGS', `Stack ${pos.stackName} (C${pos.cycleNumber}) +${madeUpBags} Made-Up Bags`);
+                closeMadeUpModal();
+                renderAll();
+                onDailyStackChange(); // Refresh live stack banner while keeping Issue form values intact
+                showToast(`Added ${formatNum(madeUpBags)} Made-Up Bags to Stack ${pos.stackName}. You can now save the Issue transaction.`, 'success');
+            } catch (err) {
+                showToast(`Failed to add Made-Up Bags: ${err.message}`, 'error');
+            }
+        };
 
         window.confirmKillStack = async (e) => {
             e.preventDefault();
@@ -1949,7 +2234,7 @@
                 subtitle = `Period: ${fromDate || 'All'} to ${toDate || 'All'}`;
                 headers = isIn
                     ? ['Date', 'Stack', 'Commodity', 'Head', 'From Depot / Mandi-Mill', 'Mode / Agency', 'RR-Challan / Lot No.', 'Vehicle / Truck No.', 'Bags', 'Weight (Qtls)', 'Moist %']
-                    : ['Date', 'Stack', 'Commodity', 'Ref / RO', 'Party', 'Rake', 'Vehicle No.', 'Bags', 'Weight (Qtls)'];
+                    : ['Date', 'Stack', 'Commodity', 'Head', 'To Depot / Party', 'Mode / Scheme', 'RR-Challan / RO No.', 'Vehicle No.', 'Bags', 'Weight (Qtls)', 'Moist %'];
                 const filtered = state.transactions.filter(t => t.type === (isIn ? 'INFLOW' : 'OUTFLOW') && (!fromDate || t.date >= fromDate) && (!toDate || t.date <= toDate));
                 let tb = 0, tm = 0;
                 rows = filtered.map(t => {
@@ -1961,140 +2246,215 @@
                         const modeAgency = t.receiptType === 'PROCUREMENT' ? (t.agency || '-') : (t.movementMode || 'RAKE');
                         return [t.date, balMap[t.stackId]?.stackName || '-', getNameById('masters_commodities', t.commodityId), head, loc, modeAgency, t.refNo || '-', t.vehicleNo || '-', formatNum(t.bags), formatQtls(t.weightMT), t.moisture !== null && t.moisture !== undefined ? `${t.moisture}%` : '-'];
                     }
-                    return [t.date, balMap[t.stackId]?.stackName || '-', getNameById('masters_commodities', t.commodityId), t.refNo || getNameById('masters_ros', t.roId, 'roNumber'), getNameById('masters_parties', t.partyId), getNameById('masters_rakes', t.rakeId, 'rakeNumber'), t.vehicleNo || '-', formatNum(t.bags), formatQtls(t.weightMT)];
+                    const isTransferOut = t.issueType === 'TRANSFER_OUT' || (!t.issueType && !t.roId);
+                    const roObj = state.masters_ros.find(x => x.id === t.roId);
+                    const head = isTransferOut ? 'Transfer Out' : 'Issue in Schemes';
+                    const dest = isTransferOut ? (t.toDepot || '-') : getNameById('masters_parties', t.partyId || roObj?.partyId);
+                    const modeScheme = isTransferOut ? (t.movementMode || 'RAKE') : (t.scheme || roObj?.scheme || '-');
+                    const ref = isTransferOut ? (t.refNo || '-') : (roObj?.roNumber || t.refNo || '-');
+                    return [t.date, balMap[t.stackId]?.stackName || '-', getNameById('masters_commodities', t.commodityId), head, dest, modeScheme, ref, t.vehicleNo || '-', formatNum(t.bags), formatQtls(t.weightMT), t.moisture !== null && t.moisture !== undefined ? `${t.moisture}%` : '-'];
                 });
-                footer = isIn
-                    ? ['TOTAL', '', '', '', '', '', '', '', formatNum(tb), formatQtls(tm), '']
-                    : ['TOTAL', '', '', '', '', '', '', formatNum(tb), formatQtls(tm)];
+                footer = ['TOTAL', '', '', '', '', '', '', '', formatNum(tb), formatQtls(tm), ''];
             } else if (rep === 'godown_stock') {
                 title = 'Godown-wise Stock Summary';
                 subtitle = `As on ${todayStr()}`;
                 headers = ['Godown', 'Active Stacks', 'Capacity (MT)', 'Current Bags', 'Current Weight (Qtls)', 'Current Stock (MT)', 'Utilization %'];
-                const gMap = {};
+                const byG = {};
                 list.forEach(p => {
-                    if (!gMap[p.godownId]) gMap[p.godownId] = { name: p.godownName, stacks: 0, cap: 0, bags: 0, qtls: 0 };
-                    gMap[p.godownId].stacks++;
-                    gMap[p.godownId].cap += p.capacityMT;
-                    gMap[p.godownId].bags += p.currentBags;
-                    gMap[p.godownId].qtls += p.currentWeightQtls;
+                    if (!byG[p.godownId]) byG[p.godownId] = { name: p.godownName, stacks: 0, cap: 0, bags: 0, qtls: 0 };
+                    byG[p.godownId].stacks++;
+                    byG[p.godownId].cap += p.capacityMT;
+                    byG[p.godownId].bags += p.currentBags;
+                    byG[p.godownId].qtls += p.currentWeightQtls;
                 });
-                rows = Object.values(gMap).map(g => {
+                let tc = 0, tb = 0, tq = 0;
+                rows = Object.values(byG).map(g => {
+                    tc += g.cap; tb += g.bags; tq += g.qtls;
                     const mt = g.qtls / 100;
-                    const util = g.cap > 0 ? ((mt / g.cap) * 100).toFixed(1) + '%' : '0.0%';
-                    return [g.name, g.stacks, formatMT(g.cap), formatNum(g.bags), formatQtls(g.qtls), formatMT(mt), util];
+                    const u = g.cap > 0 ? ((mt / g.cap) * 100).toFixed(1) + '%' : '0.0%';
+                    return [g.name, g.stacks, formatMT(g.cap), formatNum(g.bags), formatQtls(g.qtls), formatMT(mt), u];
                 });
+                footer = ['TOTAL', list.length, formatMT(tc), formatNum(tb), formatQtls(tq), formatMT(tq / 100), tc > 0 ? (((tq / 100) / tc) * 100).toFixed(1) + '%' : '0.0%'];
             } else if (rep === 'commodity_balance') {
                 title = 'Commodity-wise Stock Balance';
                 subtitle = `As on ${todayStr()}`;
-                headers = ['Commodity', 'Active Stacks', 'Total Bags', 'Total Weight (Qtls)', 'Total Stock (MT)'];
-                const cMap = {};
+                headers = ['Commodity', 'Active Stacks', 'Current Bags', 'Current Weight (Qtls)', 'Current Stock (MT)'];
+                const byC = {};
                 list.filter(p => p.commodityId).forEach(p => {
-                    if (!cMap[p.commodityId]) cMap[p.commodityId] = { name: p.commodityName, stacks: 0, bags: 0, qtls: 0 };
-                    cMap[p.commodityId].stacks++;
-                    cMap[p.commodityId].bags += p.currentBags;
-                    cMap[p.commodityId].qtls += p.currentWeightQtls;
+                    if (!byC[p.commodityId]) byC[p.commodityId] = { name: p.commodityName, stacks: 0, bags: 0, qtls: 0 };
+                    byC[p.commodityId].stacks++;
+                    byC[p.commodityId].bags += p.currentBags;
+                    byC[p.commodityId].qtls += p.currentWeightQtls;
                 });
-                rows = Object.values(cMap).map(c => [c.name, c.stacks, formatNum(c.bags), formatQtls(c.qtls), formatMT(c.qtls / 100)]);
+                let tb = 0, tq = 0;
+                rows = Object.values(byC).map(c => {
+                    tb += c.bags; tq += c.qtls;
+                    return [c.name, c.stacks, formatNum(c.bags), formatQtls(c.qtls), formatMT(c.qtls / 100)];
+                });
+                footer = ['TOTAL', '', formatNum(tb), formatQtls(tq), formatMT(tq / 100)];
             } else if (rep === 'capacity_report') {
                 title = 'Stack Capacity Report (MT)';
                 subtitle = 'Capacity MT = Max Bags × Capacity Kg/Bag ÷ 1,000';
-                headers = ['Stack No.', 'Godown / Shed', 'Max Bags', 'Kg / Bag', 'Capacity (MT)', 'Current Bags', 'Condition'];
-                rows = list.map(p => [p.stackName, `${p.godownName} / ${p.shedName}`, formatNum(p.maxBags), p.capacityKgPerBag, formatMT(p.capacityMT), formatNum(p.currentBags), p.capacityExceeded ? 'Capacity Exceeded' : 'Within Limit']);
-            } else if (rep === 'storage_loss' || rep === 'storage_gain' || rep === 'made_up_bags') {
-                const isLoss = rep === 'storage_loss', isGain = rep === 'storage_gain';
-                title = isLoss ? 'Storage Loss Register (Kill-wise)' : isGain ? 'Storage Gain Register (Kill-wise)' : 'Made Up Bags Register';
-                subtitle = 'Finalized only after Stack Kill';
-                headers = ['Kill Date', 'Stack', 'Cycle', 'Commodity', 'AMCR %', 'AMCI %', isLoss ? 'Storage Loss (Qtls)' : isGain ? 'Storage Gain (Qtls)' : 'Made Up Bags', 'Killed By', 'Remarks'];
-                const filtered = state.stack_kills.filter(k => isLoss ? k.storageLossQtls > 0 : isGain ? k.storageGainQtls > 0 : k.madeUpBags > 0);
-                let tot = 0;
-                rows = filtered.map(k => {
-                    const val = isLoss ? k.storageLossQtls : isGain ? k.storageGainQtls : k.madeUpBags;
-                    tot += parseFloat(val) || 0;
-                    return [k.killDate, k.stackName, `C${k.cycleNumber}`, getNameById('masters_commodities', k.commodityId), k.amcr ?? '-', k.amci ?? '-', isLoss || isGain ? formatQtls(val) : formatNum(val), k.killedBy || '-', k.remarks || '-'];
+                headers = ['Stack No.', 'Godown / Shed', 'Max Bags', 'Kg / Bag', 'Capacity MT', 'Current Bags', 'Condition'];
+                let tc = 0, tb = 0;
+                rows = list.map(p => {
+                    tc += p.capacityMT; tb += p.currentBags;
+                    return [p.stackName, `${p.godownName} / ${p.shedName}`, formatNum(p.maxBags), p.capacityKgPerBag, formatMT(p.capacityMT), formatNum(p.currentBags), p.capacityExceeded ? 'Capacity Exceeded' : 'Within Limit'];
                 });
-                footer = ['TOTAL', '', '', '', '', '', isLoss || isGain ? formatQtls(tot) : formatNum(tot), '', ''];
+                footer = ['TOTAL', '', '', '', formatMT(tc), formatNum(tb), ''];
+            } else if (rep === 'storage_loss' || rep === 'storage_gain' || rep === 'made_up_bags') {
+                const isLoss = rep === 'storage_loss';
+                const isGain = rep === 'storage_gain';
+                if (rep === 'made_up_bags') {
+                    title = 'Made Up Bags Register';
+                    subtitle = `Added during Issue & Finalized at Stack Kill (${fromDate || 'All'} to ${toDate || 'All'})`;
+                    headers = ['Date', 'Stack', 'Cycle', 'Commodity', 'Source', 'Made Up Bags', 'Remarks'];
+                    const entries = [];
+                    state.transactions.filter(t => t.type === 'MADE_UP').forEach(t => {
+                        if (fromDate && t.date < fromDate) return;
+                        if (toDate && t.date > toDate) return;
+                        entries.push({
+                            date: t.date || '-',
+                            stack: balMap[t.stackId]?.stackName || '-',
+                            cycle: `C${t.cycleNumber || 1}`,
+                            commodity: getNameById('masters_commodities', t.commodityId),
+                            source: 'Issue Pop-out Entry',
+                            bags: parseInt(t.bags, 10) || 0,
+                            remarks: t.remarks || '-'
+                        });
+                    });
+                    state.stack_kills.filter(k => (parseInt(k.madeUpBags, 10) || 0) > 0).forEach(k => {
+                        if (fromDate && k.killDate < fromDate) return;
+                        if (toDate && k.killDate > toDate) return;
+                        entries.push({
+                            date: k.killDate || '-',
+                            stack: k.stackName || '-',
+                            cycle: `C${k.cycleNumber || 1}`,
+                            commodity: getNameById('masters_commodities', k.commodityId),
+                            source: 'Stack Kill',
+                            bags: parseInt(k.madeUpBags, 10) || 0,
+                            remarks: k.remarks || '-'
+                        });
+                    });
+                    entries.sort((a, b) => b.date.localeCompare(a.date));
+                    let totalMU = 0;
+                    rows = entries.map(en => {
+                        totalMU += en.bags;
+                        return [en.date, en.stack, en.cycle, en.commodity, en.source, formatNum(en.bags), en.remarks];
+                    });
+                    footer = ['TOTAL', '', '', '', '', formatNum(totalMU), ''];
+                } else {
+                    title = isLoss ? 'Storage Loss Register (Kill-wise)' : 'Storage Gain Register (Kill-wise)';
+                    subtitle = `Finalized Stack Kills (${fromDate || 'All'} to ${toDate || 'All'})`;
+                    headers = ['Kill Date', 'Stack', 'Cycle', 'Commodity', 'Closing Bags', 'Closing Weight (Qtls)', isLoss ? 'Storage Loss (Qtls)' : 'Storage Gain (Qtls)', 'AMCR / AMCI', 'Killed By'];
+                    const filtered = state.stack_kills.filter(k => {
+                        if (fromDate && k.killDate < fromDate) return false;
+                        if (toDate && k.killDate > toDate) return false;
+                        return isLoss ? (parseFloat(k.storageLossQtls) || 0) > 0 : (parseFloat(k.storageGainQtls) || 0) > 0;
+                    });
+                    let totalMetric = 0;
+                    rows = filtered.map(k => {
+                        const val = isLoss ? (parseFloat(k.storageLossQtls) || 0) : (parseFloat(k.storageGainQtls) || 0);
+                        totalMetric += val;
+                        return [
+                            k.killDate, k.stackName, `C${k.cycleNumber || 1}`, getNameById('masters_commodities', k.commodityId),
+                            formatNum(k.closingBags), formatQtls(k.closingWeightQtls),
+                            formatQtls(val),
+                            `${k.amcr ?? '-'}% / ${k.amci ?? '-'}%`, k.killedBy || '-'
+                        ];
+                    });
+                    footer = ['TOTAL', '', '', '', '', '', formatQtls(totalMetric), '', ''];
+                }
             } else if (rep === 'moisture_report') {
                 title = 'Moisture Register (Stack-wise AMCR / AMCI)';
-                subtitle = 'Average Moisture Content at Receipt (AMCR) and Issue (AMCI)';
-                headers = ['Stack No.', 'Commodity', 'Status', 'AMCR %', 'AMCI %', 'Review Status'];
-                rows = list.map(p => [p.stackName, p.commodityName || '-', p.stackStatus, p.amcr ? `${p.amcr}%` : '-', p.amci ? `${p.amci}%` : '-', p.needsAmcrReview ? 'AMCR Review Due' : 'OK']);
+                subtitle = 'Average Moisture Content at Receipt (AMCR) & Issue (AMCI)';
+                headers = ['Stack No.', 'Godown / Shed', 'Commodity', 'Status', 'AMCR (%)', 'AMCI (%)', 'Review Prompt'];
+                rows = list.map(p => [p.stackName, `${p.godownName} / ${p.shedName}`, p.commodityName || '-', p.stackStatus, p.amcr ? `${p.amcr}%` : '-', p.amci ? `${p.amci}%` : '-', p.needsAmcrReview ? 'AMCR Review Recommended' : 'OK']);
             } else if (rep === 'stack_ledger') {
                 const stackId = getVal('rep-stack-filter');
-                const stName = balMap[stackId]?.stackName || '-';
-                title = `Complete Stack Ledger — ${stName}`;
-                subtitle = 'Chronological stock movement history';
-                headers = ['Date', 'Cycle', 'Transaction Type', 'Reference / Details', 'In (Qtls)', 'Out (Qtls)', 'Running Balance (Qtls)'];
+                const stackName = balMap[stackId]?.stackName || '-';
+                title = `Complete Stack Ledger — Stack ${stackName}`;
+                subtitle = 'Opening, Transfer In, Procurement, Transfer Out, Scheme Issue & Kill events';
+                headers = ['Date', 'Cycle', 'Type', 'Reference / Party / Depot', 'Bags In', 'Bags Out', 'Weight In (Qtls)', 'Weight Out (Qtls)', 'Running Bags', 'Running Qtls'];
                 const events = [];
                 state.opening_balances.filter(o => o.stackId === stackId).forEach(o => {
-                    events.push({ date: o.date, cycle: o.cycleNumber || 1, type: 'OPENING', ref: 'Opening Stock', inQtls: parseFloat(o.weightMT) || 0, outQtls: 0 });
+                    events.push({ date: o.date || '', cycle: o.cycleNumber || 1, type: 'OPENING', ref: 'Opening Stock Upload', bIn: parseInt(o.bags, 10) || 0, bOut: 0, wIn: parseFloat(o.weightMT) || 0, wOut: 0 });
                 });
                 state.transactions.filter(t => t.stackId === stackId).forEach(t => {
-                    const txLabel = t.type === 'INFLOW' ? (t.receiptType === 'PROCUREMENT' ? 'PROCUREMENT' : 'TRANSFER IN') : 'ISSUE';
+                    if (t.type === 'MADE_UP') {
+                        events.push({
+                            date: t.date || '', cycle: t.cycleNumber || 1, type: 'MADE UP BAGS', ref: t.remarks || 'Added during Issue',
+                            bIn: parseInt(t.bags, 10) || 0, bOut: 0, wIn: 0, wOut: 0
+                        });
+                        return;
+                    }
+                    const isTransferOut = t.issueType === 'TRANSFER_OUT' || (!t.issueType && !t.roId);
+                    const roObj = state.masters_ros.find(x => x.id === t.roId);
+                    const txLabel = t.type === 'INFLOW'
+                        ? (t.receiptType === 'PROCUREMENT' ? 'PROCUREMENT' : 'TRANSFER IN')
+                        : (isTransferOut ? 'TRANSFER OUT' : 'ISSUE (SCHEME)');
                     const txRef = t.type === 'INFLOW'
                         ? (t.receiptType === 'PROCUREMENT' ? `${t.agency || ''} / ${t.centre || ''} (Lot: ${t.refNo || '-'})` : `${t.movementMode || ''} - ${t.fromDepot || ''} (${t.refNo || '-'})`)
-                        : (t.refNo || getNameById('masters_ros', t.roId, 'roNumber'));
-                    events.push({ date: t.date, cycle: t.cycleNumber || 1, type: txLabel, ref: txRef, inQtls: t.type === 'INFLOW' ? (parseFloat(t.weightMT) || 0) : 0, outQtls: t.type === 'OUTFLOW' ? (parseFloat(t.weightMT) || 0) : 0 });
+                        : (isTransferOut ? `${t.movementMode || ''} - ${t.toDepot || 'Depot'} (${t.refNo || '-'})` : `${roObj?.roNumber || t.refNo || '-'} • ${getNameById('masters_parties', t.partyId || roObj?.partyId)} (${t.scheme || roObj?.scheme || '-'})`);
+                    events.push({
+                        date: t.date || '', cycle: t.cycleNumber || 1, type: txLabel, ref: txRef,
+                        bIn: t.type === 'INFLOW' ? (parseInt(t.bags, 10) || 0) : 0,
+                        bOut: t.type === 'OUTFLOW' ? (parseInt(t.bags, 10) || 0) : 0,
+                        wIn: t.type === 'INFLOW' ? (parseFloat(t.weightMT) || 0) : 0,
+                        wOut: t.type === 'OUTFLOW' ? (parseFloat(t.weightMT) || 0) : 0
+                    });
                 });
                 state.stack_kills.filter(k => k.stackId === stackId).forEach(k => {
-                    if (k.storageLossQtls > 0) events.push({ date: k.killDate, cycle: k.cycleNumber, type: 'STORAGE LOSS', ref: `Kill: ${k.remarks || '-'}`, inQtls: 0, outQtls: k.storageLossQtls });
-                    if (k.storageGainQtls > 0) events.push({ date: k.killDate, cycle: k.cycleNumber, type: 'STORAGE GAIN', ref: `Kill: ${k.remarks || '-'}`, inQtls: k.storageGainQtls, outQtls: 0 });
+                    events.push({ date: k.killDate || '', cycle: k.cycleNumber || 1, type: 'STACK KILL', ref: `Loss: ${formatQtls(k.storageLossQtls)} | Gain: ${formatQtls(k.storageGainQtls)} | MadeUp: ${k.madeUpBags}`, bIn: 0, bOut: 0, wIn: 0, wOut: 0, isKill: true });
                 });
-                events.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-                let running = 0;
+                events.sort((a, b) => a.cycle - b.cycle || a.date.localeCompare(b.date));
+                let runB = 0, runW = 0;
                 rows = events.map(ev => {
-                    running += ev.inQtls - ev.outQtls;
-                    return [ev.date, `C${ev.cycle}`, ev.type, ev.ref, ev.inQtls ? formatQtls(ev.inQtls) : '-', ev.outQtls ? formatQtls(ev.outQtls) : '-', formatQtls(running)];
+                    if (ev.isKill) { runB = 0; runW = 0; }
+                    else { runB += ev.bIn - ev.bOut; runW += ev.wIn - ev.wOut; }
+                    return [ev.date, `C${ev.cycle}`, ev.type, ev.ref, ev.bIn ? formatNum(ev.bIn) : '-', ev.bOut ? formatNum(ev.bOut) : '-', ev.wIn ? formatQtls(ev.wIn) : '-', ev.wOut ? formatQtls(ev.wOut) : '-', formatNum(runB), formatQtls(runW)];
                 });
             } else if (rep === 'audit_trail') {
-                title = 'Audit Trail';
+                title = 'System Audit Trail';
                 subtitle = 'Recent user actions and timestamps';
                 headers = ['Timestamp', 'User', 'Action', 'Details'];
-                rows = [...state.audit_logs]
-                    .sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || ''))
-                    .slice(0, 100)
-                    .map(a => [new Date(a.timestamp).toLocaleString('en-IN'), a.user || '-', a.action || '-', a.details || '-']);
+                rows = [...state.audit_logs].sort((a, b) => (b.timestamp || '').localeCompare(a.timestamp || '')).map(a => [
+                    a.timestamp ? new Date(a.timestamp).toLocaleString() : '-', a.user || '-', a.action || '-', a.details || '-'
+                ]);
             }
 
             setText('rep-title', title);
             setText('rep-subtitle', subtitle);
-            $('rep-thead').innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-3">${h}</th>`).join('')}</tr>`;
+            $('rep-thead').innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-3 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
             $('rep-tbody').innerHTML = rows.length
                 ? rows.map(r => `<tr class="hover:bg-slate-50">${r.map(c => `<td class="px-4 py-2.5">${c}</td>`).join('')}</tr>`).join('')
                 : `<tr><td colspan="${headers.length || 1}" class="px-4 py-8 text-center text-slate-400">No data available for this report.</td></tr>`;
-            $('rep-tfoot').innerHTML = footer.length ? `<tr>${footer.map(c => `<td class="px-4 py-3">${c}</td>`).join('')}</tr>` : '';
+            $('rep-tfoot').innerHTML = footer.length
+                ? `<tr>${footer.map(c => `<td class="px-4 py-3">${c}</td>`).join('')}</tr>`
+                : '';
+
             state.lastReportExport = { title, headers, rows };
         };
 
         window.exportReportCSV = () => {
             const { title, headers, rows } = state.lastReportExport;
             if (!headers.length) return;
-            const csvLines = [headers, ...rows].map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','));
-            const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const csv = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${title.replace(/[^a-z0-9]/gi, '_')}_${todayStr()}.csv`;
+            a.download = `${title.replace(/[^a-z0-9]+/gi, '_')}_${todayStr()}.csv`;
             a.click();
             URL.revokeObjectURL(url);
         };
 
-        // ---------------- 13. GLOBAL RENDER ----------------
-        function renderAll() {
-            populateDailyDropdowns();
-            populateReportStackFilter();
-            if (state.activeTab === 'dashboard') renderDashboard();
-            if (state.activeTab === 'masters') renderMasterTable();
-            if (state.activeTab === 'opening') renderOpeningTable();
-            if (state.activeTab === 'daily') renderDailyLog();
-            if (state.activeTab === 'reports') renderReport();
+        // ---------------- 13. INITIALIZE ON LOAD ----------------
+        window.onload = () => {
             if (window.lucide) window.lucide.createIcons();
-        }
-
-        // Initialize icons & default dates on load
-        window.addEventListener('DOMContentLoaded', () => {
             setVal('tx-date', todayStr());
-            if (window.lucide) window.lucide.createIcons();
-        });
+        };
     </script>
 </body>
 </html>
