@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Godown Management System | Revised Blueprint (Firebase)</title>
+    <title>Godown Management System</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -160,7 +160,7 @@
                     <i data-lucide="warehouse" class="w-7 h-7 text-white"></i>
                 </div>
                 <h2 class="text-xl font-bold tracking-tight">Godown Management System</h2>
-                <p class="text-xs text-slate-400 mt-1">Revised Blueprint Edition • Authorized Users Only</p>
+                <p class="text-xs text-slate-400 mt-1">Authorized Users Only</p>
             </div>
 
             <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="p-8 space-y-4">
@@ -192,7 +192,7 @@
 
                 <div class="pt-3 border-t border-slate-100 text-center">
                     <button type="button" onclick="enterDemoMode()" class="text-xs font-medium text-slate-500 hover:text-indigo-600 transition">
-                        Continue in Offline / Local Demo Mode →
+/                        Continue in Offline / Local Demo Mode →
                     </button>
                 </div>
             </form>
@@ -252,6 +252,77 @@
                 <button onclick="handleSignOut()" class="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-lg transition">
                     <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Sign Out / Switch
                 </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            <!-- Top Header -->
+            <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-6 shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" class="lg:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight" id="page-title">Godown Dashboard</h2>
+                        <p class="text-[11px] text-slate-500 hidden sm:block" id="current-date-display"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openKillModal('')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-sm transition">
+                        <i data-lucide="skull" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Kill Stack</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Scrollable Main Workspace -->
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+
+                <!-- ================= TAB 1: DASHBOARD ================= -->
+                <section id="tab-dashboard" class="tab-section space-y-6">
+                    <!-- AMCR 10-Day / FULL Reminder Banner -->
+                    <div id="amcr-alerts-banner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+                        <div class="p-2 bg-amber-100 text-amber-700 rounded-xl shrink-0"><i data-lucide="bell" class="w-4 h-4"></i></div>
+                        <div>
+                            <h4 class="text-sm font-bold text-amber-900">AMCR Moisture Review Reminder</h4>
+                            <p class="text-xs text-amber-800 mt-0.5" id="amcr-alerts-text"></p>
+                        </div>
+                    </div>
+
+                    <!-- KPI Grid -->
+                    <div id="kpi-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4"></div>
+
+                    <!-- All Stacks Status Table -->
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">Current Stack Position</h3>
+                                <p class="text-xs text-slate-500">Live balances, capacity condition, AMCR/AMCI & automatic Stack Status</p>
+                            </div>
+                            <button onclick="switchTab('reports', 'current_position')" class="text-xs font-semibold text-indigo-600 hover:underline">Full Report →</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Stack No.</th>
+                                        <th class="px-4 py-3">Commodity</th>
+                                        <th class="px-4 py-3 text-right">Max Bags</th>
+                                        <th class="px-4 py-3 text-right">Current Bags</th>
+                                        <th class="px-4 py-3 text-right">Cap (MT)</th>
+                                        <th class="px-4 py-3">Capacity</th>
+                                        <th class="px-4 py-3 text-right">Weight (Qtls)</th>
+                                        <th class="px-4 py-3 text-right">AMCR / AMCI</th>
+                                        <th class="px-4 py-3">Status</th>
+                                        <th class="px-4 py-3 text-right">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dashboard-stacks-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- ================= TAB 3: EXCEL OPENING UPLOAD ================= -->
                 <section id="tab-opening" class="tab-section hidden space-y-6">
                     <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 space-y-5">
@@ -265,4 +336,1482 @@
                             </button>
                         </div>
 
-       
+                        <label for="excel-opening-input" class="block border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-2xl p-8 text-center cursor-pointer transition">
+                            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                                <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+                            </div>
+                            <p class="text-sm font-semibold text-slate-800">Click to choose Excel file or drag & drop here</p>
+                            <p class="text-xs text-slate-500 mt-1" id="excel-file-name">Supports .xlsx, .xls, .csv • Missing Godowns, Sheds, Stacks & Commodities will be auto-created on confirm</p>
+                            <input type="file" id="excel-opening-input" accept=".xlsx,.xls,.csv" onchange="handleOpeningExcelUpload(event)" class="hidden">
+                        </label>
+
+                        <!-- Preview Card (shown after file parse) -->
+                        <div id="excel-preview-card" class="hidden border border-slate-200 rounded-2xl overflow-hidden">
+                            <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-900" id="excel-preview-title">Parsed Preview</h4>
+                                    <p class="text-xs text-slate-500" id="excel-preview-summary">Review rows below before posting to Firebase.</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" onclick="clearOpeningExcelPreview()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-lg transition">Clear</button>
+                                    <button type="button" id="excel-confirm-btn" onclick="confirmOpeningExcelImport()" class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                                        <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Confirm & Post Opening Stock
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto max-h-80">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-white text-slate-600 uppercase font-semibold border-b border-slate-200 sticky top-0">
+                                        <tr>
+                                            <th class="px-3 py-2.5">#</th>
+                                            <th class="px-3 py-2.5">Godown No</th>
+                                            <th class="px-3 py-2.5">Shed No.</th>
+                                            <th class="px-3 py-2.5">Stack No.</th>
+                                            <th class="px-3 py-2.5">Commodity</th>
+                                            <th class="px-3 py-2.5 text-right">Bags</th>
+                                            <th class="px-3 py-2.5 text-right">Weight (Qtls)</th>
+                                            <th class="px-3 py-2.5">Date of Storage</th>
+                                            <th class="px-3 py-2.5">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="excel-preview-tbody" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Posted Opening Balances Table -->
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <h3 class="text-base font-bold text-slate-900">Posted Opening Balances</h3>
+                            <input type="text" id="ob-search" oninput="renderOBTable()" placeholder="Search stack, commodity..." class="px-3 py-1.5 text-sm border border-slate-200 rounded-lg w-full sm:w-56">
+                        </div>
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Date</th>
+                                        <th class="px-4 py-3">Stack (Cycle)</th>
+                                        <th class="px-4 py-3">Commodity</th>
+                                        <th class="px-4 py-3">Source</th>
+                                        <th class="px-4 py-3 text-right">Bags</th>
+                                        <th class="px-4 py-3 text-right">Weight (Qtls)</th>
+                                        <th class="px-4 py-3">Status</th>
+                                        <th class="px-4 py-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ob-table-body" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= TAB 2: MASTERS ================= -->
+                <section id="tab-masters" class="tab-section hidden space-y-6">
+                    <div class="flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm w-fit">
+                        <button onclick="switchMasterSubTab('godowns')" data-master="godowns" class="master-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Godowns</button>
+                        <button onclick="switchMasterSubTab('sheds')" data-master="sheds" class="master-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Sheds</button>
+                        <button onclick="switchMasterSubTab('stacks')" data-master="stacks" class="master-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Stacks</button>
+                        <button onclick="switchMasterSubTab('commodities')" data-master="commodities" class="master-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Commodities</button>
+                        <button onclick="switchMasterSubTab('ros')" data-master="ros" class="master-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Release Orders (RO)</button>
+                        <button onclick="switchMasterSubTab('rakes')" data-master="rakes" class="master-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Rakes</button>
+                        <button onclick="switchMasterSubTab('parties')" data-master="parties" class="master-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Parties</button>
+                        <button onclick="switchMasterSubTab('sources')" data-master="sources" class="master-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition">Sources</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 h-fit">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-base font-bold text-slate-900" id="master-form-title">Add Record</h3>
+                                <button type="button" onclick="resetMasterForm()" class="text-xs text-slate-500 hover:text-slate-800">Reset</button>
+                            </div>
+                            <form id="master-form" onsubmit="saveMasterRecord(event)" class="space-y-4">
+                                <div id="master-form-fields" class="space-y-3"></div>
+                                <button type="submit" id="master-submit-btn" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+                                    Save Record
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="xl:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col">
+                            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <h3 class="text-base font-bold text-slate-900" id="master-table-title">List</h3>
+                                <div class="relative w-full sm:w-64">
+                                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                                    <input type="text" id="master-search" oninput="renderMasterTable()" placeholder="Search records..." class="w-full pl-9 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto flex-1">
+                                <table class="w-full text-left text-sm">
+                                    <thead id="master-table-head" class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200"></thead>
+                                    <tbody id="master-table-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= TAB 4: DAILY ENTRY ================= -->
+                <section id="tab-daily" class="tab-section hidden space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm w-fit">
+                            <button onclick="switchDailySubTab('INFLOW')" data-daily="INFLOW" class="daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition">
+                                <i data-lucide="arrow-down-left" class="w-4 h-4"></i> Daily Receipt (Inflow)
+                            </button>
+                            <button onclick="switchDailySubTab('OUTFLOW')" data-daily="OUTFLOW" class="daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition">
+                                <i data-lucide="arrow-up-right" class="w-4 h-4"></i> Daily Issue (Outflow)
+                            </button>
+                        </div>
+                        <span class="text-xs text-slate-500 bg-white px-3 py-2 rounded-xl border border-slate-200">
+                            Moisture is <strong>optional</strong> during routine Receipt/Issue for fast entry
+                        </span>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+                        <h3 class="text-base font-bold mb-4" id="daily-form-title">Record Daily Receipt (Inflow)</h3>
+
+                        <!-- Auto-Fetched Selected Stack Info Card -->
+                        <div id="daily-stack-info-card" class="hidden mb-5 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="p-2 bg-indigo-100 text-indigo-700 rounded-lg"><i data-lucide="layers" class="w-4 h-4"></i></div>
+                                    <div>
+                                        <div class="flex items-center gap-2">
+                                            <h4 class="text-sm font-bold text-slate-900" id="dsi-title">Selected Stack</h4>
+                                            <span id="dsi-status-badge"></span>
+                                            <span id="dsi-cap-badge"></span>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500" id="dsi-subtitle">Active Cycle Snapshot</p>
+                                    </div>
+                                </div>
+                                <button type="button" id="dsi-kill-btn" onclick="openKillModal(document.getElementById('tx-stack').value)" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                                    <i data-lucide="skull" class="w-3.5 h-3.5"></i> <span id="dsi-kill-label">Kill Stack</span>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                                <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-slate-500 uppercase">Commodity</p>
+                                    <p class="font-bold text-slate-900 mt-0.5 truncate" id="dsi-commodity">-</p>
+                                </div>
+                                <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-slate-500 uppercase">Opening Balance</p>
+                                    <p class="font-bold text-slate-900 mt-0.5" id="dsi-ob-mt">0 Qtls</p>
+                                    <p class="text-[10px] text-slate-500" id="dsi-ob-bags">0 Bags</p>
+                                </div>
+                                <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-indigo-600 uppercase">Current Available</p>
+                                    <p class="font-bold text-indigo-900 mt-0.5" id="dsi-cur-mt">0 Qtls</p>
+                                    <p class="text-[10px] text-indigo-700" id="dsi-cur-bags">0 Bags</p>
+                                </div>
+                                <div class="bg-white border border-slate-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-slate-500 uppercase">Max Bags / Cap MT</p>
+                                    <p class="font-bold text-slate-900 mt-0.5" id="dsi-cap-max">0 Bags</p>
+                                    <p class="text-[10px] text-slate-500 font-medium" id="dsi-cap-mt">0 MT</p>
+                                </div>
+                                <div class="bg-emerald-50/70 border border-emerald-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-emerald-700 uppercase">Total Received</p>
+                                    <p class="font-bold text-emerald-900 mt-0.5" id="dsi-in-mt">0 Qtls</p>
+                                    <p class="text-[10px] text-emerald-700" id="dsi-in-bags">0 Bags</p>
+                                </div>
+                                <div class="bg-amber-50/70 border border-amber-200 rounded-lg p-2.5">
+                                    <p class="text-[10px] font-semibold text-amber-700 uppercase">Total Issued</p>
+                                    <p class="font-bold text-amber-900 mt-0.5" id="dsi-out-mt">0 Qtls</p>
+                                    <p class="text-[10px] text-amber-700" id="dsi-out-bags">0 Bags</p>
+                                </div>
+                            </div>
+                            <div id="dsi-capacity-warning" class="hidden flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-xs font-medium">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+                                <span id="dsi-capacity-warning-text"></span>
+                            </div>
+                        </div>
+
+                        <form id="daily-form" onsubmit="saveTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <input type="hidden" id="tx-edit-id">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Date *</label>
+                                <input type="date" id="tx-date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Stack *</label>
+                                <select id="tx-stack" required onchange="onDailyStackChange()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                            </div>
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label class="block text-xs font-semibold text-slate-600">Commodity *</label>
+                                    <span id="tx-commodity-lock-badge" class="hidden inline-flex items-center gap-1 text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full">
+                                        <i data-lucide="lock" class="w-2.5 h-2.5"></i> Auto-locked
+                                    </span>
+                                </div>
+                                <select id="tx-commodity" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-700 disabled:cursor-not-allowed"></select>
+                            </div>
+                            <div id="tx-source-wrap">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Source of Receipt</label>
+                                <select id="tx-source" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500"></select>
+                            </div>
+                            <div id="tx-ro-wrap" class="hidden">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Release Order (RO)</label>
+                                <select id="tx-ro" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">RR / Challan / Ref No.</label>
+                                <input type="text" id="tx-ref-no" placeholder="e.g. RR-102 / CH-45" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Rake</label>
+                                <select id="tx-rake" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Party / Agency</label>
+                                <select id="tx-party" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" id="tx-bags-label">Bags Received *</label>
+                                <input type="number" id="tx-bags" min="1" required oninput="checkCapacityWarning()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1" id="tx-weight-label">Actual Weight (Qtls) *</label>
+                                <input type="number" id="tx-weight" min="0.00001" step="any" required placeholder="0.00000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Moisture % (Optional)</label>
+                                <input type="number" id="tx-moisture" min="0" max="100" step="0.01" placeholder="e.g. 14.00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Vehicle No. (Optional)</label>
+                                <input type="text" id="tx-vehicle" placeholder="e.g. UP-71-T-1234" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Remarks</label>
+                                <input type="text" id="tx-remarks" placeholder="Optional remarks" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div class="flex items-end gap-2 sm:col-span-2">
+                                <button type="submit" id="tx-submit-btn" class="flex-1 py-2.5 px-4 text-white text-sm font-semibold rounded-xl shadow-sm transition bg-emerald-600 hover:bg-emerald-700">Save Receipt</button>
+                                <button type="button" onclick="resetDailyForm()" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-xl transition">Clear</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <h3 class="text-base font-bold text-slate-900" id="daily-log-title">Recent Entries</h3>
+                            <div class="flex flex-wrap gap-2">
+                                <input type="date" id="tx-filter-date" onchange="renderDailyLog()" class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg">
+                                <input type="text" id="tx-search" oninput="renderDailyLog()" placeholder="Search stack, RO, party..." class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg w-48">
+                                <button type="button" onclick="document.getElementById('tx-filter-date').value=''; renderDailyLog();" class="text-xs text-indigo-600 hover:underline px-2">All Dates</button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Date</th>
+                                        <th class="px-4 py-3">Stack (Cycle)</th>
+                                        <th class="px-4 py-3">Commodity</th>
+                                        <th class="px-4 py-3">Ref / Source / RO</th>
+                                        <th class="px-4 py-3">Party / Rake</th>
+                                        <th class="px-4 py-3 text-right">Bags</th>
+                                        <th class="px-4 py-3 text-right">Weight (Qtls)</th>
+                                        <th class="px-4 py-3 text-right">Moist %</th>
+                                        <th class="px-4 py-3 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="daily-log-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ================= TAB 5: REPORTS & REGISTERS ================= -->
+                <section id="tab-reports" class="tab-section hidden space-y-6">
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-4 space-y-4 no-print">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="selectReport('current_position')" data-rep="current_position" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Current Stack Position</button>
+                            <button onclick="selectReport('godown_stock')" data-rep="godown_stock" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Godown Stock</button>
+                            <button onclick="selectReport('daily_receipt')" data-rep="daily_receipt" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Daily Receipt</button>
+                            <button onclick="selectReport('daily_issue')" data-rep="daily_issue" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Daily Issue</button>
+                            <button onclick="selectReport('commodity_balance')" data-rep="commodity_balance" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Commodity Balance</button>
+                            <button onclick="selectReport('part_receipt')" data-rep="part_receipt" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">UNDER RECEIPT</button>
+                            <button onclick="selectReport('part_issue')" data-rep="part_issue" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">UNDER ISSUE</button>
+                            <button onclick="selectReport('full_stacks')" data-rep="full_stacks" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">FULL Stacks</button>
+                            <button onclick="selectReport('vacant_stacks')" data-rep="vacant_stacks" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">VACANT Stacks</button>
+                            <button onclick="selectReport('storage_loss')" data-rep="storage_loss" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Storage Loss</button>
+                            <button onclick="selectReport('storage_gain')" data-rep="storage_gain" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Storage Gain</button>
+                            <button onclick="selectReport('made_up_bags')" data-rep="made_up_bags" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Made Up Bags</button>
+                            <button onclick="selectReport('moisture')" data-rep="moisture" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Moisture (AMCR/AMCI)</button>
+                            <button onclick="selectReport('stack_ledger')" data-rep="stack_ledger" class="rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Stock Ledger</button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div id="rep-date-controls" class="flex items-center gap-2">
+                                    <label class="text-xs font-semibold text-slate-600">From:</label>
+                                    <input type="date" id="rep-from-date" onchange="renderReport()" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg">
+                                    <label class="text-xs font-semibold text-slate-600">To:</label>
+                                    <input type="date" id="rep-to-date" onchange="renderReport()" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg">
+                                </div>
+                                <div id="rep-stack-control" class="hidden flex items-center gap-2">
+                                    <label class="text-xs font-semibold text-slate-600">Select Stack:</label>
+                                    <select id="rep-stack-select" onchange="renderReport()" class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg min-w-[180px]"></select>
+                                    <button type="button" id="rep-ledger-kill-btn" onclick="openKillModal(document.getElementById('rep-stack-select').value)" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold">
+                                        <i data-lucide="skull" class="w-3.5 h-3.5"></i> Kill Stack
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-lg transition">
+                                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                                </button>
+                                <button type="button" onclick="exportReportCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-200">
+                            <h3 class="text-base font-bold text-slate-900" id="report-title">Report Title</h3>
+                            <p class="text-xs text-slate-500" id="report-subtitle">Report Subtitle</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm" id="report-table">
+                                <thead id="report-thead" class="bg-slate-50 text-slate-600 text-xs uppercase font-semibold border-b border-slate-200"></thead>
+                                <tbody id="report-tbody" class="divide-y divide-slate-100"></tbody>
+                                <tfoot id="report-tfoot" class="bg-slate-100 font-bold text-slate-900 text-sm border-t-2 border-slate-300"></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---------------- 1. FIREBASE INIT ----------------
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'stack-management-system';
+        const defaultFirebaseConfig = {
+            apiKey: "AIzaSyDXSmVbAZJZnvnltQheM__D50AUY-3BMQ8",
+            authDomain: "stock-management-and-reporting.firebaseapp.com",
+            projectId: "stock-management-and-reporting",
+            storageBucket: "stock-management-and-reporting.firebasestorage.app",
+            messagingSenderId: "282132292078",
+            appId: "1:282132292078:web:2a51a755c5176b50f82eff",
+            measurementId: "G-VZ3JZTJC9B"
+        };
+        const hasEnvConfig = typeof __firebase_config !== 'undefined' && __firebase_config;
+        const firebaseConfig = hasEnvConfig ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
+
+        let app = null, auth = null, db = null, isDemoMode = false;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (err) {
+            console.warn("Firebase init failed, switching to Local Demo Mode:", err);
+            isDemoMode = true;
+        }
+
+        // ---------------- 2. STATE & HELPERS ----------------
+        const ADMIN_EMAIL = 'vipininfci@gmail.com';
+        const state = {
+            user: null,
+            adminEmail: ADMIN_EMAIL,
+            isAdmin: true,
+            activeTab: 'dashboard',
+            activeMaster: 'stacks',
+            activeDaily: 'INFLOW',
+            activeReport: 'current_position',
+            masters_godowns: [],
+            masters_sheds: [],
+            masters_stacks: [],
+            masters_commodities: [],
+            masters_ros: [],
+            masters_rakes: [],
+            masters_parties: [],
+            masters_sources: [],
+            opening_balances: [],
+            transactions: [],
+            storage_losses: [],
+            currentReportCSV: { filename: '', headers: [], rows: [] }
+        };
+
+        const $ = (id) => document.getElementById(id);
+        const setText = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+        const getVal = (id) => { const el = $(id); return el ? el.value : ''; };
+        const setVal = (id, val) => { const el = $(id); if (el) el.value = val; };
+        const todayISO = () => new Date().toISOString().split('T')[0];
+
+        const formatNum = (n) => {
+            const num = parseInt(n, 10);
+            return isNaN(num) ? '0' : num.toLocaleString('en-IN');
+        };
+
+        const formatMT = (n) => {
+            const num = parseFloat(n);
+            if (isNaN(num)) return '0';
+            return parseFloat(num.toFixed(5)).toString();
+        };
+
+        const formatCapMT = (n) => {
+            const num = parseFloat(n);
+            if (isNaN(num)) return '0.000';
+            return num.toFixed(3);
+        };
+
+        const getColRef = (colName) => collection(db, 'artifacts', appId, 'public', 'data', colName);
+        const getDocRef = (colName, id) => doc(db, 'artifacts', appId, 'public', 'data', colName, id);
+
+        const getNameById = (colName, id, field = 'name') => {
+            if (!id) return '-';
+            const item = (state[colName] || []).find(x => x.id === id);
+            return item ? (item[field] || item.name || item.stackCode || '-') : '-';
+        };
+
+        const getStatusBadge = (status) => {
+            const styles = {
+                'VACANT': 'bg-slate-100 text-slate-600 border-slate-200',
+                'UNDER RECEIPT': 'bg-sky-50 text-sky-700 border-sky-200',
+                'FULL': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                'UNDER ISSUE': 'bg-amber-50 text-amber-700 border-amber-200'
+            };
+            const cls = styles[status] || styles['VACANT'];
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cls}">${status}</span>`;
+        };
+
+        const getCapConditionBadge = (exceeded) => {
+            if (exceeded) {
+                return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200"><i data-lucide="alert-triangle" class="w-3 h-3"></i> Capacity Exceeded</span>`;
+            }
+            return `<span class="text-xs text-slate-400">Within Capacity</span>`;
+        };
+
+        function showToast(message, type = 'success') {
+            const container = $('toast-container');
+            if (!container) return;
+            const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', warning: 'bg-amber-500 text-white', info: 'bg-indigo-600 text-white' };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3500);
+        }
+
+        function askConfirm(title, message) {
+            return new Promise((resolve) => {
+                const modal = $('confirm-modal');
+                if (!modal) { resolve(false); return; }
+                setText('confirm-title', title);
+                setText('confirm-message', message);
+                modal.classList.remove('hidden'); modal.classList.add('flex');
+                const cleanup = (res) => { modal.classList.add('hidden'); modal.classList.remove('flex'); $('confirm-ok-btn').onclick = null; $('confirm-cancel-btn').onclick = null; resolve(res); };
+                $('confirm-ok-btn').onclick = () => cleanup(true);
+                $('confirm-cancel-btn').onclick = () => cleanup(false);
+            });
+        }
+
+        // ---------------- 3. AUTH & REAL-TIME SYNC ----------------
+        function showLoginScreen() {
+            const overlay = $('loading-overlay'); if (overlay) overlay.classList.add('hidden');
+            const login = $('login-overlay'); if (login) { login.classList.remove('hidden'); login.classList.add('flex'); }
+            if (window.lucide) lucide.createIcons();
+        }
+        function hideLoginScreen() {
+            const login = $('login-overlay'); if (login) { login.classList.add('hidden'); login.classList.remove('flex'); }
+        }
+
+        window.handleAuthSubmit = async (e) => {
+            e.preventDefault();
+            const email = getVal('auth-email').trim(), password = getVal('auth-password'), errEl = $('auth-error'), submitBtn = $('auth-submit-btn');
+            if (errEl) errEl.classList.add('hidden');
+            if (!auth) { if (errEl) { errEl.textContent = 'Firebase Auth is not initialized.'; errEl.classList.remove('hidden'); } return; }
+            const origHTML = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in...'; }
+            try {
+                isDemoMode = false;
+                await signInWithEmailAndPassword(auth, email, password);
+                showToast('Signed in successfully!');
+            } catch (err) {
+                let msg = err.message || 'Authentication failed.';
+                if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+                    msg = 'Invalid email or password. Please contact the Admin if you do not have an account.';
+                } else if (err.code === 'auth/operation-not-allowed') {
+                    msg = 'Enable Email/Password in Firebase Console → Authentication → Sign-in method.';
+                }
+                if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+            } finally {
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = origHTML; }
+                if (window.lucide) lucide.createIcons();
+            }
+        };
+
+        window.enterDemoMode = () => {
+            isDemoMode = true;
+            state.user = { uid: 'local-demo-user', email: ADMIN_EMAIL };
+            setText('user-role-display', 'Admin Profile');
+            setText('user-email-display', ADMIN_EMAIL);
+            setText('user-id-display', 'Local Demo Mode');
+            hideLoginScreen();
+            if ($('loading-overlay')) $('loading-overlay').classList.add('hidden');
+            showToast('Opened in Local Demo Mode', 'warning');
+            refreshUI();
+        };
+
+        let unsubscribers = [];
+        const ALL_COLS = ['masters_godowns', 'masters_sheds', 'masters_stacks', 'masters_commodities', 'masters_ros', 'masters_rakes', 'masters_parties', 'masters_sources', 'opening_balances', 'transactions', 'storage_losses'];
+        function subscribeToCollections() {
+            if (isDemoMode || !db) return;
+            unsubscribers.forEach(u => u()); unsubscribers = [];
+            ALL_COLS.forEach(colName => {
+                const unsub = onSnapshot(getColRef(colName), (snapshot) => {
+                    state[colName] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    refreshUI();
+                }, (error) => { console.error(`Error syncing ${colName}:`, error); });
+                unsubscribers.push(unsub);
+            });
+        }
+
+        if (auth) {
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    isDemoMode = false; state.user = user;
+                    const email = user.email || ADMIN_EMAIL;
+                    state.isAdmin = email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+                    setText('user-role-display', state.isAdmin ? 'Admin Profile' : 'Godown User');
+                    setText('user-email-display', email);
+                    setText('user-id-display', `ID: ${user.uid}`);
+                    hideLoginScreen();
+                    if ($('loading-overlay')) $('loading-overlay').classList.add('hidden');
+                    subscribeToCollections();
+                } else if (!isDemoMode) {
+                    state.user = null; unsubscribers.forEach(u => u()); unsubscribers = [];
+                    showLoginScreen();
+                }
+            });
+        }
+
+        window.handleSignOut = async () => {
+            if (!await askConfirm("Sign Out", "Are you sure you want to sign out?")) return;
+            if (isDemoMode) { isDemoMode = false; state.user = null; showLoginScreen(); return; }
+            if (auth) await signOut(auth);
+        };
+
+        // ---------------- 4. BLUEPRINT STACK STATUS ENGINE ----------------
+        function computeStackBalances() {
+            const map = {};
+            state.masters_stacks.forEach(s => {
+                const maxBags = parseInt(s.maxCapacityBags ?? s.maxCapacity ?? 0, 10) || 0;
+                const capKgPerBag = parseFloat(s.capacityKgPerBag ?? 50) || 50;
+                const capacityMT = (maxBags * capKgPerBag) / 1000;
+                map[s.id] = {
+                    stackId: s.id,
+                    stackName: s.stackCode || s.name || s.id,
+                    godown: s.godown || getNameById('masters_godowns', s.godownId, 'godown_name') || '',
+                    shed: s.shed || getNameById('masters_sheds', s.shedId, 'shed_name') || '',
+                    maxCapacityBags: maxBags,
+                    capacityKgPerBag: capKgPerBag,
+                    capacityMT,
+                    cycleNumber: parseInt(s.cycleNumber, 10) || 1,
+                    commodityId: '',
+                    commodityName: '-',
+                    sourceName: '-',
+                    formationDate: '',
+                    lastTxDate: '',
+                    lastTxType: '',
+                    openingBags: 0,
+                    openingMT: 0,
+                    inBags: 0,
+                    inMT: 0,
+                    outBags: 0,
+                    outMT: 0,
+                    hasIssue: false,
+                    currentBags: 0,
+                    currentMT: 0,
+                    totalReceivedMT: 0,
+                    totalReceivedBags: 0,
+                    mcrSum: 0, mcrCount: 0, amcr: null,
+                    mciSum: 0, mciCount: 0, amci: null,
+                    capacityExceeded: false,
+                    liveStatus: 'VACANT'
+                };
+            });
+
+            state.opening_balances.forEach(ob => {
+                const entry = map[ob.stackId];
+                if (!entry || (parseInt(ob.cycleNumber, 10) || 1) !== entry.cycleNumber) return;
+                entry.commodityId = ob.commodityId || '';
+                entry.commodityName = getNameById('masters_commodities', ob.commodityId) || '-';
+                entry.sourceName = getNameById('masters_sources', ob.sourceId) || '-';
+                entry.openingBags += parseInt(ob.bags, 10) || 0;
+                entry.openingMT += parseFloat(ob.weightMT) || 0;
+                if (ob.date && (!entry.formationDate || ob.date < entry.formationDate)) entry.formationDate = ob.date;
+                if (ob.date && (!entry.lastTxDate || ob.date > entry.lastTxDate)) { entry.lastTxDate = ob.date; entry.lastTxType = 'OPENING'; }
+            });
+
+            const sortedTx = [...state.transactions].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
+            sortedTx.forEach(tx => {
+                const entry = map[tx.stackId];
+                if (!entry || (parseInt(tx.cycleNumber, 10) || 1) !== entry.cycleNumber) return;
+                if (tx.commodityId) { entry.commodityId = tx.commodityId; entry.commodityName = getNameById('masters_commodities', tx.commodityId) || entry.commodityName; }
+                const moist = (tx.moisture !== undefined && tx.moisture !== '' && tx.moisture !== null) ? parseFloat(tx.moisture) : null;
+                if (tx.type === 'INFLOW') {
+                    entry.inBags += parseInt(tx.bags, 10) || 0;
+                    entry.inMT += parseFloat(tx.weightMT) || 0;
+                    if (tx.sourceId) entry.sourceName = getNameById('masters_sources', tx.sourceId) || entry.sourceName;
+                    if (tx.date && (!entry.formationDate || tx.date < entry.formationDate)) entry.formationDate = tx.date;
+                    if (moist !== null && !isNaN(moist)) { entry.mcrSum += moist; entry.mcrCount++; }
+                } else if (tx.type === 'OUTFLOW') {
+                    entry.outBags += parseInt(tx.bags, 10) || 0;
+                    entry.outMT += parseFloat(tx.weightMT) || 0;
+                    entry.hasIssue = true;
+                    if (moist !== null && !isNaN(moist)) { entry.mciSum += moist; entry.mciCount++; }
+                }
+                if (tx.date && (!entry.lastTxDate || tx.date >= entry.lastTxDate)) { entry.lastTxDate = tx.date; entry.lastTxType = tx.type === 'INFLOW' ? 'Receipt' : 'Issue'; }
+            });
+
+            Object.values(map).forEach(entry => {
+                entry.totalReceivedMT = parseFloat((entry.openingMT + entry.inMT).toFixed(5));
+                entry.totalReceivedBags = entry.openingBags + entry.inBags;
+                entry.currentBags = entry.totalReceivedBags - entry.outBags;
+                entry.currentMT = parseFloat((entry.totalReceivedMT - entry.outMT).toFixed(5));
+                entry.amcr = entry.mcrCount > 0 ? parseFloat((entry.mcrSum / entry.mcrCount).toFixed(2)) : null;
+                entry.amci = entry.mciCount > 0 ? parseFloat((entry.mciSum / entry.mciCount).toFixed(2)) : null;
+                entry.capacityExceeded = entry.maxCapacityBags > 0 && entry.currentBags > entry.maxCapacityBags;
+
+                // Blueprint Status Engine (Section 6)
+                if (entry.hasIssue || entry.outMT > 0 || entry.outBags > 0) {
+                    entry.liveStatus = 'UNDER ISSUE';
+                } else if (entry.currentBags <= 0 && entry.totalReceivedMT <= 0) {
+                    entry.liveStatus = 'VACANT';
+                    entry.commodityId = '';
+                    entry.commodityName = '-';
+                } else if (entry.maxCapacityBags > 0 && entry.currentBags >= entry.maxCapacityBags) {
+                    entry.liveStatus = 'FULL';
+                } else {
+                    entry.liveStatus = 'UNDER RECEIPT';
+                }
+            });
+
+            return map;
+        }
+
+        // ---------------- 5. KILL STACK MODAL ----------------
+        window.openKillModal = (stackId = '') => {
+            const balances = computeStackBalances();
+            const activeStacks = Object.values(balances).filter(b => b.liveStatus !== 'VACANT');
+            const select = $('kill-stack-select');
+            if (!select) return;
+            if (!activeStacks.length) { showToast('No active stacks available to kill.', 'warning'); return; }
+            select.innerHTML = activeStacks.map(b => `<option value="${b.stackId}">${b.stackName} (${b.liveStatus} — ${formatNum(b.currentBags)} Bags / ${formatMT(b.currentMT)} Qtls)</option>`).join('');
+            const targetId = stackId && balances[stackId] && balances[stackId].liveStatus !== 'VACANT' ? stackId : activeStacks[0].stackId;
+            select.value = targetId;
+            populateKillModalForStack(targetId);
+            if ($('kill-modal')) { $('kill-modal').classList.remove('hidden'); $('kill-modal').classList.add('flex'); }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.populateKillModalForStack = (stackId) => {
+            const bal = computeStackBalances()[stackId];
+            if (!bal) return;
+            setText('kill-info-stack', `${bal.stackName} (${bal.godown || 'Godown'}) • Cycle #${bal.cycleNumber}`);
+            setText('kill-info-commodity', bal.commodityName);
+            setText('kill-info-received', formatMT(bal.totalReceivedMT));
+            setText('kill-info-issued', formatMT(bal.outMT));
+
+            const isGain = bal.currentMT < 0;
+            setText('kill-info-loss-label', isGain ? 'Closing Balance (Storage Gain):' : 'Closing Balance (Storage Loss):');
+            const lossEl = $('kill-info-loss');
+            if (lossEl) { lossEl.textContent = `${formatMT(Math.abs(bal.currentMT))} Qtls`; lossEl.className = `text-base font-bold ${isGain ? 'text-emerald-600' : 'text-rose-600'}`; }
+            const pct = bal.totalReceivedMT > 0 ? ((bal.currentMT / bal.totalReceivedMT) * 100).toFixed(2) : '0.00';
+            setText('kill-info-pct', `${pct}%`);
+
+            setVal('kill-received-bags', bal.totalReceivedBags);
+            setVal('kill-issued-bags', bal.outBags);
+            setVal('kill-formation-date', bal.formationDate || todayISO());
+            setVal('kill-date', todayISO());
+            setVal('kill-mcr', bal.amcr !== null ? bal.amcr : '');
+            setVal('kill-mci', bal.amci !== null ? bal.amci : '');
+            setVal('kill-remarks', '');
+            updateKillCalculations();
+        };
+
+        window.updateKillCalculations = () => {
+            const fVal = getVal('kill-formation-date'), kVal = getVal('kill-date');
+            let days = 0; if (fVal && kVal) days = Math.max(0, Math.round((new Date(kVal) - new Date(fVal)) / 86400000));
+            setVal('kill-days', days);
+
+            const mcrStr = getVal('kill-mcr'), mciStr = getVal('kill-mci');
+            setText('kill-moisture-diff', (mcrStr !== '' && mciStr !== '') ? `${(parseFloat(mcrStr) - parseFloat(mciStr)) >= 0 ? '+' : ''}${(parseFloat(mcrStr) - parseFloat(mciStr)).toFixed(2)}%` : '-');
+
+            const diffBags = (parseInt(getVal('kill-received-bags'), 10) || 0) - (parseInt(getVal('kill-issued-bags'), 10) || 0);
+            const madeUp = diffBags < 0 ? Math.abs(diffBags) : 0;
+            setText('kill-info-madeup', `${formatNum(madeUp)} Bags`);
+            const diffEl = $('kill-diff-bags');
+            if (diffEl) {
+                diffEl.value = madeUp > 0 ? `${madeUp} (Made Up)` : `${diffBags}`;
+                diffEl.className = `w-full px-3 py-1.5 text-sm bg-slate-100 border border-slate-200 rounded-lg font-bold ${madeUp > 0 ? 'text-indigo-700' : (diffBags > 0 ? 'text-rose-700' : 'text-slate-700')}`;
+            }
+        };
+
+        window.closeKillModal = () => { if ($('kill-modal')) { $('kill-modal').classList.add('hidden'); $('kill-modal').classList.remove('flex'); } };
+
+        window.confirmKillStack = async (e) => {
+            e.preventDefault(); if (!state.user) return;
+            const stackId = getVal('kill-stack-select');
+            const bal = computeStackBalances()[stackId]; if (!bal) return;
+            const totalReceivedBags = parseInt(getVal('kill-received-bags'), 10) || 0;
+            const totalIssuedBags = parseInt(getVal('kill-issued-bags'), 10) || 0;
+            const diffBags = totalReceivedBags - totalIssuedBags;
+            const madeUpBags = diffBags < 0 ? Math.abs(diffBags) : 0;
+            const storageLossQtls = bal.currentMT > 0 ? bal.currentMT : 0;
+            const storageGainQtls = bal.currentMT < 0 ? Math.abs(bal.currentMT) : 0;
+            const mcr = getVal('kill-mcr') !== '' ? parseFloat(getVal('kill-mcr')) : null;
+            const mci = getVal('kill-mci') !== '' ? parseFloat(getVal('kill-mci')) : null;
+
+            const payload = {
+                stackId: bal.stackId, stackName: bal.stackName, cycleNumber: bal.cycleNumber,
+                commodityId: bal.commodityId, commodityName: bal.commodityName,
+                formationDate: getVal('kill-formation-date'), killDate: getVal('kill-date'),
+                days: parseInt(getVal('kill-days'), 10) || 0,
+                totalReceivedMT: bal.totalReceivedMT, totalIssuedMT: parseFloat(bal.outMT.toFixed(5)),
+                lossMT: bal.currentMT, storageLossQtls, storageGainQtls,
+                lossPercent: bal.totalReceivedMT > 0 ? parseFloat(((bal.currentMT / bal.totalReceivedMT) * 100).toFixed(2)) : 0,
+                totalReceivedBags, totalIssuedBags, diffBags, madeUpBags,
+                mcr, mci, moistureDiff: (mcr !== null && mci !== null) ? parseFloat((mcr - mci).toFixed(2)) : null,
+                remarks: getVal('kill-remarks'), killedAt: new Date().toISOString()
+            };
+
+            try {
+                if (isDemoMode) {
+                    state.storage_losses.push({ id: 'demo_' + Date.now(), ...payload });
+                    const st = state.masters_stacks.find(s => s.id === bal.stackId);
+                    if (st) { st.cycleNumber = bal.cycleNumber + 1; st.status = 'VACANT'; }
+                    refreshUI();
+                } else {
+                    await addDoc(getColRef('storage_losses'), payload);
+                    await updateDoc(getDocRef('masters_stacks', bal.stackId), { cycleNumber: bal.cycleNumber + 1, status: 'VACANT' });
+                }
+                closeKillModal();
+                showToast(`Stack ${bal.stackName} killed & set to VACANT!`);
+            } catch (err) { showToast('Error killing stack: ' + (err.message || ''), 'error'); }
+        };
+
+        window.deleteStorageLoss = async (id, stackId, prevCycle) => {
+            if (!await askConfirm("Revert / Delete Kill Record", "Delete this kill record and restore the stack's previous cycle?")) return;
+            if (isDemoMode) {
+                state.storage_losses = state.storage_losses.filter(x => x.id !== id);
+                if (stackId && prevCycle) { const st = state.masters_stacks.find(s => s.id === stackId); if (st) st.cycleNumber = Number(prevCycle); }
+                refreshUI();
+            } else {
+                await deleteDoc(getDocRef('storage_losses', id));
+                if (stackId && prevCycle) await updateDoc(getDocRef('masters_stacks', stackId), { cycleNumber: Number(prevCycle) });
+            }
+            showToast('Kill record reverted');
+        };
+
+        // ---------------- 6. NAVIGATION & DROPDOWNS ----------------
+        window.toggleSidebar = () => { if ($('sidebar')) $('sidebar').classList.toggle('-translate-x-full'); if ($('sidebar-backdrop')) $('sidebar-backdrop').classList.toggle('hidden'); };
+
+        window.switchTab = (tab, subTab = null) => {
+            state.activeTab = tab;
+            document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+            if ($(`tab-${tab}`)) $(`tab-${tab}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = `nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${btn.dataset.nav === tab ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`;
+            });
+            const titles = { dashboard: 'Godown Dashboard', masters: 'Masters Management', opening: 'Excel Opening Upload', daily: 'Daily Receipt / Issue', reports: 'Reports & Registers' };
+            setText('page-title', titles[tab] || 'Godown Management System');
+            if (window.innerWidth < 1024 && $('sidebar')) {
+                $('sidebar').classList.add('-translate-x-full');
+                if ($('sidebar-backdrop')) $('sidebar-backdrop').classList.add('hidden');
+            }
+            if (tab === 'daily' && subTab) switchDailySubTab(subTab);
+            if (tab === 'reports' && subTab) selectReport(subTab);
+            refreshUI();
+        };
+
+        // ---------------- 9. EXCEL OPENING UPLOAD (REPLACES MANUAL OB) ----------------
+        let parsedOpeningRows = [];
+
+        function normalizeExcelDate(val) {
+            if (!val) return todayISO();
+            if (typeof val === 'number') {
+                const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+                if (!isNaN(d.getTime())) return d.toISOString().split('T')[0];
+            }
+            const str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+            const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (dmy) return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+            const parsed = new Date(str);
+            return !isNaN(parsed.getTime()) ? parsed.toISOString().split('T')[0] : todayISO();
+        }
+
+        function pickCol(row, candidates) {
+            const keys = Object.keys(row);
+            for (const c of candidates) {
+                const norm = c.toLowerCase().replace(/[^a-z0-9]/g, '');
+                const found = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '') === norm);
+                if (found !== undefined && row[found] !== '') return row[found];
+            }
+            return '';
+        }
+
+        window.downloadOpeningTemplate = () => {
+            if (typeof XLSX === 'undefined') { showToast('Excel library is still loading. Try again.', 'warning'); return; }
+            const sample = [
+                { 'Godown No': 'G-1', 'Shed No.': 'S-1', 'Stack No.': '1A01', 'Commodity': 'Rice', 'Bags': 1000, 'Weight': 500.00000, 'Date of Storage': todayISO() },
+                { 'Godown No': 'G-1', 'Shed No.': 'S-1', 'Stack No.': '1A02', 'Commodity': 'Wheat', 'Bags': 1500, 'Weight': 750.00000, 'Date of Storage': todayISO() }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sample);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Opening_Stock');
+            XLSX.writeFile(wb, 'Godown_Opening_Stock_Template.xlsx');
+            showToast('Template downloaded!');
+        };
+
+        window.handleOpeningExcelUpload = (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') { showToast('Excel library not loaded.', 'error'); return; }
+            setText('excel-file-name', `Selected: ${file.name}`);
+
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const sheet = wb.Sheets[wb.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+                    if (!json.length) { showToast('The uploaded sheet is empty.', 'warning'); return; }
+
+                    parsedOpeningRows = json.map((row, idx) => {
+                        const godownNo = String(pickCol(row, ['Godown No', 'Godown No.', 'Godown', 'godown_code'])).trim();
+                        const shedNo = String(pickCol(row, ['Shed No.', 'Shed No', 'Shed', 'shed_code'])).trim();
+                        const stackNo = String(pickCol(row, ['Stack No.', 'Stack No', 'Stack', 'Stack Code'])).trim();
+                        const commodity = String(pickCol(row, ['Commodity', 'Commodity Name'])).trim();
+                        const bags = parseInt(pickCol(row, ['Bags', 'Total Bags', 'Opening Bags']), 10) || 0;
+                        const weightMT = parseFloat(pickCol(row, ['Weight', 'Weight (Qtls)', 'Qty', 'Quantity', 'Actual Weight'])) || 0;
+                        const date = normalizeExcelDate(pickCol(row, ['Date of Storage', 'Storage Date', 'Date']));
+                        const valid = !!(stackNo && commodity && (bags > 0 || weightMT > 0));
+                        return { rowNum: idx + 1, godownNo, shedNo, stackNo, commodity, bags, weightMT, date, valid };
+                    });
+
+                    const validCount = parsedOpeningRows.filter(r => r.valid).length;
+                    const totalBags = parsedOpeningRows.reduce((a, r) => a + (r.valid ? r.bags : 0), 0);
+                    const totalWt = parsedOpeningRows.reduce((a, r) => a + (r.valid ? r.weightMT : 0), 0);
+
+                    setText('excel-preview-title', `Preview: ${parsedOpeningRows.length} rows parsed (${validCount} valid)`);
+                    setText('excel-preview-summary', `Total Valid: ${formatNum(totalBags)} Bags • ${formatMT(totalWt)} Qtls — Click "Confirm & Post" to save to Firebase.`);
+                    const tbody = $('excel-preview-tbody');
+                    if (tbody) {
+                        tbody.innerHTML = parsedOpeningRows.map(r => `
+                            <tr class="${r.valid ? 'hover:bg-slate-50' : 'bg-rose-50/70'}">
+                                <td class="px-3 py-2 text-slate-500">${r.rowNum}</td>
+                                <td class="px-3 py-2">${r.godownNo || '-'}</td>
+                                <td class="px-3 py-2">${r.shedNo || '-'}</td>
+                                <td class="px-3 py-2 font-semibold">${r.stackNo || '<span class="text-rose-600">Missing</span>'}</td>
+                                <td class="px-3 py-2">${r.commodity || '<span class="text-rose-600">Missing</span>'}</td>
+                                <td class="px-3 py-2 text-right font-medium">${formatNum(r.bags)}</td>
+                                <td class="px-3 py-2 text-right font-bold text-indigo-700">${formatMT(r.weightMT)}</td>
+                                <td class="px-3 py-2 whitespace-nowrap">${r.date}</td>
+                                <td class="px-3 py-2">${r.valid ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Valid</span>' : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700">Invalid</span>'}</td>
+                            </tr>
+                        `).join('');
+                    }
+                    if ($('excel-preview-card')) $('excel-preview-card').classList.remove('hidden');
+                    if (window.lucide) lucide.createIcons();
+                } catch (err) {
+                    showToast('Error reading Excel file: ' + (err.message || ''), 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        };
+
+        window.clearOpeningExcelPreview = () => {
+            parsedOpeningRows = [];
+            setVal('excel-opening-input', '');
+            setText('excel-file-name', 'Supports .xlsx, .xls, .csv • Missing Godowns, Sheds, Stacks & Commodities will be auto-created on confirm');
+            if ($('excel-preview-card')) $('excel-preview-card').classList.add('hidden');
+        };
+
+        window.confirmOpeningExcelImport = async () => {
+            if (!state.user) return;
+            const validRows = parsedOpeningRows.filter(r => r.valid);
+            if (!validRows.length) { showToast('No valid rows to import.', 'warning'); return; }
+            const btn = $('excel-confirm-btn');
+            if (btn) { btn.disabled = true; btn.textContent = 'Posting...'; }
+
+            try {
+                let posted = 0;
+                for (const r of validRows) {
+                    // 1. Ensure Godown exists
+                    if (r.godownNo) {
+                        const existingG = state.masters_godowns.find(g => (g.godown_code || g.godown_name || '').toLowerCase() === r.godownNo.toLowerCase());
+                        if (!existingG) {
+                            const gData = { godown_code: r.godownNo, godown_name: r.godownNo, location: '', status: 'ACTIVE' };
+                            if (isDemoMode) state.masters_godowns.push({ id: 'demo_g_' + Date.now() + Math.random(), ...gData });
+                            else { const ref = await addDoc(getColRef('masters_godowns'), gData); state.masters_godowns.push({ id: ref.id, ...gData }); }
+                        }
+                    }
+
+                    // 2. Ensure Shed exists
+                    if (r.shedNo) {
+                        const existingSh = state.masters_sheds.find(s => (s.shed_code || s.shed_name || '').toLowerCase() === r.shedNo.toLowerCase());
+                        if (!existingSh) {
+                            const shData = { shed_code: r.shedNo, shed_name: r.shedNo, godown_name: r.godownNo, status: 'ACTIVE' };
+                            if (isDemoMode) state.masters_sheds.push({ id: 'demo_sh_' + Date.now() + Math.random(), ...shData });
+                            else { const ref = await addDoc(getColRef('masters_sheds'), shData); state.masters_sheds.push({ id: ref.id, ...shData }); }
+                        }
+                    }
+
+                    // 3. Ensure Commodity exists
+                    let comm = state.masters_commodities.find(c => (c.name || '').toLowerCase() === r.commodity.toLowerCase());
+                    if (!comm) {
+                        const cData = { name: r.commodity, code: r.commodity.substring(0, 4).toUpperCase() };
+                        if (isDemoMode) { comm = { id: 'demo_c_' + Date.now() + Math.random(), ...cData }; state.masters_commodities.push(comm); }
+                        else { const ref = await addDoc(getColRef('masters_commodities'), cData); comm = { id: ref.id, ...cData }; state.masters_commodities.push(comm); }
+                    }
+
+                    // 4. Ensure Stack exists
+                    let stack = state.masters_stacks.find(s => (s.stackCode || s.name || '').toLowerCase() === r.stackNo.toLowerCase());
+                    if (!stack) {
+                        const sData = { stackCode: r.stackNo, godown: [r.godownNo, r.shedNo].filter(Boolean).join(' / '), maxCapacityBags: Math.max(r.bags, 3000), capacityKgPerBag: 50, cycleNumber: 1, status: 'VACANT', remarks: 'Created via Excel Opening Upload' };
+                        if (isDemoMode) { stack = { id: 'demo_s_' + Date.now() + Math.random(), ...sData }; state.masters_stacks.push(stack); }
+                        else { const ref = await addDoc(getColRef('masters_stacks'), sData); stack = { id: ref.id, ...sData }; state.masters_stacks.push(stack); }
+                    }
+
+                    // 5. Post Opening Balance
+                    const obPayload = { stackId: stack.id, cycleNumber: parseInt(stack.cycleNumber, 10) || 1, commodityId: comm.id, sourceId: '', date: r.date, weightMT: r.weightMT, bags: r.bags, remarks: 'Excel Opening Upload' };
+                    if (isDemoMode) state.opening_balances.push({ id: 'demo_ob_' + Date.now() + Math.random(), ...obPayload });
+                    else await addDoc(getColRef('opening_balances'), obPayload);
+                    posted++;
+                }
+
+                showToast(`Successfully posted ${posted} opening stock records!`);
+                clearOpeningExcelPreview();
+                refreshUI();
+            } catch (err) {
+                showToast('Import failed: ' + (err.message || ''), 'error');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerHTML = `<i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Confirm & Post Opening Stock`; }
+                if (window.lucide) lucide.createIcons();
+            }
+        };
+
+        window.deleteOB = async (id) => {
+            if (!await askConfirm("Delete Opening Balance", "Remove this opening balance?") || !state.user) return;
+            if (isDemoMode) { state.opening_balances = state.opening_balances.filter(x => x.id !== id); refreshUI(); } else await deleteDoc(getDocRef('opening_balances', id));
+            showToast('Opening balance deleted');
+        };
+
+        window.renderOBTable = () => {
+            const body = $('ob-table-body'); if (!body) return;
+            const q = getVal('ob-search').toLowerCase(), balances = computeStackBalances();
+            const rows = state.opening_balances.filter(ob => `${balances[ob.stackId]?.stackName || ''} ${getNameById('masters_commodities', ob.commodityId)} ${getNameById('masters_sources', ob.sourceId)}`.toLowerCase().includes(q)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            body.innerHTML = rows.length ? rows.map(ob => { const b = balances[ob.stackId]; return `<tr class="hover:bg-slate-50"><td class="px-4 py-3 whitespace-nowrap">${ob.date || '-'}</td><td class="px-4 py-3 font-semibold">${b ? b.stackName : '-'} <span class="text-xs text-slate-400">(C${ob.cycleNumber || 1})</span></td><td class="px-4 py-3">${getNameById('masters_commodities', ob.commodityId)}</td><td class="px-4 py-3">${ob.sourceId ? getNameById('masters_sources', ob.sourceId) : (ob.remarks || 'Excel Upload')}</td><td class="px-4 py-3 text-right font-medium">${formatNum(ob.bags)}</td><td class="px-4 py-3 text-right font-bold text-indigo-700">${formatMT(ob.weightMT)}</td><td class="px-4 py-3">${b ? getStatusBadge(b.liveStatus) : '-'}</td><td class="px-4 py-3 text-right whitespace-nowrap"><button onclick="deleteOB('${ob.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button></td></tr>`; }).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No opening balances uploaded yet.</td></tr>`;
+        };
+
+        function populateDropdowns() {
+            const stackOpts = state.masters_stacks.map(s => `<option value="${s.id}">${s.stackCode || s.name} (${s.godown || 'Godown'})</option>`).join('');
+            const commOpts = state.masters_commodities.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+            const srcOpts = state.masters_sources.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+            const roOpts = `<option value="">-- Optional --</option>` + state.masters_ros.map(r => `<option value="${r.id}">${r.roNumber} - ${r.party || ''}</option>`).join('');
+            const rakeOpts = `<option value="">-- Optional --</option>` + state.masters_rakes.map(r => `<option value="${r.id}">${r.rakeNumber}</option>`).join('');
+            const partyOpts = `<option value="">-- Optional --</option>` + state.masters_parties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+            const fill = (id, html) => { const el = $(id); if (!el) return; const v = el.value; el.innerHTML = html; if (v) el.value = v; };
+            fill('ob-stack', `<option value="">-- Select Stack --</option>${stackOpts}`);
+            fill('tx-stack', `<option value="">-- Select Stack --</option>${stackOpts}`);
+            fill('rep-stack-select', `<option value="">-- Select Stack --</option>${stackOpts}`);
+            fill('ob-commodity', `<option value="">-- Select Commodity --</option>${commOpts}`);
+            fill('tx-commodity', `<option value="">-- Select Commodity --</option>${commOpts}`);
+            fill('ob-source', `<option value="">-- Select Source --</option>${srcOpts}`);
+            fill('tx-source', `<option value="">-- Optional --</option>${srcOpts}`);
+            fill('tx-ro', roOpts); fill('tx-rake', rakeOpts); fill('tx-party', partyOpts);
+        }
+
+        function refreshUI() {
+            populateDropdowns();
+            if (state.activeTab === 'dashboard') renderDashboard();
+            if (state.activeTab === 'masters') renderMasterTable();
+            if (state.activeTab === 'opening') renderOBTable();
+            if (state.activeTab === 'daily') { renderDailyLog(); onDailyStackChange(); }
+            if (state.activeTab === 'reports') renderReport();
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ---------------- 7. DASHBOARD (BLUEPRINT SECTION 15) ----------------
+        function renderDashboard() {
+            const balances = Object.values(computeStackBalances());
+            const totalCapMT = balances.reduce((a, b) => a + b.capacityMT, 0);
+            const totalCurrentQtls = balances.reduce((a, b) => a + b.currentMT, 0);
+            const totalCurrentMT = totalCurrentQtls / 100;
+            const utilPct = totalCapMT > 0 ? ((totalCurrentMT / totalCapMT) * 100).toFixed(1) : '0.0';
+            const totalLoss = state.storage_losses.reduce((a, l) => a + (parseFloat(l.storageLossQtls ?? (l.lossMT > 0 ? l.lossMT : 0)) || 0), 0);
+            const totalGain = state.storage_losses.reduce((a, l) => a + (parseFloat(l.storageGainQtls ?? (l.lossMT < 0 ? Math.abs(l.lossMT) : 0)) || 0), 0);
+            const totalMadeUp = state.storage_losses.reduce((a, l) => a + (parseInt(l.madeUpBags ?? (l.diffBags < 0 ? Math.abs(l.diffBags) : 0), 10) || 0), 0);
+
+            const kpis = [
+                { label: 'Godown Capacity', val: `${formatCapMT(totalCapMT)} MT`, icon: 'warehouse', color: 'text-indigo-600 bg-indigo-50' },
+                { label: 'Current Stock', val: `${formatCapMT(totalCurrentMT)} MT`, sub: `${formatMT(totalCurrentQtls)} Qtls`, icon: 'scale', color: 'text-sky-600 bg-sky-50' },
+                { label: 'Utilization %', val: `${utilPct}%`, icon: 'percent', color: 'text-teal-600 bg-teal-50' },
+                { label: 'Vacant Stacks', val: formatNum(balances.filter(b => b.liveStatus === 'VACANT').length), icon: 'square', color: 'text-slate-600 bg-slate-100' },
+                { label: 'Under Receipt', val: formatNum(balances.filter(b => b.liveStatus === 'UNDER RECEIPT').length), icon: 'arrow-down-left', color: 'text-sky-600 bg-sky-50' },
+                { label: 'Under Issue', val: formatNum(balances.filter(b => b.liveStatus === 'UNDER ISSUE').length), icon: 'arrow-up-right', color: 'text-amber-600 bg-amber-50' },
+                { label: 'Full Stacks', val: formatNum(balances.filter(b => b.liveStatus === 'FULL').length), icon: 'check-square', color: 'text-emerald-600 bg-emerald-50' },
+                { label: 'Storage Loss', val: `${formatMT(totalLoss)} Qtls`, icon: 'trending-down', color: 'text-rose-600 bg-rose-50' },
+                { label: 'Storage Gain', val: `${formatMT(totalGain)} Qtls`, icon: 'trending-up', color: 'text-emerald-600 bg-emerald-50' },
+                { label: 'Made Up Bags', val: formatNum(totalMadeUp), icon: 'package-plus', color: 'text-purple-600 bg-purple-50' }
+            ];
+
+            if ($('kpi-grid')) $('kpi-grid').innerHTML = kpis.map(k => `
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex items-start justify-between">
+                    <div>
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">${k.label}</p>
+                        <h4 class="text-lg font-bold text-slate-900 mt-1">${k.val}</h4>
+                        ${k.sub ? `<p class="text-[11px] text-slate-500 font-medium">${k.sub}</p>` : ''}
+                    </div>
+                    <div class="p-2 rounded-xl ${k.color}"><i data-lucide="${k.icon}" class="w-4 h-4"></i></div>
+                </div>
+            `).join('');
+
+            // AMCR 10-Day & FULL Reminders (Section 8)
+            const today = new Date(todayISO());
+            const alertStacks = balances.filter(b => {
+                if (b.liveStatus === 'FULL' && b.amcr === null) return true;
+                if (b.liveStatus === 'UNDER RECEIPT' && b.lastTxDate && ((today - new Date(b.lastTxDate)) / 86400000 >= 10) && b.amcr === null) return true;
+                return false;
+            });
+            const banner = $('amcr-alerts-banner');
+            if (banner) {
+                if (alertStacks.length > 0) {
+                    banner.classList.remove('hidden');
+                    setText('amcr-alerts-text', `Please review/update AMCR moisture information for: ${alertStacks.map(s => `${s.stackName} (${s.liveStatus})`).join(', ')}.`);
+                } else banner.classList.add('hidden');
+            }
+
+            const stBody = $('dashboard-stacks-tbody');
+            if (stBody) stBody.innerHTML = balances.length ? balances.map(b => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-bold text-slate-900">${b.stackName} <span class="text-[10px] text-slate-400 font-normal">(C${b.cycleNumber})</span></td>
+                    <td class="px-4 py-3 text-slate-700">${b.commodityName}</td>
+                    <td class="px-4 py-3 text-right text-slate-500">${formatNum(b.maxCapacityBags)}</td>
+                    <td class="px-4 py-3 text-right font-semibold ${b.capacityExceeded ? 'text-rose-600' : ''}">${formatNum(b.currentBags)}</td>
+                    <td class="px-4 py-3 text-right text-slate-600">${formatCapMT(b.capacityMT)}</td>
+                    <td class="px-4 py-3">${getCapConditionBadge(b.capacityExceeded)}</td>
+                    <td class="px-4 py-3 text-right font-bold text-indigo-700">${formatMT(b.currentMT)}</td>
+                    <td class="px-4 py-3 text-right text-xs text-slate-600">${b.amcr !== null ? b.amcr + '%' : '-'} / ${b.amci !== null ? b.amci + '%' : '-'}</td>
+                    <td class="px-4 py-3">${getStatusBadge(b.liveStatus)}</td>
+                    <td class="px-4 py-3 text-right">
+                        ${b.liveStatus !== 'VACANT'
+                            ? `<button onclick="openKillModal('${b.stackId}')" class="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold shadow-sm transition"><i data-lucide="skull" class="w-3 h-3"></i> Kill</button>`
+                            : `<span class="text-xs text-slate-400">Vacant</span>`}
+                    </td>
+                </tr>
+            `).join('') : `<tr><td colspan="10" class="px-5 py-8 text-center text-slate-400">No stacks found. Add Godowns, Sheds, and Stacks in Masters Management.</td></tr>`;
+        }
+
+        // ---------------- 8. MASTERS CRUD ----------------
+        const masterConfig = {
+            godowns: {
+                title: 'Godowns', col: 'masters_godowns',
+                fields: [
+                    { name: 'godown_code', label: 'Godown Code *', type: 'text', required: true },
+                    { name: 'godown_name', label: 'Godown Name *', type: 'text', required: true },
+                    { name: 'location', label: 'Location', type: 'text' },
+                    { name: 'status', label: 'Status', type: 'select', options: ['ACTIVE', 'INACTIVE'] }
+                ],
+                headers: ['Code', 'Name', 'Location', 'Status'],
+                rowFn: (r) => [r.godown_code || '-', r.godown_name || '-', r.location || '-', r.status || 'ACTIVE']
+            },
+            sheds: {
+                title: 'Sheds', col: 'masters_sheds',
+                fields: [
+                    { name: 'shed_code', label: 'Shed Code *', type: 'text', required: true },
+                    { name: 'shed_name', label: 'Shed Name *', type: 'text', required: true },
+                    { name: 'godown_name', label: 'Godown Name', type: 'text' },
+                    { name: 'status', label: 'Status', type: 'select', options: ['ACTIVE', 'INACTIVE'] }
+                ],
+                headers: ['Shed Code', 'Shed Name', 'Godown', 'Status'],
+                rowFn: (r) => [r.shed_code || '-', r.shed_name || '-', r.godown_name || '-', r.status || 'ACTIVE']
+            },
+            stacks: {
+                title: 'Stacks', col: 'masters_stacks',
+                fields: [
+                    { name: 'stackCode', label: 'Stack No. *', type: 'text', placeholder: 'e.g. 1A01', required: true },
+                    { name: 'godown', label: 'Godown / Shed *', type: 'text', required: true },
+                    { name: 'maxCapacityBags', label: 'Max Bags (Nominal Capacity) *', type: 'number', min: '0', step: '1', placeholder: 'e.g. 3000', required: true },
+                    { name: 'capacityKgPerBag', label: 'Capacity Weight/Bag (Kg) *', type: 'number', min: '1', step: '0.1', placeholder: '50', required: true },
+                    { name: 'remarks', label: 'Remarks', type: 'text' }
+                ],
+                headers: ['Stack No.', 'Godown / Shed', 'Max Bags', 'Wt/Bag (Kg)', 'Capacity (MT)', 'Cycle'],
+                rowFn: (r) => {
+                    const mb = parseInt(r.maxCapacityBags ?? r.maxCapacity ?? 0, 10) || 0;
+                    const kg = parseFloat(r.capacityKgPerBag ?? 50) || 50;
+                    return [r.stackCode || r.name || '-', r.godown || '-', formatNum(mb), kg, formatCapMT((mb * kg) / 1000), `C${r.cycleNumber || 1}`];
+                }
+            },
+            commodities: {
+                title: 'Commodities', col: 'masters_commodities',
+                fields: [{ name: 'name', label: 'Commodity Name *', type: 'text', required: true }, { name: 'code', label: 'Code', type: 'text' }],
+                headers: ['Name', 'Code'],
+                rowFn: (r) => [r.name || '-', r.code || '-']
+            },
+            ros: {
+                title: 'Release Orders (RO)', col: 'masters_ros',
+                fields: [{ name: 'roNumber', label: 'RO Number *', type: 'text', required: true }, { name: 'party', label: 'Party', type: 'text' }, { name: 'quantityMT', label: 'Qty (Qtls)', type: 'number', step: 'any' }, { name: 'date', label: 'RO Date', type: 'date' }],
+                headers: ['RO Number', 'Party', 'Qty (Qtls)', 'Date'],
+                rowFn: (r) => [r.roNumber || '-', r.party || '-', formatMT(r.quantityMT), r.date || '-']
+            },
+            rakes: {
+                title: 'Rakes', col: 'masters_rakes',
+                fields: [{ name: 'rakeNumber', label: 'Rake Number *', type: 'text', required: true }, { name: 'date', label: 'Arrival Date', type: 'date' }, { name: 'origin', label: 'Origin', type: 'text' }],
+                headers: ['Rake Number', 'Date', 'Origin'],
+                rowFn: (r) => [r.rakeNumber || '-', r.date || '-', r.origin || '-']
+            },
+            parties: {
+                title: 'Parties / Agencies', col: 'masters_parties',
+                fields: [{ name: 'name', label: 'Party Name *', type: 'text', required: true }, { name: 'contact', label: 'Contact', type: 'text' }, { name: 'type', label: 'Type', type: 'select', options: ['FCI', 'State Agency', 'Rice Mill', 'FPS', 'Other'] }],
+                headers: ['Name', 'Contact', 'Type'],
+                rowFn: (r) => [r.name || '-', r.contact || '-', r.type || '-']
+            },
+            sources: {
+                title: 'Sources of Receipt', col: 'masters_sources',
+                fields: [{ name: 'name', label: 'Source Name *', type: 'text', required: true }, { name: 'description', label: 'Description', type: 'text' }],
+                headers: ['Source Name', 'Description'],
+                rowFn: (r) => [r.name || '-', r.description || '-']
+            }
+        };
+
+        let editingMasterId = null;
+        window.switchMasterSubTab = (key) => {
+            state.activeMaster = key; editingMasterId = null;
+            document.querySelectorAll('.master-sub-btn').forEach(btn => {
+                btn.className = `master-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold transition ${btn.dataset.master === key ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+            });
+            renderMasterForm(); renderMasterTable();
+        };
+
+        function renderMasterForm(record = null) {
+            const cfg = masterConfig[state.activeMaster];
+            setText('master-form-title', record ? `Edit ${cfg.title}` : `Add ${cfg.title}`);
+            setText('master-submit-btn', record ? 'Update Record' : 'Save Record');
+            const wrap = $('master-form-fields'); if (!wrap) return;
+            wrap.innerHTML = cfg.fields.map(f => {
+                let val = record ? (record[f.name] ?? (f.name === 'maxCapacityBags' ? (record.maxCapacity ?? '') : '')) : (f.name === 'capacityKgPerBag' ? '50' : '');
+                if (f.type === 'select') return `<div><label class="block text-xs font-semibold text-slate-600 mb-1">${f.label}</label><select name="${f.name}" ${f.required ? 'required' : ''} class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500">${f.options.map(o => `<option value="${o}" ${val === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+                return `<div><label class="block text-xs font-semibold text-slate-600 mb-1">${f.label}</label><input type="${f.type}" name="${f.name}" value="${val}" ${f.min !== undefined ? `min="${f.min}"` : ''} ${f.step ? `step="${f.step}"` : ''} ${f.placeholder ? `placeholder="${f.placeholder}"` : ''} ${f.required ? 'required' : ''} class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500"></div>`;
+            }).join('');
+        }
+
+        window.resetMasterForm = () => { editingMasterId = null; renderMasterForm(); };
+
+        window.saveMasterRecord = async (e) => {
+            e.preventDefault(); if (!state.user) return;
+            const cfg = masterConfig[state.activeMaster], fd = new FormData(e.target), data = {};
+            cfg.fields.forEach(f => {
+                if (f.name === 'maxCapacityBags') data[f.name] = parseInt(fd.get(f.name), 10) || 0;
+                else if (f.name === 'capacityKgPerBag') data[f.name] = parseFloat(fd.get(f.name)) || 50;
+                else data[f.name] = fd.get(f.name) || '';
+            });
+            try {
+                if (isDemoMode) {
+                    if (editingMasterId) { const i = state[cfg.col].findIndex(r => r.id === editingMasterId); if (i > -1) state[cfg.col][i] = { ...state[cfg.col][i], ...data }; showToast('Record updated'); }
+                    else { if (state.activeMaster === 'stacks') { data.cycleNumber = 1; data.status = 'VACANT'; } state[cfg.col].push({ id: 'demo_' + Date.now(), ...data }); showToast('Record added'); }
+                    refreshUI();
+                } else if (editingMasterId) { await updateDoc(getDocRef(cfg.col, editingMasterId), data); showToast('Record updated'); }
+                else { if (state.activeMaster === 'stacks') { data.cycleNumber = 1; data.status = 'VACANT'; } await addDoc(getColRef(cfg.col), data); showToast('Record added'); }
+                resetMasterForm();
+            } catch (err) { showToast('Error saving record: ' + (err.message || ''), 'error'); }
+        };
+
+        window.editMasterRecord = (id) => { const cfg = masterConfig[state.activeMaster]; const rec = state[cfg.col].find(r => r.id === id); if (rec) { editingMasterId = id; renderMasterForm(rec); } };
+        window.deleteMasterRecord = async (id) => {
+            if (!await askConfirm("Delete Record", "Delete this master record?") || !state.user) return;
+            const col = masterConfig[state.activeMaster].col;
+            if (isDemoMode) { state[col] = state[col].filter(r => r.id !== id); refreshUI(); } else await deleteDoc(getDocRef(col, id));
+            showToast('Record deleted');
+        };
+
+        window.renderMasterTable = () => {
+            const cfg = masterConfig[state.activeMaster];
+            setText('master-table-title', `${cfg.title} List`);
+            const head = $('master-table-head'), body = $('master-table-body'); if (!head || !body) return;
+            head.innerHTML = `<tr>${cfg.headers.map(h => `<th class="px-4 py-3">${h}</th>`).join('')}<th class="px-4 py-3 text-right">Actions</th></tr>`;
+            const q = getVal('master-search').toLowerCase();
+            const rows = state[cfg.col].filter(r => JSON.stringify(r).toLowerCase().includes(q));
+            body.innerHTML = rows.length ? rows.map(r => `<tr class="hover:bg-slate-50">${cfg.rowFn(r).map(c => `<td class="px-4 py-3">${c}</td>`).join('')}<td class="px-4 py-3 text-right whitespace-nowrap space-x-2"><button onclick="editMasterRecord('${r.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button><button onclick="deleteMasterRecord('${r.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button></td></tr>`).join('') : `<tr><td colspan="${cfg.headers.length + 1}" class="px-4 py-8 text-center text-slate-400">No records found.</td></tr>`;
+        };
+
+        // ---------------- 9. OPENING BALANCE ----------------
+        window.saveOpeningBalance = async (e) => {
+            e.preventDefault(); if (!state.user) return;
+            const editId = getVal('ob-edit-id'), stackId = getVal('ob-stack'), bal = computeStackBalances()[stackId];
+            const payload = { stackId, cycleNumber: bal ? bal.cycleNumber : 1, commodityId: getVal('ob-commodity'), sourceId: getVal('ob-source'), date: getVal('ob-date'), weightMT: parseFloat(getVal('ob-weight')) || 0, bags: parseInt(getVal('ob-bags'), 10) || 0, remarks: getVal('ob-remarks') };
+            try {
+                if (isDemoMode) {
+                    if (editId) { const i = state.opening_balances.findIndex(x => x.id === editId); if (i > -1) state.opening_balances[i] = { ...state.opening_balances[i], ...payload }; }
+                    else state.opening_balances.push({ id: 'demo_' + Date.now(), ...payload });
+                    refreshUI();
+                } else if (editId) await updateDoc(getDocRef('opening_balances', editId), payload);
+                else await addDoc(getColRef('opening_balances'), payload);
+                showToast('Opening balance saved'); resetOBForm();
+            } catch (err) { showToast('Error saving opening balance: ' + (err.message || ''), 'error'); }
+        };
+
+        window.resetOBForm = () => { if ($('ob-form')) $('ob-form').reset(); setVal('ob-edit-id', ''); setVal('ob-date', todayISO()); setText('ob-form-title', 'Set Opening Balance'); setText('ob-submit-btn', 'Save Opening Balance'); };
+        window.editOB = (id) => {
+            const ob = state.opening_balances.find(x => x.id === id); if (!ob) return;
+            setVal('ob-edit-id', ob.id); setVal('ob-date', ob.date); setVal('ob-stack', ob.stackId); setVal('ob-commodity', ob.commodityId);
+            setVal('ob-source', ob.sourceId); setVal('ob-bags', ob.bags); setVal('ob-weight', formatMT(ob.weightMT)); setVal('ob-remarks', ob.remarks || '');
+            setText('ob-form-title', 'Edit Opening Balance'); setText('ob-submit-btn', 'Update Opening Balance');
+        };
+        window.deleteOB = async (id) => {
+            if (!await askConfirm("Delete Opening Balance", "Remove this opening balance?") || !state.user) return;
+            if (isDemoMode) { state.opening_balances = state.opening_balances.filter(x => x.id !== id); refreshUI(); } else await deleteDoc(getDocRef('opening_balances', id));
+            showToast('Opening balance deleted');
+        };
+
+        window.renderOBTable = () => {
+            const body = $('ob-table-body'); if (!body) return;
+            const q = getVal('ob-search').toLowerCase(), balances = computeStackBalances();
+            const rows = state.opening_balances.filter(ob => `${balances[ob.stackId]?.stackName || ''} ${getNameById('masters_commodities', ob.commodityId)} ${getNameById('masters_sources', ob.sourceId)}`.toLowerCase().includes(q)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            body.innerHTML = rows.length ? rows.map(ob => { const b = balances[ob.stackId]; return `<tr class="hover:bg-slate-50"><td class="px-4 py-3 whitespace-nowrap">${ob.date || '-'}</td><td class="px-4 py-3 font-semibold">${b ? b.stackName : '-'} <span class="text-xs text-slate-400">(C${ob.cycleNumber || 1})</span></td><td class="px-4 py-3">${getNameById('masters_commodities', ob.commodityId)}</td><td class="px-4 py-3">${getNameById('masters_sources', ob.sourceId)}</td><td class="px-4 py-3 text-right font-medium">${formatNum(ob.bags)}</td><td class="px-4 py-3 text-right font-bold text-indigo-700">${formatMT(ob.weightMT)}</td><td class="px-4 py-3">${b ? getStatusBadge(b.liveStatus) : '-'}</td><td class="px-4 py-3 text-right whitespace-nowrap space-x-2"><button onclick="editOB('${ob.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button><button onclick="deleteOB('${ob.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button></td></tr>`; }).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">No opening balances recorded yet.</td></tr>`;
+        };
+
+        // ---------------- 10. DAILY RECEIPT / ISSUE ----------------
+        window.switchDailySubTab = (type) => {
+            state.activeDaily = type;
+            const isIn = type === 'INFLOW';
+            document.querySelectorAll('.daily-sub-btn').forEach(btn => {
+                btn.className = `daily-sub-btn px-5 py-2 rounded-xl text-sm font-semibold flex items-center gap-2 transition ${btn.dataset.daily === type ? (isIn ? 'bg-emerald-600 text-white shadow-sm' : 'bg-amber-600 text-white shadow-sm') : 'text-slate-600 hover:bg-slate-100'}`;
+            });
+            setText('daily-form-title', isIn ? 'Record Daily Receipt (Inflow)' : 'Record Daily Issue (Outflow)');
+            setText('tx-bags-label', isIn ? 'Bags Received *' : 'Bags Issued *');
+            setText('tx-weight-label', isIn ? 'Actual Weight Received (Qtls) *' : 'Actual Weight Issued (Qtls) *');
+            setText('daily-log-title', isIn ? 'Recent Daily Receipts' : 'Recent Daily Issues');
+            const submitBtn = $('tx-submit-btn');
+            if (submitBtn) { submitBtn.textContent = isIn ? 'Save Receipt' : 'Save Issue'; submitBtn.className = `flex-1 py-2.5 px-4 text-white text-sm font-semibold rounded-xl shadow-sm transition ${isIn ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'}`; }
+            if ($('tx-source-wrap')) $('tx-source-wrap').classList.toggle('hidden', !isIn);
+            if ($('tx-ro-wrap')) $('tx-ro-wrap').classList.toggle('hidden', isIn);
+            resetDailyForm(); renderDailyLog();
+        };
+
+        window.onDailyStackChange = () => {
+            const stackId = getVal('tx-stack'), card = $('daily-stack-info-card'), commSelect = $('tx-commodity'), lockBadge = $('tx-commodity-lock-badge');
+            if (!stackId) { if (card) card.classList.add('hidden'); if (commSelect) commSelect.disabled = false; if (lockBadge) lockBadge.classList.add('hidden'); return; }
+            const bal = computeStackBalances()[stackId]; if (!bal) return;
+            if (card) card.classList.remove('hidden');
+            setText('dsi-title', `${bal.stackName} (${bal.godown || 'Godown'})`);
+            setText('dsi-subtitle', `Active Cycle #${bal.cycleNumber} • AMCR: ${bal.amcr !== null ? bal.amcr + '%' : '-'} • AMCI: ${bal.amci !== null ? bal.amci + '%' : '-'}`);
+            if ($('dsi-status-badge')) $('dsi-status-badge').innerHTML = getStatusBadge(bal.liveStatus);
+            if ($('dsi-cap-badge')) $('dsi-cap-badge').innerHTML = bal.capacityExceeded ? getCapConditionBadge(true) : '';
+            setText('dsi-commodity', bal.commodityName || '-');
+            setText('dsi-ob-mt', `${formatMT(bal.openingMT)} Qtls`); setText('dsi-ob-bags', `${formatNum(bal.openingBags)} Bags`);
+            setText('dsi-cur-mt', `${formatMT(bal.currentMT)} Qtls`); setText('dsi-cur-bags', `${formatNum(bal.currentBags)} Bags`);
+            setText('dsi-cap-max', `${formatNum(bal.maxCapacityBags)} Bags`); setText('dsi-cap-mt', `${formatCapMT(bal.capacityMT)} MT`);
+            setText('dsi-in-mt', `${formatMT(bal.inMT)} Qtls`); setText('dsi-in-bags', `${formatNum(bal.inBags)} Bags`);
+            setText('dsi-out-mt', `${formatMT(bal.outMT)} Qtls`); setText('dsi-out-bags', `${formatNum(bal.outBags)} Bags`);
+            if ($('dsi-kill-btn')) $('dsi-kill-btn').disabled = bal.liveStatus === 'VACANT';
+            if ($('dsi-kill-label')) $('dsi-kill-label').textContent = bal.liveStatus === 'VACANT' ? 'VACANT' : 'Kill Stack';
+            if (commSelect) {
+                if (bal.commodityId) { commSelect.value = bal.commodityId; commSelect.disabled = true; if (lockBadge) lockBadge.classList.remove('hidden'); }
+                else { commSelect.disabled = false; if (lockBadge) lockBadge.classList.add('hidden'); }
+            }
+            checkCapacityWarning(); if (window.lucide) lucide.createIcons();
+        };
+
+        window.checkCapacityWarning = () => {
+            const warn = $('dsi-capacity-warning'), warnText = $('dsi-capacity-warning-text'); if (!warn || !warnText) return;
+            const bal = computeStackBalances()[getVal('tx-stack')];
+            if (!bal || state.activeDaily !== 'INFLOW' || bal.maxCapacityBags <= 0) { warn.classList.add('hidden'); return; }
+            const enteredBags = parseInt(getVal('tx-bags'), 10) || 0;
+            if (bal.currentBags + enteredBags > bal.maxCapacityBags) {
+                warnText.textContent = `CAPACITY EXCEEDED (Transaction Allowed): New total will be ${formatNum(bal.currentBags + enteredBags)} Bags vs nominal Max Bags ${formatNum(bal.maxCapacityBags)}.`;
+                warn.classList.remove('hidden');
+            } else warn.classList.add('hidden');
+        };
+
+        window.saveTransaction = async (e) => {
+            e.preventDefault(); if (!state.user) return;
+            const editId = getVal('tx-edit-id'), type = state.activeDaily, stackId = getVal('tx-stack');
+            const bal = computeStackBalances()[stackId] || { currentBags: 0, currentMT: 0, cycleNumber: 1, commodityId: '' };
+            const bags = parseInt(getVal('tx-bags'), 10) || 0;
+            const weightMT = parseFloat(getVal('tx-weight')) || 0;
+            const moistureRaw = getVal('tx-moisture');
+            const moisture = moistureRaw !== '' ? parseFloat(moistureRaw) : null;
+
+            const payload = {
+                stackId, cycleNumber: bal.cycleNumber || 1, type, date: getVal('tx-date'),
+                commodityId: getVal('tx-commodity') || bal.commodityId || '',
+                sourceId: type === 'INFLOW' ? getVal('tx-source') : '',
+                roId: type === 'OUTFLOW' ? getVal('tx-ro') : '',
+                refNo: getVal('tx-ref-no'), rakeId: getVal('tx-rake'), partyId: getVal('tx-party'),
+                vehicleNo: getVal('tx-vehicle'), weightMT, bags, moisture,
+                remarks: getVal('tx-remarks'), createdAt: new Date().toISOString()
+            };
+
+            try {
+                if (isDemoMode) {
+                    if (editId) { const i = state.transactions.findIndex(t => t.id === editId); if (i > -1) state.transactions[i] = { ...state.transactions[i], ...payload }; }
+                    else state.transactions.push({ id: 'demo_' + Date.now(), ...payload });
+                    refreshUI();
+                } else if (editId) await updateDoc(getDocRef('transactions', editId), payload);
+                else await addDoc(getColRef('transactions'), payload);
+                showToast(`${type === 'INFLOW' ? 'Receipt' : 'Issue'} saved!`);
+                resetDailyForm(); onDailyStackChange();
+            } catch (err) { showToast('Error saving transaction: ' + (err.message || ''), 'error'); }
+        };
+
+        window.resetDailyForm = () => {
+            if ($('daily-form')) $('daily-form').reset();
+            setVal('tx-edit-id', ''); setVal('tx-date', todayISO());
+            if ($('daily-stack-info-card')) $('daily-stack-info-card').classList.add('hidden');
+            if ($('dsi-capacity-warning')) $('dsi-capacity-warning').classList.add('hidden');
+            if ($('tx-commodity')) $('tx-commodity').disabled = false;
+            if ($('tx-commodity-lock-badge')) $('tx-commodity-lock-badge').classList.add('hidden');
+        };
+
+        window.editTransaction = (id) => {
+            const tx = state.transactions.find(t => t.id === id); if (!tx) return;
+            setVal('tx-edit-id', tx.id); setVal('tx-date', tx.date); setVal('tx-stack', tx.stackId); setVal('tx-commodity', tx.commodityId);
+            if (tx.type === 'INFLOW') setVal('tx-source', tx.sourceId || ''); else setVal('tx-ro', tx.roId || '');
+            setVal('tx-ref-no', tx.refNo || ''); setVal('tx-rake', tx.rakeId || ''); setVal('tx-party', tx.partyId || '');
+            setVal('tx-vehicle', tx.vehicleNo || ''); setVal('tx-bags', tx.bags); setVal('tx-weight', formatMT(tx.weightMT));
+            setVal('tx-moisture', tx.moisture !== null && tx.moisture !== undefined ? tx.moisture : ''); setVal('tx-remarks', tx.remarks || '');
+            onDailyStackChange();
+        };
+
+        window.deleteTransaction = async (id) => {
+            if (!await askConfirm("Delete Entry", "Delete this transaction entry?") || !state.user) return;
+            if (isDemoMode) { state.transactions = state.transactions.filter(t => t.id !== id); refreshUI(); } else await deleteDoc(getDocRef('transactions', id));
+            showToast('Entry deleted');
+        };
+
+        window.renderDailyLog = () => {
+            const dateFilter = getVal('tx-filter-date'), q = getVal('tx-search').toLowerCase(), body = $('daily-log-tbody'); if (!body) return;
+            const balances = computeStackBalances();
+            const rows = state.transactions.filter(t => t.type === state.activeDaily && (!dateFilter || t.date === dateFilter))
+                .filter(t => `${balances[t.stackId]?.stackName || ''} ${getNameById('masters_commodities', t.commodityId)} ${t.refNo || ''} ${getNameById('masters_parties', t.partyId)}`.toLowerCase().includes(q))
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            body.innerHTML = rows.length ? rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-3 whitespace-nowrap">${r.date}</td><td class="px-4 py-3 font-semibold">${balances[r.stackId]?.stackName || '-'} <span class="text-xs text-slate-400">(C${r.cycleNumber || 1})</span></td><td class="px-4 py-3">${getNameById('masters_commodities', r.commodityId)}</td><td class="px-4 py-3">${r.refNo || (r.type === 'INFLOW' ? getNameById('masters_sources', r.sourceId) : getNameById('masters_ros', r.roId, 'roNumber'))}</td><td class="px-4 py-3">${getNameById('masters_parties', r.partyId)} ${r.rakeId ? `<span class="text-xs text-slate-400">(${getNameById('masters_rakes', r.rakeId, 'rakeNumber')})</span>` : ''}</td><td class="px-4 py-3 text-right font-semibold ${r.type === 'INFLOW' ? 'text-emerald-700' : 'text-amber-700'}">${formatNum(r.bags)}</td><td class="px-4 py-3 text-right font-semibold">${formatMT(r.weightMT)}</td><td class="px-4 py-3 text-right text-slate-500">${r.moisture !== null && r.moisture !== undefined ? r.moisture + '%' : '-'}</td><td class="px-4 py-3 text-right whitespace-nowrap space-x-2"><button onclick="editTransaction('${r.id}')" class="text-indigo-600 hover:underline text-xs font-semibold">Edit</button><button onclick="deleteTransaction('${r.id}')" class="text-rose-600 hover:underline text-xs font-semibold">Delete</button></td></tr>`).join('') : `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No entries found.</td></tr>`;
+        };
+
+        // ---------------- 11. REPORTS & REGISTERS ----------------
+        window.selectReport = (rep) => {
+            state.activeReport = rep;
+            document.querySelectorAll('.rep-btn').forEach(btn => {
+                btn.className = `rep-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ${btn.dataset.rep === rep ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`;
+            });
+            if ($('rep-date-controls')) $('rep-date-controls').classList.toggle('hidden', !['daily_receipt', 'daily_issue', 'storage_loss', 'storage_gain', 'made_up_bags'].includes(rep));
+            if ($('rep-stack-control')) $('rep-stack-control').classList.toggle('hidden', rep !== 'stack_ledger');
+            renderReport();
+        };
+
+        window.renderReport = () => {
+            const rep = state.activeReport, fromDate = getVal('rep-from-date'), toDate = getVal('rep-to-date');
+            const thead = $('report-thead'), tbody = $('report-tbody'), tfoot = $('report-tfoot'); if (!thead || !tbody || !tfoot) return;
+            let title = '', subtitle = '', headers = [], rows = [], footer = [];
+            const balances = Object.values(computeStackBalances()), balMap = computeStackBalances();
+
+            if (rep === 'current_position') {
+                title = 'Current Stack Position';
+                subtitle = 'Live stock, Stack Status, dynamic Capacity Condition, AMCR & AMCI';
+                headers = ['Stack No.', 'Godown', 'Commodity', 'Max Bags', 'Current Bags', 'Capacity (MT)', 'Capacity Condition', 'Current Wt (Qtls)', 'AMCR', 'AMCI', 'Status', 'Last Tx'];
+                let tb = 0, tm = 0, tc = 0;
+                rows = balances.map(b => { tb += b.currentBags; tm += b.currentMT; tc += b.capacityMT; return [b.stackName, b.godown, b.commodityName, formatNum(b.maxCapacityBags), formatNum(b.currentBags), formatCapMT(b.capacityMT), getCapConditionBadge(b.capacityExceeded), formatMT(b.currentMT), b.amcr !== null ? b.amcr + '%' : '-', b.amci !== null ? b.amci + '%' : '-', getStatusBadge(b.liveStatus), b.lastTxDate ? `${b.lastTxType} (${b.lastTxDate})` : '-']; });
+                footer = ['TOTAL', '', '', '', formatNum(tb), formatCapMT(tc), '', formatMT(tm), '', '', '', ''];
+            } else if (rep === 'godown_stock') {
+                title = 'Godown-wise Stock Summary'; subtitle = 'Capacity MT and live current stock grouped by Godown / Shed';
+                headers = ['Godown / Shed', 'Stacks', 'Capacity (MT)', 'Current Bags', 'Current Wt (Qtls)', 'Current Stock (MT)', 'Util %'];
+                const gm = {};
+                balances.forEach(b => { const g = b.godown || 'Unassigned'; if (!gm[g]) gm[g] = { g, n: 0, cap: 0, bags: 0, qtls: 0 }; gm[g].n++; gm[g].cap += b.capacityMT; gm[g].bags += b.currentBags; gm[g].qtls += b.currentMT; });
+                rows = Object.values(gm).map(x => [x.g, x.n, formatCapMT(x.cap), formatNum(x.bags), formatMT(x.qtls), formatCapMT(x.qtls / 100), x.cap > 0 ? ((x.qtls / 100 / x.cap) * 100).toFixed(1) + '%' : '0%']);
+            } else if (rep === 'daily_receipt' || rep === 'daily_issue') {
+                const isIn = rep === 'daily_receipt';
+                title = isIn ? 'Daily Statement of Receipt' : 'Daily Statement of Issue';
+                subtitle = `Period: ${fromDate || 'All'} to ${toDate || 'All'}`;
+                headers = ['Date', 'Stack', 'Commodity', 'Ref / Source / RO', 'Party', 'Rake', 'Bags', 'Weight (Qtls)'];
+                const filtered = state.transactions.filter(t => t.type === (isIn ? 'INFLOW' : 'OUTFLOW') && (!fromDate || t.date >= fromDate) && (!toDate || t.date <= toDate));
+                let tb = 0, tm = 0;
+                rows = filtered.map(t => { tb += parseInt(t.bags, 10) || 0; tm += parseFloat(t.weightMT) || 0; return [t.date, balMap[t.stackId]?.stackName || '-', getNameById('masters_commodities', t.commodityId), t.refNo || (isIn ? getNameById('masters_sources', t.sourceId) : getNameById('masters_ros', t.roId, 'roNumber')), getNameById('masters_parties', t.partyId), getNameById('masters_rakes', t.rakeId, 'rakeNumber'), formatNum(t.bags), formatMT(t.weightMT)]; });
+                footer = ['TOTAL', '', '', '', '', '', formatNum(tb), formatMT(tm)];
+            } else if (rep === 'commodity_balance') {
+                title = 'Commodity-wise Stock Balance'; subtitle = 'Opening + Receipts − Issues = Closing Balance';
+                headers = ['Commodity', 'Opening Bags', 'Receipts Bags', 'Issues Bags', 'Closing Bags', 'Closing Wt (Qtls)'];
+                const map = {};
+                balances.forEach(b => { if (b.commodityName === '-' && b.currentBags === 0) return; if (!map[b.commodityName]) map[b.commodityName] = { c: b.commodityName, o: 0, i: 0, u: 0, cb: 0, cm: 0 }; map[b.commodityName].o += b.openingBags; map[b.commodityName].i += b.inBags; map[b.commodityName].u += b.outBags; map[b.commodityName].cb += b.currentBags; map[b.commodityName].cm += b.currentMT; });
+                let tb = 0, tm = 0;
+                rows = Object.values(map).map(m => { tb += m.cb; tm += m.cm; return [m.c, formatNum(m.o), formatNum(m.i), formatNum(m.u), formatNum(m.cb), formatMT(m.cm)]; });
+                footer = ['TOTAL', '', '', '', formatNum(tb), formatMT(tm)];
+            } else if (['part_receipt', 'part_issue', 'full_stacks', 'vacant_stacks'].includes(rep)) {
+                const targetMap = { part_receipt: 'UNDER RECEIPT', part_issue: 'UNDER ISSUE', full_stacks: 'FULL', vacant_stacks: 'VACANT' };
+                const target = targetMap[rep], showKill = target !== 'VACANT';
+                title = `${target} Stacks Register`; subtitle = `Stacks with Stack Status = "${target}"`;
+                headers = ['Stack', 'Godown', 'Commodity', 'Max Bags', 'Current Bags', 'Capacity Condition', 'Current Wt (Qtls)', 'Status', ...(showKill ? ['Action'] : [])];
+                rows = balances.filter(b => b.liveStatus === target).map(b => {
+                    const r = [b.stackName, b.godown, b.commodityName, formatNum(b.maxCapacityBags), formatNum(b.currentBags), getCapConditionBadge(b.capacityExceeded), formatMT(b.currentMT), getStatusBadge(b.liveStatus)];
+                    if (showKill) r.push(`<button onclick="openKillModal('${b.stackId}')" class="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold"><i data-lucide="skull" class="w-3 h-3"></i> Kill</button>`);
+                    return r;
+                });
+            } else if (rep === 'storage_loss' || rep === 'storage_gain' || rep === 'made_up_bags') {
+                const filtered = state.storage_losses.filter(l => (!fromDate || l.killDate >= fromDate) && (!toDate || l.killDate <= toDate)).filter(l => {
+                    if (rep === 'storage_loss') return (parseFloat(l.lossMT) || 0) > 0;
+                    if (rep === 'storage_gain') return (parseFloat(l.lossMT) || 0) < 0;
+                    return (parseInt(l.madeUpBags ?? (l.diffBags < 0 ? Math.abs(l.diffBags) : 0), 10) || 0) > 0;
+                }).sort((a, b) => (b.killDate || '').localeCompare(a.killDate || ''));
+                title = rep === 'storage_loss' ? 'Storage Loss Report (Kill-wise)' : (rep === 'storage_gain' ? 'Storage Gain Report (Kill-wise)' : 'Made Up Bags Report');
+                subtitle = 'Finalized only after Stack Kill';
+                headers = ['Stack', 'Cycle', 'Commodity', 'Formation Date', 'Kill Date', 'Days', 'Recd Qtls', 'Issued Qtls', 'Loss / Gain (Qtls)', 'Made Up Bags', 'AMCR %', 'AMCI %', 'Action'];
+                rows = filtered.map(l => [l.stackName, `C${l.cycleNumber || 1}`, l.commodityName, l.formationDate || '-', l.killDate || '-', l.days ?? '-', formatMT(l.totalReceivedMT), formatMT(l.totalIssuedMT), formatMT(l.lossMT), formatNum(l.madeUpBags ?? (l.diffBags < 0 ? Math.abs(l.diffBags) : 0)), l.mcr !== null && l.mcr !== undefined ? `${l.mcr}%` : '-', l.mci !== null && l.mci !== undefined ? `${l.mci}%` : '-', `<button onclick="deleteStorageLoss('${l.id}','${l.stackId}',${l.cycleNumber})" class="text-rose-600 hover:underline text-xs font-semibold">Revert</button>`]);
+            } else if (rep === 'moisture') {
+                title = 'Moisture Report (Stack-wise AMCR / AMCI)'; subtitle = 'Average Moisture Content at Receipt (AMCR) and Issue (AMCI)';
+                headers = ['Stack No.', 'Commodity', 'Status', 'AMCR (%)', 'AMCI (%)', 'Diff (AMCR − AMCI)'];
+                rows = balances.map(b => [b.stackName, b.commodityName, getStatusBadge(b.liveStatus), b.amcr !== null ? `${b.amcr}%` : '-', b.amci !== null ? `${b.amci}%` : '-', (b.amcr !== null && b.amci !== null) ? `${(b.amcr - b.amci).toFixed(2)}%` : '-']);
+            } else if (rep === 'stack_ledger') {
+                const stackId = getVal('rep-stack-select'), bal = balMap[stackId];
+                if ($('rep-ledger-kill-btn')) $('rep-ledger-kill-btn').classList.toggle('hidden', !(bal && bal.liveStatus !== 'VACANT'));
+                title = `Stock Ledger ${bal ? `— ${bal.stackName}` : ''}`; subtitle = 'Complete chronological movement history';
+                headers = ['Date', 'Type', 'Cycle', 'Ref / Source / RO', 'In (Qtls)', 'Out (Qtls)', 'Running (Qtls)'];
+                if (stackId) {
+                    const events = [];
+                    state.opening_balances.filter(o => o.stackId === stackId).forEach(o => events.push({ date: o.date, type: 'OPENING', cycle: o.cycleNumber || 1, ref: getNameById('masters_sources', o.sourceId), inMT: parseFloat(o.weightMT) || 0, outMT: 0 }));
+                    state.transactions.filter(t => t.stackId === stackId).forEach(t => events.push({ date: t.date, type: t.type === 'INFLOW' ? 'RECEIPT' : 'ISSUE', cycle: t.cycleNumber || 1, ref: t.refNo || (t.type === 'INFLOW' ? getNameById('masters_sources', t.sourceId) : getNameById('masters_ros', t.roId, 'roNumber')), inMT: t.type === 'INFLOW' ? (parseFloat(t.weightMT) || 0) : 0, outMT: t.type === 'OUTFLOW' ? (parseFloat(t.weightMT) || 0) : 0 }));
+                    state.storage_losses.filter(l => l.stackId === stackId).forEach(l => events.push({ date: l.killDate, type: 'STACK KILLED', cycle: l.cycleNumber || 1, ref: `Loss/Gain: ${formatMT(l.lossMT)} Qtls`, inMT: 0, outMT: 0, isKill: true }));
+                    events.sort((a, b) => a.cycle - b.cycle || (a.date || '').localeCompare(b.date || ''));
+                    let run = 0;
+                    rows = events.map(ev => { if (ev.isKill) { run = 0; return [ev.date, `<span class="text-rose-600 font-bold">STACK KILLED</span>`, `C${ev.cycle}`, ev.ref, '-', '-', '0']; } run += ev.inMT - ev.outMT; return [ev.date, ev.type, `C${ev.cycle}`, ev.ref || '-', ev.inMT ? formatMT(ev.inMT) : '-', ev.outMT ? formatMT(ev.outMT) : '-', formatMT(run)]; });
+                }
+            }
+
+            setText('report-title', title); setText('report-subtitle', subtitle);
+            thead.innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-3 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
+            tbody.innerHTML = rows.length ? rows.map(r => `<tr class="hover:bg-slate-50">${r.map(c => `<td class="px-4 py-2.5 whitespace-nowrap">${c ?? '-'}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${headers.length}" class="px-4 py-8 text-center text-slate-400">No data available for this report.</td></tr>`;
+            tfoot.innerHTML = footer.length ? `<tr>${footer.map(c => `<td class="px-4 py-3 whitespace-nowrap">${c}</td>`).join('')}</tr>` : '';
+            state.currentReportCSV = { filename: `${rep}_${todayISO()}.csv`, headers, rows: rows.map(r => r.map(c => String(c ?? '').replace(/<[^>]*>/g, ''))) };
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.exportReportCSV = () => {
+            const { filename, headers, rows } = state.currentReportCSV;
+            if (!rows.length) { showToast('No data to export', 'warning'); return; }
+            const csv = [headers.join(','), ...rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+            showToast('CSV exported');
+        };
+
+        // ---------------- 12. BOOTSTRAP ----------------
+        setText('current-date-display', new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+        setVal('tx-date', todayISO());
+        switchMasterSubTab('stacks'); switchDailySubTab('INFLOW'); selectReport('current_position'); switchTab('dashboard');
+    </script>
+</body>
+</html>
