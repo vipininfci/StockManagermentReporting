@@ -622,10 +622,12 @@
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Select Report / Register</label>
                         <select id="report-selector" onchange="renderReport()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="current_stack">Current Stack Position</option>
+                            <option value="stack_status">Status of Stacks Report</option>
                             <option value="daily_receipt">Daily Statement of Receipt (Transfer In &amp; Procurement)</option>
                             <option value="daily_issue">Daily Statement of Issue (Transfer Out &amp; Schemes)</option>
                             <option value="shed_stock">Shed-wise Stock Summary (MT)</option>
                             <option value="commodity_balance">Commodity-wise Stock Balance (MT)</option>
+                            <option value="storage_loss_gain">Storage Loss / Gain Statement</option>
                             <option value="storage_loss">Storage Loss Register</option>
                             <option value="storage_gain">Storage Gain Register</option>
                             <option value="made_up">Made Up Bags Register</option>
@@ -1460,9 +1462,15 @@
                     : p.stackStatus === 'UNDER ISSUE' ? 'bg-amber-100 text-amber-800'
                     : 'bg-emerald-100 text-emerald-700';
                 const canKill = getCurrentUserRole() !== 'Viewer';
+                const killEligible = p.stackStatus === 'UNDER ISSUE' && p.currentBags <= 0 && canKill;
                 return `
                 <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-3 font-bold text-slate-900">${p.stackNo}</td>
+                    <td class="px-4 py-3 font-bold text-slate-900">
+                        <div class="flex items-center gap-2">
+                            <span>${p.stackNo}</span>
+                            ${killEligible ? `<button onclick="openKillModal('${p.id}')" class="px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold shadow-xs">Kill</button>` : ''}
+                        </div>
+                    </td>
                     <td class="px-4 py-3 text-slate-600">${p.godownName} / ${p.shedName}</td>
                     <td class="px-4 py-3 font-medium text-slate-800">${p.commodityName}</td>
                     <td class="px-4 py-3 text-right">${fmtInt(p.maxBags)}</td>
@@ -1475,7 +1483,7 @@
                         ${p.capacityExceeded ? `<span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Capacity Exceeded</span>` : ''}
                     </td>
                     <td class="px-4 py-3 text-center">
-                        ${(p.stackStatus === 'UNDER ISSUE' && canKill) ? `<button onclick="openKillModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Kill Stack</button>` : `<span class="text-slate-400">-</span>`}
+                        ${killEligible ? `<button onclick="openKillModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Kill Stack</button>` : `<span class="text-slate-400">-</span>`}
                     </td>
                 </tr>`;
             }).join('');
@@ -1681,8 +1689,13 @@
             if (!stackId) { banner.classList.add('hidden'); return; }
             const pos = computeStackPositions().find(p => p.id === stackId);
             if (!pos) { banner.classList.add('hidden'); return; }
+            const canKill = getCurrentUserRole() !== 'Viewer';
+            const killEligible = pos.stackStatus === 'UNDER ISSUE' && pos.currentBags <= 0 && canKill;
             banner.innerHTML = `
-                <div><strong>Stack ${pos.stackNo}</strong> &bull; ${pos.godownName} / ${pos.shedName} &bull; Commodity: <strong>${pos.commodityName}</strong></div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span><strong>Stack ${pos.stackNo}</strong> &bull; ${pos.godownName} / ${pos.shedName} &bull; Commodity: <strong>${pos.commodityName}</strong></span>
+                    ${killEligible ? `<button type="button" onclick="openKillModal('${pos.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Kill Stack</button>` : ''}
+                </div>
                 <div class="flex flex-wrap gap-3">
                     <span>Status: <strong>${pos.stackStatus}</strong></span>
                     <span>Balance: <strong>${fmtInt(pos.currentBags)} Bags / ${fmtQtls(pos.currentWeightQtls)} Qtls</strong></span>
@@ -1993,8 +2006,18 @@
                 tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No ${isRec ? 'receipt' : 'issue'} transactions recorded yet.</td></tr>`;
                 return;
             }
+            const posMap = new Map(computeStackPositions().map(p => [p.id, p]));
+            const shownKillForStack = new Set();
+            const canKill = getCurrentUserRole() !== 'Viewer';
+
             tbody.innerHTML = rows.slice(0, 50).map(t => {
                 const st = getStackObj(t.stackId);
+                const pos = posMap.get(t.stackId);
+                let showKillBtn = false;
+                if (!isRec && canKill && pos && pos.stackStatus === 'UNDER ISSUE' && pos.currentBags <= 0 && !shownKillForStack.has(t.stackId)) {
+                    showKillBtn = true;
+                    shownKillForStack.add(t.stackId);
+                }
                 const details = isRec
                     ? (t.receiptType === 'MOVEMENT'
                         ? `${t.movementMode || ''} | Depot: ${t.fromDepot || '-'} | RR: ${t.refNo || '-'}${t.vehicleNo ? ' | Veh: ' + t.vehicleNo : ''}`
@@ -2006,7 +2029,12 @@
                 <tr class="hover:bg-slate-50">
                     <td class="px-4 py-2.5 whitespace-nowrap">${t.date}</td>
                     <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${t.head || t.type}</span></td>
-                    <td class="px-4 py-2.5 font-bold">${st?.stackNo || '-'}</td>
+                    <td class="px-4 py-2.5 font-bold">
+                        <div class="flex items-center gap-2">
+                            <span>${st?.stackNo || '-'}</span>
+                            ${showKillBtn ? `<button onclick="openKillModal('${t.stackId}')" class="px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">Kill Stack</button>` : ''}
+                        </div>
+                    </td>
                     <td class="px-4 py-2.5">${getCommodityName(t.commodityId)}</td>
                     <td class="px-4 py-2.5 text-slate-600">${details}</td>
                     <td class="px-4 py-2.5 text-right font-bold">${fmtInt(t.bags)}</td>
@@ -2121,6 +2149,8 @@
                     const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
                     const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
                     const positions = computeStackPositions();
+                    // Track running bag balances per stack across rows in this Excel upload
+                    const runningBalMap = new Map(positions.map(p => [p.id, p.currentBags]));
 
                     state.dailyParsedRows = raw.map((r, i) => {
                         const date = parseExcelDate(r.Date || r['Transaction Date']);
@@ -2139,9 +2169,11 @@
                             const commName = String(r.Commodity || '').trim();
                             const comm = state.commodities.find(c => c.name.toLowerCase() === commName.toLowerCase() || `${c.name} (${c.variety})`.toLowerCase() === commName.toLowerCase());
                             if (!comm) errors.push(`Commodity "${commName}" not found`);
-                            const warn = st && st.maxBags > 0 && (st.currentBags + bags > st.maxBags) ? 'Capacity Exceeded (Allowed)' : '';
+                            const curBal = st ? (runningBalMap.get(st.id) || 0) : 0;
+                            if (st && !errors.length) runningBalMap.set(st.id, curBal + bags);
+                            const warn = st && st.maxBags > 0 && (curBal + bags > st.maxBags) ? 'Capacity Exceeded (Allowed)' : '';
                             return {
-                                rowNum: i + 2, valid: !errors.length, errors, warn,
+                                rowNum: i + 2, valid: !errors.length, errors, warn, autoMadeUpBags: 0,
                                 payload: {
                                     type: 'RECEIPT', receiptType: recType, head: recType === 'MOVEMENT' ? 'Transfer In' : 'Procurement',
                                     date, stackId: st?.id || '', stackNo, commodityId: comm?.id || '', commodityName: commName,
@@ -2156,9 +2188,19 @@
                             const roNo = String(r.ReleaseOrderNo || '').trim();
                             const ro = issType === 'SCHEME_ISSUE' ? state.release_orders.find(x => x.roNo.toLowerCase() === roNo.toLowerCase()) : null;
                             if (issType === 'SCHEME_ISSUE' && !ro) errors.push(`RO "${roNo}" not found`);
-                            const warn = st && bags > st.currentBags ? `Exceeds Bal (${st.currentBags})` : '';
+                            let autoMadeUpBags = 0;
+                            if (st && !errors.length) {
+                                const curBal = runningBalMap.get(st.id) || 0;
+                                if (bags > curBal) {
+                                    autoMadeUpBags = bags - curBal;
+                                    runningBalMap.set(st.id, 0);
+                                } else {
+                                    runningBalMap.set(st.id, curBal - bags);
+                                }
+                            }
+                            const warn = autoMadeUpBags > 0 ? `Auto +${fmtInt(autoMadeUpBags)} Made-Up Bags` : '';
                             return {
-                                rowNum: i + 2, valid: !errors.length, errors, warn,
+                                rowNum: i + 2, valid: !errors.length, errors, warn, autoMadeUpBags,
                                 payload: {
                                     type: 'ISSUE', issueType: issType, head: issType === 'TRANSFER_OUT' ? 'Transfer Out' : 'Issue in Schemes',
                                     date, stackId: st?.id || '', stackNo, commodityId: st?.commodityId || '',
@@ -2181,7 +2223,7 @@
                             <td class="px-3 py-2 font-bold">${x.payload.stackNo}</td>
                             <td class="px-3 py-2 text-right">${fmtInt(x.payload.bags)}</td>
                             <td class="px-3 py-2 text-right font-mono">${fmtQtls(x.payload.weightQtls)}</td>
-                            <td class="px-3 py-2">${x.valid ? `<span class="text-emerald-700 font-bold">Valid</span>${x.warn ? ` <span class="text-amber-700">(${x.warn})</span>` : ''}` : `<span class="text-rose-700 font-bold">${x.errors.join(', ')}</span>`}</td>
+                            <td class="px-3 py-2">${x.valid ? `<span class="text-emerald-700 font-bold">Valid</span>${x.warn ? ` <span class="text-amber-700 font-semibold">(${x.warn})</span>` : ''}` : `<span class="text-rose-700 font-bold">${x.errors.join(', ')}</span>`}</td>
                         </tr>`).join('');
                     $('daily-excel-preview-wrap').classList.remove('hidden');
                     $('daily-excel-post-btn').disabled = !state.dailyParsedRows.some(x => x.valid);
@@ -2195,11 +2237,40 @@
         window.confirmPostDailyExcel = async () => {
             const validRows = state.dailyParsedRows.filter(x => x.valid);
             if (!validRows.length) return;
+            const isRec = state.dailySubTab === 'RECEIPT';
+
+            // Track live running balances so excess Issue bags are automatically posted as Made-Up Bags before Issue
+            const liveBalMap = new Map(computeStackPositions().map(p => [p.id, p.currentBags]));
+            let totalAutoMadeUp = 0;
+
             for (const r of validRows) {
                 const { stackNo, commodityName, ...clean } = r.payload;
+                if (!isRec) {
+                    const curBal = liveBalMap.get(clean.stackId) || 0;
+                    if (clean.bags > curBal) {
+                        const excess = clean.bags - curBal;
+                        totalAutoMadeUp += excess;
+                        await dbAdd('transactions', {
+                            type: 'MADE_UP',
+                            head: 'Made Up Bags',
+                            date: clean.date,
+                            stackId: clean.stackId,
+                            commodityId: clean.commodityId || '',
+                            bags: excess,
+                            weightQtls: 0,
+                            remarks: `Auto Made-Up Bags (Excel Issue Upload • Ref: ${clean.refNo || '-'})`,
+                            createdBy: state.user?.email || ADMIN_EMAIL
+                        });
+                        liveBalMap.set(clean.stackId, curBal + excess - clean.bags);
+                    } else {
+                        liveBalMap.set(clean.stackId, curBal - clean.bags);
+                    }
+                }
                 await dbAdd('transactions', clean);
             }
-            showToast(`Posted ${validRows.length} transactions from Excel.`);
+
+            const madeUpMsg = totalAutoMadeUp > 0 ? ` (Auto-added ${fmtInt(totalAutoMadeUp)} Made-Up Bags)` : '';
+            showToast(`Posted ${validRows.length} transactions from Excel.${madeUpMsg}`);
             state.dailyParsedRows = [];
             $('daily-excel-preview-wrap').classList.add('hidden');
             $('daily-excel-post-btn').disabled = true;
@@ -2619,6 +2690,17 @@
                     p.lastTxDate ? `${p.lastTxType} (${p.lastTxDate})` : '-'
                 ]);
                 footer = ['TOTAL', '', '', fmtInt(positions.reduce((s, p) => s + p.maxBags, 0)), fmtInt(positions.reduce((s, p) => s + p.currentBags, 0)), fmtMT(positions.reduce((s, p) => s + p.capacityMT, 0)), '', fmtQtls(positions.reduce((s, p) => s + p.currentWeightQtls, 0)), '', '', '', ''];
+            } else if (type === 'stack_status') {
+                title = 'Status of Stacks Report';
+                headers = ['Stack No.', 'Godown', 'Shed No.', 'Commodity', 'Max Bags', 'Current Bags', 'Capacity (MT)', 'Current Weight (Qtls)', 'Stack Status', 'Capacity Condition', 'Last Activity', 'Kill Status'];
+                rows = positions.map(p => [
+                    p.stackNo, p.godownName, p.shedName, p.commodityName, fmtInt(p.maxBags), fmtInt(p.currentBags),
+                    fmtMT(p.capacityMT), fmtQtls(p.currentWeightQtls), p.stackStatus,
+                    p.capacityExceeded ? 'Capacity Exceeded' : 'Normal',
+                    p.lastTxDate ? `${p.lastTxType} (${p.lastTxDate})` : 'No Activity',
+                    (p.stackStatus === 'UNDER ISSUE' && p.currentBags <= 0) ? 'Ready for Kill' : '-'
+                ]);
+                footer = ['TOTAL', `${positions.length} Stacks`, '', '', fmtInt(positions.reduce((s, p) => s + p.maxBags, 0)), fmtInt(positions.reduce((s, p) => s + p.currentBags, 0)), fmtMT(positions.reduce((s, p) => s + p.capacityMT, 0)), fmtQtls(positions.reduce((s, p) => s + p.currentWeightQtls, 0)), `V:${positions.filter(p => p.stackStatus === 'VACANT').length} UR:${positions.filter(p => p.stackStatus === 'UNDER RECEIPT').length} UI:${positions.filter(p => p.stackStatus === 'UNDER ISSUE').length} F:${positions.filter(p => p.stackStatus === 'FULL').length}`, '', '', ''];
             } else if (type === 'daily_receipt') {
                 title = 'Daily Statement of Receipt (Transfer In & Procurement)';
                 headers = ['Stack No.', 'Date', 'Head', 'Commodity', 'Mode / Agency', 'From Depot / Mandi', 'RR / Lot No.', 'Vehicle / Truck', 'Bags', 'Weight (Qtls)', 'Moist %'];
@@ -2680,22 +2762,34 @@
                     const qtls = cPos.reduce((s, p) => s + Math.max(0, p.currentWeightQtls), 0);
                     return [getCommodityName(c.id), cPos.length, fmtInt(bags), fmtQtls(qtls), fmtMT(qtls / 10)];
                 });
+            } else if (type === 'storage_loss_gain') {
+                title = 'Storage Loss / Gain Statement (Finalized Kills)';
+                headers = ['Stack No.', 'Kill Date', 'Kill No.', 'Commodity', 'Closing Bags', 'Closing Weight (Qtls)', 'Storage Loss (Qtls)', 'Storage Gain (Qtls)', 'Made Up Bags', 'AMCR %', 'AMCI %', 'Remarks'];
+                const list = state.stack_kills
+                    .filter(k => inRange(k.killDate))
+                    .sort((a, b) => compareStackNo(a.stackNo, b.stackNo) || (a.killDate || '').localeCompare(b.killDate || ''));
+                rows = list.map(k => [
+                    k.stackNo, k.killDate, k.killNo, k.commodityName, fmtInt(k.closingBags), fmtQtls(k.closingWeightQtls),
+                    fmtQtls(k.storageLossQtls), fmtQtls(k.storageGainQtls), fmtInt(k.madeUpBags),
+                    k.amcr != null ? num(k.amcr).toFixed(2) : '-', k.amci != null ? num(k.amci).toFixed(2) : '-', k.remarks || '-'
+                ]);
+                footer = ['TOTAL', '', '', '', fmtInt(list.reduce((s, k) => s + int(k.closingBags), 0)), fmtQtls(list.reduce((s, k) => s + num(k.closingWeightQtls), 0)), fmtQtls(list.reduce((s, k) => s + num(k.storageLossQtls), 0)), fmtQtls(list.reduce((s, k) => s + num(k.storageGainQtls), 0)), fmtInt(list.reduce((s, k) => s + int(k.madeUpBags), 0)), '', '', ''];
             } else if (type === 'storage_loss') {
                 title = 'Storage Loss Register (Finalized Kills)';
-                headers = ['Stack No.', 'Kill Date', 'Kill No.', 'Commodity', 'Storage Loss (Qtls)', 'AMCR %', 'AMCI %', 'Remarks'];
+                headers = ['Stack No.', 'Kill Date', 'Kill No.', 'Commodity', 'Closing Bags', 'Closing Weight (Qtls)', 'Storage Loss (Qtls)', 'AMCR %', 'AMCI %', 'Remarks'];
                 const list = state.stack_kills
                     .filter(k => num(k.storageLossQtls) > 0 && inRange(k.killDate))
                     .sort((a, b) => compareStackNo(a.stackNo, b.stackNo) || (a.killDate || '').localeCompare(b.killDate || ''));
-                rows = list.map(k => [k.stackNo, k.killDate, k.killNo, k.commodityName, fmtQtls(k.storageLossQtls), k.amcr != null ? num(k.amcr).toFixed(2) : '-', k.amci != null ? num(k.amci).toFixed(2) : '-', k.remarks || '-']);
-                footer = ['TOTAL', '', '', '', fmtQtls(list.reduce((s, k) => s + num(k.storageLossQtls), 0)), '', '', ''];
+                rows = list.map(k => [k.stackNo, k.killDate, k.killNo, k.commodityName, fmtInt(k.closingBags), fmtQtls(k.closingWeightQtls), fmtQtls(k.storageLossQtls), k.amcr != null ? num(k.amcr).toFixed(2) : '-', k.amci != null ? num(k.amci).toFixed(2) : '-', k.remarks || '-']);
+                footer = ['TOTAL', '', '', '', fmtInt(list.reduce((s, k) => s + int(k.closingBags), 0)), fmtQtls(list.reduce((s, k) => s + num(k.closingWeightQtls), 0)), fmtQtls(list.reduce((s, k) => s + num(k.storageLossQtls), 0)), '', '', ''];
             } else if (type === 'storage_gain') {
                 title = 'Storage Gain Register (Finalized Kills)';
-                headers = ['Stack No.', 'Kill Date', 'Kill No.', 'Commodity', 'Storage Gain (Qtls)', 'AMCR %', 'AMCI %', 'Remarks'];
+                headers = ['Stack No.', 'Kill Date', 'Kill No.', 'Commodity', 'Closing Bags', 'Closing Weight (Qtls)', 'Storage Gain (Qtls)', 'AMCR %', 'AMCI %', 'Remarks'];
                 const list = state.stack_kills
                     .filter(k => num(k.storageGainQtls) > 0 && inRange(k.killDate))
                     .sort((a, b) => compareStackNo(a.stackNo, b.stackNo) || (a.killDate || '').localeCompare(b.killDate || ''));
-                rows = list.map(k => [k.stackNo, k.killDate, k.killNo, k.commodityName, fmtQtls(k.storageGainQtls), k.amcr != null ? num(k.amcr).toFixed(2) : '-', k.amci != null ? num(k.amci).toFixed(2) : '-', k.remarks || '-']);
-                footer = ['TOTAL', '', '', '', fmtQtls(list.reduce((s, k) => s + num(k.storageGainQtls), 0)), '', '', ''];
+                rows = list.map(k => [k.stackNo, k.killDate, k.killNo, k.commodityName, fmtInt(k.closingBags), fmtQtls(k.closingWeightQtls), fmtQtls(k.storageGainQtls), k.amcr != null ? num(k.amcr).toFixed(2) : '-', k.amci != null ? num(k.amci).toFixed(2) : '-', k.remarks || '-']);
+                footer = ['TOTAL', '', '', '', fmtInt(list.reduce((s, k) => s + int(k.closingBags), 0)), fmtQtls(list.reduce((s, k) => s + num(k.closingWeightQtls), 0)), fmtQtls(list.reduce((s, k) => s + num(k.storageGainQtls), 0)), '', '', ''];
             } else if (type === 'made_up') {
                 title = 'Made Up Bags Register';
                 headers = ['Stack No.', 'Date', 'Source', 'Commodity', 'Made Up Bags', 'Remarks'];
