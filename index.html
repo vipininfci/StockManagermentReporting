@@ -848,24 +848,65 @@
             </div>
             <form onsubmit="confirmKillStack(event)" class="p-5 space-y-3.5">
                 <input type="hidden" id="kill-stack-id">
-                <div id="kill-summary" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5"></div>
+                <div id="kill-summary" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1"></div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Kill Date *</label>
                         <input id="kill-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">AMCI % (Issue Avg)</label>
-                        <input id="kill-amci" type="number" step="0.01" placeholder="Auto or override" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">AMCI % (Optional)</label>
+                        <input id="kill-amci" type="number" step="0.01" placeholder="Issue avg moisture" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Reason / Remarks</label>
-                    <input id="kill-remarks" type="text" placeholder="e.g. Stack liquidated completely" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Remarks (Optional)</label>
+                    <input id="kill-remarks" type="text" placeholder="Kill remarks / approval note" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeModal('modal-kill')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Keep Under Issue</button>
+                    <button type="button" onclick="closeModal('modal-kill')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
                     <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Confirm Kill &amp; Set VACANT</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: EDIT OPENING BALANCE (ADMIN ONLY) ==================== -->
+    <div id="modal-edit-ob" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm">Edit Stack Opening Balance</h3>
+                <button onclick="closeModal('modal-edit-ob')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="saveEditOB(event)" class="p-5 space-y-3.5">
+                <input type="hidden" id="eob-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Stack No.</label>
+                        <input id="eob-stack-no" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 font-bold text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Date of Storage *</label>
+                        <input id="eob-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Commodity *</label>
+                    <select id="eob-commodity-id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Bags *</label>
+                        <input id="eob-bags" type="number" min="0" step="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Opening Weight (Qtls) *</label>
+                        <input id="eob-weight" type="number" min="0" step="0.00001" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-edit-ob')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Save Changes</button>
                 </div>
             </form>
         </div>
@@ -2495,183 +2536,310 @@
                         <td class="px-4 py-2.5">${getCommodityName(o.commodityId)}</td>
                         <td class="px-4 py-2.5 text-right font-semibold">${fmtInt(o.bags)}</td>
                         <td class="px-4 py-2.5 text-right font-semibold text-indigo-700">${fmtQtls(o.weightQtls)}</td>
-                        <td class="px-4 py-2.5 text-center">
-                            ${isCurrentUserAdmin() ? `<button onclick="deleteOB('${o.id}')" class="text-rose-600 hover:underline font-semibold">Delete</button>` : '-'}
+                        <td class="px-4 py-2.5 text-center space-x-2 whitespace-nowrap">
+                            ${isCurrentUserAdmin()
+                                ? `<button onclick="openEditOBModal('${o.id}')" class="text-indigo-600 hover:underline font-semibold">Edit</button>
+                                   <button onclick="deleteOB('${o.id}')" class="text-rose-600 hover:underline font-semibold">Delete</button>`
+                                : '-'}
                         </td>
                     </tr>`;
             }).join('');
         }
 
+        window.openEditOBModal = (id) => {
+            if (!isCurrentUserAdmin()) {
+                showToast('Only Admin can edit opening balance records.', 'error');
+                return;
+            }
+            const rec = state.opening_balances.find(o => o.id === id);
+            if (!rec) return;
+            const st = getStackObj(rec.stackId);
+            $('eob-id').value = rec.id;
+            $('eob-stack-no').value = st ? st.stackNo : '-';
+            $('eob-date').value = rec.date || todayStr();
+            $('eob-bags').value = int(rec.bags);
+            $('eob-weight').value = num(rec.weightQtls);
+
+            const commSel = $('eob-commodity-id');
+            commSel.innerHTML = state.commodities.map(c =>
+                `<option value="${c.id}">${c.name}${c.variety ? ` (${c.variety})` : ''}</option>`
+            ).join('');
+            commSel.value = rec.commodityId || '';
+
+            $('modal-edit-ob').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.saveEditOB = async (e) => {
+            e.preventDefault();
+            if (!isCurrentUserAdmin()) {
+                showToast('Only Admin can edit opening balance records.', 'error');
+                return;
+            }
+            const id = $('eob-id').value;
+            const date = $('eob-date').value || todayStr();
+            const commodityId = $('eob-commodity-id').value;
+            const bags = int($('eob-bags').value);
+            const weightQtls = num($('eob-weight').value);
+
+            if (!id || !commodityId || bags < 0 || weightQtls < 0) {
+                showToast('Please enter valid Commodity, Bags, and Weight (Qtls).', 'error');
+                return;
+            }
+            await dbUpdate('opening_balances', id, { date, commodityId, bags, weightQtls });
+            closeModal('modal-edit-ob');
+            showToast('Stack Opening Balance updated successfully!');
+        };
+
         window.deleteOB = (id) => {
-            if (!isCurrentUserAdmin()) return;
+            if (!isCurrentUserAdmin()) {
+                showToast('Only Admin can delete opening balance records.', 'error');
+                return;
+            }
             openConfirm('Delete Opening Record', 'Remove this opening stock record?', async () => {
                 await dbDelete('opening_balances', id);
-                showToast('Opening record deleted.');
+                showToast('Opening stock record deleted.');
             });
         };
 
         window.clearAllOpeningBalances = () => {
             if (!isCurrentUserAdmin()) return;
-            openConfirm('Clear All Opening Stock', `Delete all ${state.opening_balances.length} opening stock records so you can perform a fresh one-time upload?`, async () => {
+            openConfirm('Clear All Opening Stock', `Delete all ${state.opening_balances.length} opening balance records so you can re-upload cleanly once?`, async () => {
                 const ids = state.opening_balances.map(o => o.id);
-                for (const id of ids) await dbDelete('opening_balances', id);
-                showToast('All opening stock records cleared. One-time upload is now unlocked.');
+                for (const id of ids) {
+                    await dbDelete('opening_balances', id);
+                }
+                showToast('All opening balance records cleared. Upload unlocked.');
             });
         };
 
         // ---------- TAB 4: MASTER DATA ----------
+        const MASTER_LABELS = {
+            godowns: 'Godown',
+            sheds: 'Shed',
+            stacks: 'Stack',
+            commodities: 'Commodity',
+            release_orders: 'Release Order (RO)'
+        };
+
         window.switchMasterSubTab = (sub) => {
             state.masterSubTab = sub;
             document.querySelectorAll('.mnav-btn').forEach(btn => {
                 const active = btn.dataset.mnav === sub;
                 btn.className = `mnav-btn px-3.5 py-2 rounded-xl text-xs font-bold transition ${
-                    active ? 'bg-indigo-600 text-white shadow' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                    active ? 'bg-indigo-600 text-white shadow' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`;
             });
             resetMasterForm();
             renderMasterTable();
         };
 
-        window.resetMasterForm = () => {
-            $('master-edit-id').value = '';
-            const sub = state.masterSubTab;
-            const titles = { godowns: 'Add / Edit Godown', sheds: 'Add / Edit Shed', stacks: 'Add / Edit Stack', commodities: 'Add / Edit Commodity', release_orders: 'Add / Edit Release Order (RO)' };
-            setText('master-form-title', titles[sub] || 'Master Form');
-            const f = $('master-form-fields');
-
-            if (sub === 'godowns') {
-                f.innerHTML = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown Code *</label><input id="mf-code" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="GD-01"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown Name *</label><input id="mf-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Main Depot"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Location</label><input id="mf-loc" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="City / Address"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select></div>`;
-            } else if (sub === 'sheds') {
-                const gdOpts = state.godowns.map(g => `<option value="${g.id}">${g.code || ''} ${g.name || ''}</option>`).join('');
-                f.innerHTML = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godownId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${gdOpts}</select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Code *</label><input id="mf-code" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="e.g. 1A"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Name *</label><input id="mf-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Shed 1A"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select></div>`;
-            } else if (sub === 'stacks') {
-                const gdOpts = state.godowns.map(g => `<option value="${g.id}">${g.code || ''} ${g.name || ''}</option>`).join('');
-                const shOpts = `<option value="">-- Auto-fetch from Stack No. --</option>` + state.sheds.map(s => `<option value="${s.id}">${s.code || s.name}</option>`).join('');
-                f.innerHTML = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Stack No. *</label><input id="mf-stackNo" required oninput="autoSelectMasterShed()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="e.g. 1A05"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godownId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${gdOpts}</select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed (Auto-fetched)</label><select id="mf-shedId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${shOpts}</select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Max Bags *</label><input id="mf-maxBags" type="number" min="1" value="3000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Cap. Kg / Bag *</label><input id="mf-kgPerBag" type="number" min="1" step="0.1" value="50" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select></div>`;
-            } else if (sub === 'commodities') {
-                f.innerHTML = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Code *</label><input id="mf-code" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="RICE"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Commodity Name *</label><input id="mf-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Rice (CMR)"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Variety</label><input id="mf-variety" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Grade A / FAQ"></div>`;
-            } else if (sub === 'release_orders') {
-                const cmOpts = state.commodities.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-                const gdDatalist = state.godowns.map(g => `<option value="${g.name || g.code}"></option>`).join('');
-                f.innerHTML = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">RO Number *</label><input id="mf-roNo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="RO/2026/001"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Party Name *</label><input id="mf-party" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="e.g. Fatehpur / DFMO"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Release Order Date</label><input id="mf-roDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Closing Date</label><input id="mf-closingDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Commodity *</label><select id="mf-commodityId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${cmOpts}</select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Depot Name</label><input id="mf-depotName" list="mf-depot-list" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="e.g. SWC Fatehpur"><datalist id="mf-depot-list">${gdDatalist}</datalist></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Scheme Name *</label><input id="mf-scheme" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="NFSA PHH / TPDS / OMSS"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantity (Qtls)</label><input id="mf-qtyQtls" type="number" step="0.00001" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="1000"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quarter / Month (Optional)</label><input id="mf-quarter" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="e.g. DECEMBER"></div>`;
-            }
+        window.populateMasterSheds = () => {
+            const gdSel = $('mf-godown-id');
+            const shSel = $('mf-shed-id');
+            if (!gdSel || !shSel) return;
+            const gdId = gdSel.value;
+            const list = state.sheds.filter(s => !gdId || s.godownId === gdId);
+            shSel.innerHTML = `<option value="">-- Auto-fetch from Stack No. --</option>` +
+                list.map(s => `<option value="${s.id}">${s.code || s.name}</option>`).join('');
+            autoSelectMasterShed();
         };
 
         window.autoSelectMasterShed = () => {
-            const stNo = $('mf-stackNo')?.value || '';
-            const shedCode = extractShedCodeFromStackNo(stNo);
+            const inp = $('mf-stack-no');
+            const shSel = $('mf-shed-id');
+            if (!inp || !shSel) return;
+            const shedCode = extractShedCodeFromStackNo(inp.value);
+            setText('mf-shed-hint', shedCode ? `Auto Shed: ${shedCode}` : '');
             if (!shedCode) return;
-            const found = findShedByCode(shedCode, $('mf-godownId')?.value || '');
-            if (found && $('mf-shedId')) $('mf-shedId').value = found.id;
+            const gdId = $('mf-godown-id')?.value || '';
+            const found = findShedByCode(shedCode, gdId);
+            if (found) shSel.value = found.id;
+        };
+
+        window.updateMasterCapacityMT = () => {
+            const mb = int($('mf-max-bags')?.value);
+            const kg = num($('mf-kg-bag')?.value);
+            const capEl = $('mf-cap-mt');
+            if (capEl) capEl.value = ((mb * kg) / 1000).toFixed(3);
+        };
+
+        window.resetMasterForm = () => {
+            const sub = state.masterSubTab;
+            $('master-edit-id').value = '';
+            setText('master-form-title', `Add ${MASTER_LABELS[sub] || 'Record'}`);
+            const wrap = $('master-form-fields');
+            if (!wrap) return;
+
+            if (sub === 'godowns') {
+                wrap.innerHTML = `
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown Code *</label><input id="mf-code" type="text" required placeholder="e.g. GD-01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown Name *</label><input id="mf-name" type="text" required placeholder="e.g. FSD Naini" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Location</label><input id="mf-location" type="text" placeholder="City / Address" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select></div>`;
+            } else if (sub === 'sheds') {
+                const gdOpts = state.godowns.map(g => `<option value="${g.id}">${g.code || ''} ${g.name || ''}</option>`).join('');
+                wrap.innerHTML = `
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godown-id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${gdOpts}</select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Code *</label><input id="mf-code" type="text" required placeholder="e.g. 1A or 11A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Name *</label><input id="mf-name" type="text" required placeholder="e.g. Shed 1A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select></div>`;
+            } else if (sub === 'stacks') {
+                const gdOpts = state.godowns.map(g => `<option value="${g.id}">${g.code || ''} ${g.name || ''}</option>`).join('');
+                wrap.innerHTML = `
+                    <div>
+                        <div class="flex justify-between mb-1"><label class="text-xs font-semibold text-slate-600">Stack No. *</label><span id="mf-shed-hint" class="text-[11px] font-bold text-indigo-600"></span></div>
+                        <input id="mf-stack-no" type="text" required oninput="autoSelectMasterShed()" placeholder="e.g. 1A05 or 11A12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godown-id" required onchange="populateMasterSheds()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${gdOpts}</select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed (Auto-fetched)</label><select id="mf-shed-id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Max Bags *</label><input id="mf-max-bags" type="number" min="1" value="3000" required oninput="updateMasterCapacityMT()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Cap. Kg / Bag *</label><input id="mf-kg-bag" type="number" min="1" step="0.1" value="50" required oninput="updateMasterCapacityMT()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Capacity (MT)</label><input id="mf-cap-mt" type="number" step="0.001" value="150.000" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 font-bold text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Status</label><select id="mf-status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select></div>`;
+                populateMasterSheds();
+            } else if (sub === 'commodities') {
+                wrap.innerHTML = `
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Commodity Code *</label><input id="mf-code" type="text" required placeholder="e.g. RICE" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Commodity Name *</label><input id="mf-name" type="text" required placeholder="e.g. Rice (CMR)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Variety / Crop Year</label><input id="mf-variety" type="text" placeholder="e.g. RRA FRK 24-25" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>`;
+            } else if (sub === 'release_orders') {
+                const commOpts = state.commodities.map(c => `<option value="${c.id}">${c.name}${c.variety ? ` (${c.variety})` : ''}</option>`).join('');
+                const depotList = state.godowns.map(g => `<option value="${g.name || g.code}"></option>`).join('');
+                wrap.innerHTML = `
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">RO Number *</label><input id="mf-ro-no" type="text" required placeholder="e.g. NH26005/11-2026/0087" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Party Name *</label><input id="mf-party" type="text" required placeholder="e.g. DFMO Fatehpur" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Release Order Date *</label><input id="mf-ro-date" type="date" required value="${todayStr()}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Closing Date *</label><input id="mf-closing-date" type="date" required value="${todayStr()}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Commodity *</label><select id="mf-comm-id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${commOpts}</select></div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Depot Name *</label>
+                        <input id="mf-depot-name" type="text" list="mf-depot-suggestions" required placeholder="e.g. SWC Fatehpur" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        <datalist id="mf-depot-suggestions">${depotList}</datalist>
+                    </div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Scheme Name *</label><input id="mf-scheme" type="text" required placeholder="e.g. NFSA PHH / OMSS" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Quantity (Qtls) *</label><input id="mf-qty-qtls" type="number" min="0" step="0.00001" required placeholder="e.g. 10968.5462" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>`;
+            }
         };
 
         window.saveMasterRecord = async (e) => {
             e.preventDefault();
+            if (!isCurrentUserAdmin()) {
+                showToast('Only Admin can modify Master Data.', 'error');
+                return;
+            }
             const sub = state.masterSubTab;
             const editId = $('master-edit-id').value;
             let payload = {};
 
             if (sub === 'godowns') {
-                payload = { code: $('mf-code').value.trim().toUpperCase(), name: $('mf-name').value.trim(), location: $('mf-loc').value.trim(), status: $('mf-status').value };
+                payload = {
+                    code: $('mf-code').value.trim().toUpperCase(),
+                    name: $('mf-name').value.trim(),
+                    location: $('mf-location').value.trim(),
+                    status: $('mf-status').value
+                };
             } else if (sub === 'sheds') {
-                payload = { godownId: $('mf-godownId').value, code: $('mf-code').value.trim().toUpperCase(), name: $('mf-name').value.trim(), status: $('mf-status').value };
+                payload = {
+                    godownId: $('mf-godown-id').value,
+                    code: $('mf-code').value.trim().toUpperCase(),
+                    name: $('mf-name').value.trim(),
+                    status: $('mf-status').value
+                };
             } else if (sub === 'stacks') {
-                const stackNo = $('mf-stackNo').value.trim().toUpperCase();
-                const godownId = $('mf-godownId').value;
-                let shedId = $('mf-shedId').value;
+                const stackNo = $('mf-stack-no').value.trim().toUpperCase();
+                const godownId = $('mf-godown-id').value;
+                let shedId = $('mf-shed-id').value;
                 const shedCode = extractShedCodeFromStackNo(stackNo);
                 if (!shedId && shedCode) {
                     const existing = findShedByCode(shedCode, godownId);
                     shedId = existing ? existing.id : await dbAdd('sheds', { godownId, code: shedCode, name: `Shed ${shedCode}`, status: 'ACTIVE' });
                 }
-                const maxBags = int($('mf-maxBags').value) || 3000;
-                const capacityKgPerBag = num($('mf-kgPerBag').value) || 50;
-                payload = { stackNo, godownId, shedId, maxBags, capacityKgPerBag, capacityMT: (maxBags * capacityKgPerBag) / 1000, status: $('mf-status').value };
+                const maxBags = int($('mf-max-bags').value) || 3000;
+                const capacityKgPerBag = num($('mf-kg-bag').value) || 50;
+                const capacityMT = (maxBags * capacityKgPerBag) / 1000;
+                payload = { stackNo, godownId, shedId, maxBags, capacityKgPerBag, capacityMT, status: $('mf-status').value };
             } else if (sub === 'commodities') {
-                payload = { code: $('mf-code').value.trim().toUpperCase(), name: $('mf-name').value.trim(), variety: $('mf-variety').value.trim() };
-            } else if (sub === 'release_orders') {
                 payload = {
-                    roNo: $('mf-roNo').value.trim(),
+                    code: $('mf-code').value.trim().toUpperCase(),
+                    name: $('mf-name').value.trim(),
+                    variety: $('mf-variety').value.trim()
+                };
+            } else if (sub === 'release_orders') {
+                const roDate = $('mf-ro-date').value || todayStr();
+                payload = {
+                    roNo: $('mf-ro-no').value.trim(),
                     party: $('mf-party').value.trim(),
-                    roDate: $('mf-roDate')?.value || '',
-                    closingDate: $('mf-closingDate')?.value || '',
-                    commodityId: $('mf-commodityId').value,
-                    depotName: ($('mf-depotName')?.value || '').trim(),
+                    roDate,
+                    closingDate: $('mf-closing-date').value || roDate,
+                    commodityId: $('mf-comm-id').value,
+                    depotName: $('mf-depot-name').value.trim(),
                     scheme: $('mf-scheme').value.trim(),
-                    qtyQtls: num($('mf-qtyQtls').value),
-                    quarter: ($('mf-quarter')?.value || '').trim().toUpperCase()
+                    quarter: getMonthNameUpper(roDate),
+                    qtyQtls: num($('mf-qty-qtls').value)
                 };
             }
 
             if (editId) {
                 await dbUpdate(sub, editId, payload);
-                showToast('Master record updated.');
+                showToast(`${MASTER_LABELS[sub]} updated.`);
             } else {
                 await dbAdd(sub, payload);
-                showToast('Master record added.');
+                showToast(`${MASTER_LABELS[sub]} added.`);
             }
             resetMasterForm();
             renderMasterTable();
         };
 
-        window.editMasterRecord = (id) => {
-            const sub = state.masterSubTab;
+        window.editMasterRecord = (sub, id) => {
+            if (!isCurrentUserAdmin()) return;
             const rec = state[sub].find(x => x.id === id);
             if (!rec) return;
-            resetMasterForm();
             $('master-edit-id').value = rec.id;
+            setText('master-form-title', `Edit ${MASTER_LABELS[sub]}`);
+
             if (sub === 'godowns') {
-                $('mf-code').value = rec.code || ''; $('mf-name').value = rec.name || ''; $('mf-loc').value = rec.location || ''; $('mf-status').value = rec.status || 'ACTIVE';
+                $('mf-code').value = rec.code || '';
+                $('mf-name').value = rec.name || '';
+                $('mf-location').value = rec.location || '';
+                $('mf-status').value = rec.status || 'ACTIVE';
             } else if (sub === 'sheds') {
-                $('mf-godownId').value = rec.godownId || ''; $('mf-code').value = rec.code || ''; $('mf-name').value = rec.name || ''; $('mf-status').value = rec.status || 'ACTIVE';
+                $('mf-godown-id').value = rec.godownId || '';
+                $('mf-code').value = rec.code || '';
+                $('mf-name').value = rec.name || '';
+                $('mf-status').value = rec.status || 'ACTIVE';
             } else if (sub === 'stacks') {
-                $('mf-stackNo').value = rec.stackNo || ''; $('mf-godownId').value = rec.godownId || ''; $('mf-shedId').value = rec.shedId || ''; $('mf-maxBags').value = rec.maxBags || 3000; $('mf-kgPerBag').value = rec.capacityKgPerBag || 50; $('mf-status').value = rec.status || 'ACTIVE';
+                $('mf-stack-no').value = rec.stackNo || '';
+                $('mf-godown-id').value = rec.godownId || '';
+                populateMasterSheds();
+                $('mf-shed-id').value = rec.shedId || '';
+                $('mf-max-bags').value = rec.maxBags || 3000;
+                $('mf-kg-bag').value = rec.capacityKgPerBag || 50;
+                updateMasterCapacityMT();
+                $('mf-status').value = rec.status || 'ACTIVE';
             } else if (sub === 'commodities') {
-                $('mf-code').value = rec.code || ''; $('mf-name').value = rec.name || ''; $('mf-variety').value = rec.variety || '';
+                $('mf-code').value = rec.code || '';
+                $('mf-name').value = rec.name || '';
+                $('mf-variety').value = rec.variety || '';
             } else if (sub === 'release_orders') {
-                $('mf-roNo').value = rec.roNo || '';
+                $('mf-ro-no').value = rec.roNo || '';
                 $('mf-party').value = rec.party || '';
-                if ($('mf-roDate')) $('mf-roDate').value = rec.roDate || '';
-                if ($('mf-closingDate')) $('mf-closingDate').value = rec.closingDate || '';
-                $('mf-commodityId').value = rec.commodityId || '';
-                if ($('mf-depotName')) $('mf-depotName').value = rec.depotName || '';
+                $('mf-ro-date').value = rec.roDate || todayStr();
+                $('mf-closing-date').value = rec.closingDate || rec.roDate || todayStr();
+                $('mf-comm-id').value = rec.commodityId || '';
+                $('mf-depot-name').value = rec.depotName || '';
                 $('mf-scheme').value = rec.scheme || '';
-                $('mf-qtyQtls').value = rec.qtyQtls || '';
-                if ($('mf-quarter')) $('mf-quarter').value = rec.quarter || '';
+                $('mf-qty-qtls').value = num(rec.qtyQtls);
             }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         };
 
-        window.deleteMasterRecord = (id) => {
-            const sub = state.masterSubTab;
-            openConfirm('Delete Master Record', 'Are you sure you want to delete this master record?', async () => {
+        window.deleteMasterRecord = (sub, id) => {
+            if (!isCurrentUserAdmin()) return;
+            openConfirm(`Delete ${MASTER_LABELS[sub]}`, 'Are you sure you want to delete this master record?', async () => {
                 await dbDelete(sub, id);
-                showToast('Master record deleted.');
+                showToast(`${MASTER_LABELS[sub]} deleted.`);
+                renderMasterTable();
             });
         };
 
@@ -2680,516 +2848,407 @@
             const thead = $('master-thead');
             const tbody = $('master-tbody');
             if (!thead || !tbody) return;
-            let headers = [], rows = [];
+
+            const actionBtns = (id) => `
+                <button onclick="editMasterRecord('${sub}','${id}')" class="text-indigo-600 hover:underline font-semibold">Edit</button>
+                <button onclick="deleteMasterRecord('${sub}','${id}')" class="text-rose-600 hover:underline font-semibold ml-2">Delete</button>`;
 
             if (sub === 'godowns') {
-                headers = ['Code', 'Name', 'Location', 'Status', 'Action'];
-                rows = state.godowns.map(g => [g.code, g.name, g.location || '-', g.status || 'ACTIVE', g.id]);
+                thead.innerHTML = `<tr><th class="px-4 py-3">Code</th><th class="px-4 py-3">Godown Name</th><th class="px-4 py-3">Location</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-center">Action</th></tr>`;
+                tbody.innerHTML = state.godowns.length ? state.godowns.map(g => `
+                    <tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-bold">${g.code || '-'}</td><td class="px-4 py-2.5">${g.name || '-'}</td><td class="px-4 py-2.5 text-slate-600">${g.location || '-'}</td><td class="px-4 py-2.5">${g.status || 'ACTIVE'}</td><td class="px-4 py-2.5 text-center">${actionBtns(g.id)}</td></tr>`).join('')
+                    : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No godowns added yet.</td></tr>`;
             } else if (sub === 'sheds') {
-                headers = ['Shed Code', 'Shed Name', 'Godown', 'Status', 'Action'];
-                rows = [...state.sheds].sort((a, b) => compareStackNo(a.code, b.code)).map(s => [s.code, s.name, getGodownName(s.godownId), s.status || 'ACTIVE', s.id]);
+                thead.innerHTML = `<tr><th class="px-4 py-3">Godown</th><th class="px-4 py-3">Shed Code</th><th class="px-4 py-3">Shed Name</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-center">Action</th></tr>`;
+                const list = [...state.sheds].sort((a, b) => compareStackNo(a.code, b.code));
+                tbody.innerHTML = list.length ? list.map(s => `
+                    <tr class="hover:bg-slate-50"><td class="px-4 py-2.5">${getGodownName(s.godownId)}</td><td class="px-4 py-2.5 font-bold">${s.code || '-'}</td><td class="px-4 py-2.5">${s.name || '-'}</td><td class="px-4 py-2.5">${s.status || 'ACTIVE'}</td><td class="px-4 py-2.5 text-center">${actionBtns(s.id)}</td></tr>`).join('')
+                    : `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">No sheds added yet.</td></tr>`;
             } else if (sub === 'stacks') {
-                headers = ['Stack No.', 'Godown / Shed', 'Max Bags', 'Capacity MT', 'Status', 'Action'];
-                rows = [...state.stacks].sort((a, b) => compareStackNo(a.stackNo, b.stackNo)).map(s => [s.stackNo, `${getGodownName(s.godownId)} / ${getShedName(s.shedId)}`, fmtInt(s.maxBags), fmtMT(s.capacityMT), s.status || 'ACTIVE', s.id]);
+                thead.innerHTML = `<tr><th class="px-4 py-3">Stack No.</th><th class="px-4 py-3">Godown</th><th class="px-4 py-3">Shed</th><th class="px-4 py-3 text-right">Max Bags</th><th class="px-4 py-3 text-right">Kg/Bag</th><th class="px-4 py-3 text-right">Capacity MT</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-center">Action</th></tr>`;
+                const list = [...state.stacks].sort((a, b) => compareStackNo(a.stackNo, b.stackNo));
+                tbody.innerHTML = list.length ? list.map(st => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-bold text-slate-900">${st.stackNo}</td>
+                        <td class="px-4 py-2.5">${getGodownName(st.godownId)}</td>
+                        <td class="px-4 py-2.5 font-semibold">${getShedName(st.shedId)}</td>
+                        <td class="px-4 py-2.5 text-right">${fmtInt(st.maxBags)}</td>
+                        <td class="px-4 py-2.5 text-right">${num(st.capacityKgPerBag || 50)}</td>
+                        <td class="px-4 py-2.5 text-right font-bold text-indigo-700">${fmtMT(st.capacityMT ?? ((int(st.maxBags) * num(st.capacityKgPerBag || 50)) / 1000))}</td>
+                        <td class="px-4 py-2.5">${st.status || 'ACTIVE'}</td>
+                        <td class="px-4 py-2.5 text-center whitespace-nowrap">${actionBtns(st.id)}</td>
+                    </tr>`).join('')
+                    : `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">No stacks added yet.</td></tr>`;
             } else if (sub === 'commodities') {
-                headers = ['Code', 'Name', 'Variety', 'Action'];
-                rows = state.commodities.map(c => [c.code, c.name, c.variety || '-', c.id]);
+                thead.innerHTML = `<tr><th class="px-4 py-3">Code</th><th class="px-4 py-3">Commodity Name</th><th class="px-4 py-3">Variety / Crop</th><th class="px-4 py-3 text-center">Action</th></tr>`;
+                tbody.innerHTML = state.commodities.length ? state.commodities.map(c => `
+                    <tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-bold">${c.code || '-'}</td><td class="px-4 py-2.5">${c.name || '-'}</td><td class="px-4 py-2.5 text-slate-600">${c.variety || '-'}</td><td class="px-4 py-2.5 text-center">${actionBtns(c.id)}</td></tr>`).join('')
+                    : `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">No commodities added yet.</td></tr>`;
             } else if (sub === 'release_orders') {
-                headers = ['RO Number', 'Party Name', 'RO Date', 'Closing Date', 'Commodity', 'Depot Name', 'Scheme Name', 'Qty (Qtls)', 'Action'];
-                rows = state.release_orders.map(r => [
-                    r.roNo,
-                    r.party || '-',
-                    r.roDate || '-',
-                    r.closingDate || '-',
-                    getCommodityName(r.commodityId),
-                    r.depotName || '-',
-                    r.scheme || '-',
-                    fmtQtls(r.qtyQtls),
-                    r.id
-                ]);
+                thead.innerHTML = `<tr>
+                    <th class="px-4 py-3">RO Number</th><th class="px-4 py-3">Party Name</th><th class="px-4 py-3">RO Date</th>
+                    <th class="px-4 py-3">Closing Date</th><th class="px-4 py-3">Commodity</th><th class="px-4 py-3">Depot Name</th>
+                    <th class="px-4 py-3">Scheme Name</th><th class="px-4 py-3 text-right">Quantity (Qtls)</th><th class="px-4 py-3 text-center">Action</th>
+                </tr>`;
+                tbody.innerHTML = state.release_orders.length ? state.release_orders.map(r => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2.5 font-bold text-slate-900">${r.roNo || '-'}</td>
+                        <td class="px-4 py-2.5">${r.party || '-'}</td>
+                        <td class="px-4 py-2.5 whitespace-nowrap">${r.roDate || '-'}</td>
+                        <td class="px-4 py-2.5 whitespace-nowrap">${r.closingDate || '-'}</td>
+                        <td class="px-4 py-2.5">${getCommodityName(r.commodityId)}</td>
+                        <td class="px-4 py-2.5">${r.depotName || '-'}</td>
+                        <td class="px-4 py-2.5 font-semibold text-indigo-700">${r.scheme || '-'}</td>
+                        <td class="px-4 py-2.5 text-right font-bold">${fmtQtls(r.qtyQtls)}</td>
+                        <td class="px-4 py-2.5 text-center whitespace-nowrap">${actionBtns(r.id)}</td>
+                    </tr>`).join('')
+                    : `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No Release Orders added yet.</td></tr>`;
             }
-
-            thead.innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-3">${h}</th>`).join('')}</tr>`;
-            tbody.innerHTML = rows.length ? rows.map(r => {
-                const id = r[r.length - 1];
-                const cells = r.slice(0, -1).map((c, idx) => `<td class="px-4 py-2.5 ${idx === 0 ? 'font-bold text-slate-900' : 'text-slate-600'}">${c}</td>`).join('');
-                return `<tr class="hover:bg-slate-50">${cells}<td class="px-4 py-2.5 space-x-2 whitespace-nowrap"><button onclick="editMasterRecord('${id}')" class="text-indigo-600 hover:underline font-semibold">Edit</button><button onclick="deleteMasterRecord('${id}')" class="text-rose-600 hover:underline font-semibold">Delete</button></td></tr>`;
-            }).join('') : `<tr><td colspan="${headers.length}" class="px-4 py-6 text-center text-slate-400">No records found.</td></tr>`;
         }
 
         // ---------- TAB 5: REPORTS & REGISTERS ----------
         window.renderReport = () => {
-            const type = $('report-selector').value;
+            const type = $('report-selector')?.value || 'commodity_balance';
             const fromDate = $('rep-from')?.value || monthStartStr();
-            const asOnDate = $('rep-to')?.value || todayStr();
-            const isMovementReport = (type === 'stack_wise_receipt' || type === 'stack_wise_issue');
-            const isPart3 = (type === 'part3_issue_stmt');
-            $('rep-scope-wrap')?.classList.toggle('hidden', !isMovementReport);
+            const toDate = $('rep-to')?.value || todayStr();
+            const scope = $('rep-scope')?.value || 'ON_DATE';
+            const commGroup = $('rep-commodity-group')?.value || 'RICE';
+
+            const isPart3 = type === 'part3_issue_stmt';
+            const isStackTx = type === 'stack_wise_receipt' || type === 'stack_wise_issue';
+
             $('rep-from-wrap')?.classList.toggle('hidden', !isPart3);
             $('rep-comm-wrap')?.classList.toggle('hidden', !isPart3);
+            $('rep-scope-wrap')?.classList.toggle('hidden', !isStackTx);
             setText('rep-to-label', isPart3 ? 'To Date' : 'As on / Selected Date');
+
             $('part3-official-header')?.classList.toggle('hidden', !isPart3);
             $('standard-report-header')?.classList.toggle('hidden', isPart3);
 
-            const scope = $('rep-scope')?.value || 'ON_DATE';
-            const positions = computeStackPositions(asOnDate);
+            const thead = $('report-thead');
+            const tbody = $('report-tbody');
+            const tfoot = $('report-tfoot');
+            if (!thead || !tbody || !tfoot) return;
 
-            let title = '', headers = [], rows = [], footer = [];
-            let subtitle = `As on Date: ${asOnDate} • Generated on ${todayStr()}`;
+            let title = '', subtitle = '', headers = [], rows = [], footer = [];
+            let customTheadHTML = '', customTbodyHTML = '', customTfootHTML = '';
 
-            if (isPart3) {
-                const commGroup = $('rep-commodity-group')?.value || 'RICE';
-                const depotLabel = state.godowns.length ? state.godowns.map(g => g.name || g.code).join(', ') : 'Depot';
-                title = `Part-III : The issue/sale account statement (${commGroup}) ${fromDate} to ${asOnDate}`;
-                setText(
-                    'part3-statement-line',
-                    `The issue/sale account statement of ${depotLabel} for the period ${fmtPart3Date(fromDate)} to ${fmtPart3Date(asOnDate)} relating to (Commodity) ${commGroup}.`
-                );
-
-                // Filter all scheme/RO issues within [fromDate, toDate] matching commodity group
-                const allRoIssues = state.transactions.filter(t =>
-                    t.type === 'ISSUE' && (t.issueType === 'SCHEME_ISSUE' || t.roId || t.roNo)
-                );
-                const periodIssues = allRoIssues.filter(t => {
-                    const d = t.date || '';
-                    if (d < fromDate || d > asOnDate) return false;
-                    const cName = getCommodityName(t.commodityId);
-                    return matchesCommodityGroup(cName, commGroup);
+            if (type === 'commodity_balance') {
+                title = 'Commodity-wise Stock as on Date';
+                subtitle = `As on ${toDate} • Weights in Qtls & MT (10 Qtls = 1 MT)`;
+                headers = ['Commodity', 'Active Stacks', 'Total Bags', 'Weight (Qtls)', 'Stock (MT)'];
+                const positions = computeStackPositions(toDate).filter(p => p.stackStatus !== 'VACANT' && p.commodityId);
+                const map = new Map();
+                positions.forEach(p => {
+                    const key = p.commodityId;
+                    if (!map.has(key)) map.set(key, { name: p.commodityName, stacks: 0, bags: 0, qtls: 0 });
+                    const g = map.get(key);
+                    g.stacks += 1;
+                    g.bags += p.currentBags;
+                    g.qtls += Math.max(0, p.currentWeightQtls);
                 });
-
-                // Group by Release Order (roId or roNo)
-                const roGroups = new Map();
-                periodIssues.forEach(t => {
-                    const key = t.roId || t.roNo || 'UNLINKED';
-                    if (!roGroups.has(key)) {
-                        const roObj = state.release_orders.find(r => r.id === t.roId || (t.roNo && r.roNo === t.roNo));
-                        roGroups.set(key, {
-                            key,
-                            roObj,
-                            roNo: roObj?.roNo || t.roNo || '-',
-                            roDate: roObj?.roDate || '',
-                            quarter: roObj?.quarter || getMonthNameUpper(t.date || fromDate),
-                            scheme: roObj?.scheme || t.scheme || '-',
-                            dfmo: roObj?.party || t.party || '-',
-                            roTotalQty: roObj ? num(roObj.qtyQtls) : 0,
-                            txs: []
-                        });
-                    }
-                    roGroups.get(key).txs.push(t);
+                const list = [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+                rows = list.map(r => [r.name, fmtInt(r.stacks), fmtInt(r.bags), fmtQtls(r.qtls), fmtMT(r.qtls / 10)]);
+                const totStacks = list.reduce((s, r) => s + r.stacks, 0);
+                const totBags = list.reduce((s, r) => s + r.bags, 0);
+                const totQtls = list.reduce((s, r) => s + r.qtls, 0);
+                footer = ['TOTAL', fmtInt(totStacks), fmtInt(totBags), fmtQtls(totQtls), fmtMT(totQtls / 10)];
+            } else if (type === 'stack_status_util') {
+                title = `Stack Status and Capacity Utilization as on ${toDate}`;
+                subtitle = 'Capacity & Stock Stored in MT (10 Qtls = 1 MT)';
+                headers = ['Status', 'Stacks', 'Full Capacity of the stacks (MT)', 'Stock Stored (MT)', 'Unutilized Capacity (MT)'];
+                const positions = computeStackPositions(toDate).filter(p => p.status !== 'INACTIVE');
+                const buckets = [
+                    { label: 'Full', key: 'FULL' },
+                    { label: 'Under Receipt', key: 'UNDER RECEIPT' },
+                    { label: 'Under Issue', key: 'UNDER ISSUE' },
+                    { label: 'Vacant', key: 'VACANT' }
+                ];
+                let sumStacks = 0, sumCap = 0, sumStock = 0, sumUnutil = 0;
+                rows = buckets.map(b => {
+                    const list = positions.filter(p => p.stackStatus === b.key);
+                    const cap = list.reduce((s, p) => s + p.capacityMT, 0);
+                    const stock = list.reduce((s, p) => s + Math.max(0, p.currentWeightQtls) / 10, 0);
+                    const unutil = cap - stock;
+                    sumStacks += list.length;
+                    sumCap += cap;
+                    sumStock += stock;
+                    sumUnutil += unutil;
+                    return [b.label, fmtInt(list.length), fmtMT(cap), fmtMT(stock), fmtMT(unutil)];
                 });
+                footer = ['Total', fmtInt(sumStacks), fmtMT(sumCap), fmtMT(sumStock), fmtMT(sumUnutil)];
+            } else if (type === 'stack_wise_receipt') {
+                const isDaily = scope === 'ON_DATE';
+                title = isDaily ? `Stack-wise Receipt for ${toDate}` : `Stack-wise Receipt (Cumulative up to ${toDate})`;
+                subtitle = 'Sorted by Stack No. ascending • 10 Qtls = 1 MT';
+                const txs = state.transactions.filter(t => t.type === 'RECEIPT' && (isDaily ? t.date === toDate : (t.date || '') <= toDate));
+                if (isDaily) {
+                    headers = ['Stack No.', 'Shed', 'Head', 'Commodity', 'Depot / Mandi & Ref', 'Bags', 'Weight (Qtls)', 'Weight (MT)'];
+                    const sorted = [...txs].sort((a, b) => compareStackNo(getStackObj(a.stackId)?.stackNo, getStackObj(b.stackId)?.stackNo));
+                    rows = sorted.map(t => {
+                        const st = getStackObj(t.stackId);
+                        const detail = t.receiptType === 'PROCUREMENT'
+                            ? `${t.agency || '-'} / ${t.mandi || '-'} (Lot: ${t.lotNo || '-'})`
+                            : `${t.movementMode || '-'} / ${t.fromDepot || '-'} (${t.refNo || '-'})`;
+                        return [st?.stackNo || '-', st ? getShedName(st.shedId) : '-', t.head || 'Receipt', getCommodityName(t.commodityId), detail, fmtInt(t.bags), fmtQtls(t.weightQtls), fmtMT(num(t.weightQtls) / 10)];
+                    });
+                    const totB = sorted.reduce((s, t) => s + int(t.bags), 0);
+                    const totW = sorted.reduce((s, t) => s + num(t.weightQtls), 0);
+                    footer = ['TOTAL', '', '', '', `${sorted.length} entries`, fmtInt(totB), fmtQtls(totW), fmtMT(totW / 10)];
+                } else {
+                    headers = ['Stack No.', 'Shed', 'Commodity', 'Transfer In (Bags)', 'Procurement (Bags)', 'Total Bags', 'Total Weight (Qtls)', 'Total Weight (MT)'];
+                    const map = new Map();
+                    txs.forEach(t => {
+                        const st = getStackObj(t.stackId);
+                        const sno = st?.stackNo || '-';
+                        if (!map.has(t.stackId)) map.set(t.stackId, { stackNo: sno, shed: st ? getShedName(st.shedId) : '-', comm: getCommodityName(t.commodityId), tiBags: 0, prBags: 0, bags: 0, qtls: 0 });
+                        const g = map.get(t.stackId);
+                        if (t.receiptType === 'PROCUREMENT') g.prBags += int(t.bags);
+                        else g.tiBags += int(t.bags);
+                        g.bags += int(t.bags);
+                        g.qtls += num(t.weightQtls);
+                    });
+                    const list = [...map.values()].sort((a, b) => compareStackNo(a.stackNo, b.stackNo));
+                    rows = list.map(r => [r.stackNo, r.shed, r.comm, fmtInt(r.tiBags), fmtInt(r.prBags), fmtInt(r.bags), fmtQtls(r.qtls), fmtMT(r.qtls / 10)]);
+                    const totTI = list.reduce((s, r) => s + r.tiBags, 0);
+                    const totPR = list.reduce((s, r) => s + r.prBags, 0);
+                    const totB = list.reduce((s, r) => s + r.bags, 0);
+                    const totW = list.reduce((s, r) => s + r.qtls, 0);
+                    footer = ['TOTAL', '', `${list.length} stacks`, fmtInt(totTI), fmtInt(totPR), fmtInt(totB), fmtQtls(totW), fmtMT(totW / 10)];
+                }
+            } else if (type === 'stack_wise_issue') {
+                const isDaily = scope === 'ON_DATE';
+                title = isDaily ? `Stack-wise Issue for ${toDate}` : `Stack-wise Issue (Cumulative up to ${toDate})`;
+                subtitle = 'Sorted by Stack No. ascending • 10 Qtls = 1 MT';
+                const txs = state.transactions.filter(t => t.type === 'ISSUE' && (isDaily ? t.date === toDate : (t.date || '') <= toDate));
+                if (isDaily) {
+                    headers = ['Stack No.', 'Shed', 'Head', 'Commodity', 'RO / Party / Depot & Ref', 'Bags', 'Weight (Qtls)', 'Weight (MT)'];
+                    const sorted = [...txs].sort((a, b) => compareStackNo(getStackObj(a.stackId)?.stackNo, getStackObj(b.stackId)?.stackNo));
+                    rows = sorted.map(t => {
+                        const st = getStackObj(t.stackId);
+                        const detail = t.issueType === 'SCHEME_ISSUE'
+                            ? `RO: ${t.roNo || '-'} • ${t.party || '-'} (${t.scheme || '-'})`
+                            : `${t.movementMode || '-'} • ${t.refNo || '-'}${t.toDepot ? ` • To: ${t.toDepot}` : ''}`;
+                        return [st?.stackNo || '-', st ? getShedName(st.shedId) : '-', t.head || 'Issue', getCommodityName(t.commodityId), detail, fmtInt(t.bags), fmtQtls(t.weightQtls), fmtMT(num(t.weightQtls) / 10)];
+                    });
+                    const totB = sorted.reduce((s, t) => s + int(t.bags), 0);
+                    const totW = sorted.reduce((s, t) => s + num(t.weightQtls), 0);
+                    footer = ['TOTAL', '', '', '', `${sorted.length} entries`, fmtInt(totB), fmtQtls(totW), fmtMT(totW / 10)];
+                } else {
+                    headers = ['Stack No.', 'Shed', 'Commodity', 'Transfer Out (Bags)', 'Scheme Issue (Bags)', 'Total Bags', 'Total Weight (Qtls)', 'Total Weight (MT)'];
+                    const map = new Map();
+                    txs.forEach(t => {
+                        const st = getStackObj(t.stackId);
+                        const sno = st?.stackNo || '-';
+                        if (!map.has(t.stackId)) map.set(t.stackId, { stackNo: sno, shed: st ? getShedName(st.shedId) : '-', comm: getCommodityName(t.commodityId), toBags: 0, scBags: 0, bags: 0, qtls: 0 });
+                        const g = map.get(t.stackId);
+                        if (t.issueType === 'SCHEME_ISSUE') g.scBags += int(t.bags);
+                        else g.toBags += int(t.bags);
+                        g.bags += int(t.bags);
+                        g.qtls += num(t.weightQtls);
+                    });
+                    const list = [...map.values()].sort((a, b) => compareStackNo(a.stackNo, b.stackNo));
+                    rows = list.map(r => [r.stackNo, r.shed, r.comm, fmtInt(r.toBags), fmtInt(r.scBags), fmtInt(r.bags), fmtQtls(r.qtls), fmtMT(r.qtls / 10)]);
+                    const totTO = list.reduce((s, r) => s + r.toBags, 0);
+                    const totSC = list.reduce((s, r) => s + r.scBags, 0);
+                    const totB = list.reduce((s, r) => s + r.bags, 0);
+                    const totW = list.reduce((s, r) => s + r.qtls, 0);
+                    footer = ['TOTAL', '', `${list.length} stacks`, fmtInt(totTO), fmtInt(totSC), fmtInt(totB), fmtQtls(totW), fmtMT(totW / 10)];
+                }
+            } else if (type === 'part3_issue_stmt') {
+                title = 'Part-III : The issue/sale account statement';
+                const depotTitle = state.godowns[0]?.name || 'Depot';
+                setText('part3-statement-line', `The issue/sale account statement of ${depotTitle} for the period ${fmtPart3Date(fromDate)} to ${fmtPart3Date(toDate)} relating to (Commodity) ${commGroup}.`);
 
-                const groupList = Array.from(roGroups.values()).sort((a, b) => String(a.roNo).localeCompare(String(b.roNo), undefined, { numeric: true }));
-
-                // Render custom 2-row merged FCI Part-III header
-                $('report-thead').innerHTML = `
-                    <tr class="bg-slate-200 text-slate-900 text-[11px] font-bold text-center">
-                        <th rowspan="2" class="border border-slate-400 px-2.5 py-2">S.N.</th>
-                        <th rowspan="2" class="border border-slate-400 px-3 py-2">Release Order No. &amp; Date</th>
-                        <th rowspan="2" class="border border-slate-400 px-2.5 py-2">QUARTER</th>
-                        <th rowspan="2" class="border border-slate-400 px-3 py-2">Scheme Name</th>
-                        <th rowspan="2" class="border border-slate-400 px-3 py-2">DFMO</th>
-                        <th rowspan="2" class="border border-slate-400 px-3 py-2">RO Quantity<br>(Balance)</th>
-                        <th rowspan="2" class="border border-slate-400 px-3 py-2">Date of Issue</th>
-                        <th colspan="2" class="border border-slate-400 px-3 py-1.5">Quantity Issued</th>
-                        <th colspan="3" class="border border-slate-400 px-3 py-1.5">Summary</th>
+                headers = ['S.N.', 'Release Order No. & Date', 'QUARTER', 'Scheme Name', 'DFMO / Party', 'RO Quantity (Balance)', 'Date of Issue', 'Issued Bags', 'Issued Qtls.KgsGr.', 'Commodity / Variety', 'B/s', 'Closing Balance Wt. (Qtls)'];
+                customTheadHTML = `
+                    <tr class="bg-slate-200 text-slate-900 border-b border-slate-400 text-[11px]">
+                        <th rowspan="2" class="px-2 py-2 border border-slate-400 text-center">S.N.</th>
+                        <th rowspan="2" class="px-2 py-2 border border-slate-400 text-center">Release Order No. &amp; Date</th>
+                        <th rowspan="2" class="px-2 py-2 border border-slate-400 text-center">QUARTER</th>
+                        <th rowspan="2" class="px-2 py-2 border border-slate-400 text-center">Scheme Name</th>
+                        <th rowspan="2" class="px-2 py-2 border border-slate-400 text-center">DFMO / Party</th>
+                        <th rowspan="2" class="px-2 py-2 border border-slate-400 text-center">RO Quantity (Balance)</th>
+                        <th rowspan="2" class="px-2 py-2 border border-slate-400 text-center">Date of Issue</th>
+                        <th colspan="2" class="px-2 py-1.5 border border-slate-400 text-center">Quantity Issued</th>
+                        <th colspan="3" class="px-2 py-1.5 border border-slate-400 text-center">Summary</th>
                     </tr>
-                    <tr class="bg-slate-200 text-slate-900 text-[11px] font-bold text-center">
-                        <th class="border border-slate-400 px-2.5 py-1.5">Bags</th>
-                        <th class="border border-slate-400 px-3 py-1.5">Qtls.KgsGr.</th>
-                        <th class="border border-slate-400 px-3 py-1.5">Commodity/ Variety</th>
-                        <th class="border border-slate-400 px-2.5 py-1.5">B/s</th>
-                        <th class="border border-slate-400 px-3 py-1.5">Wt. (in Qtls.)</th>
+                    <tr class="bg-slate-100 text-slate-800 border-b border-slate-400 text-[10px]">
+                        <th class="px-2 py-1.5 border border-slate-400 text-right">Bags</th>
+                        <th class="px-2 py-1.5 border border-slate-400 text-right">Qtls.KgsGr.</th>
+                        <th class="px-2 py-1.5 border border-slate-400">Commodity / Variety</th>
+                        <th class="px-2 py-1.5 border border-slate-400 text-right">B/s</th>
+                        <th class="px-2 py-1.5 border border-slate-400 text-right">Wt. (in Qtls.)</th>
                     </tr>`;
 
-                const csvHeaders = ['S.N.', 'Release Order No. & Date', 'QUARTER', 'Scheme Name', 'DFMO', 'RO Quantity (Balance)', 'Date of Issue', 'Issued Bags', 'Issued Qtls.KgsGr.', 'Commodity/ Variety', 'Summary B/s', 'Summary Wt. (in Qtls.)'];
-                const csvRows = [];
+                const schemeIssues = state.transactions.filter(t =>
+                    t.type === 'ISSUE' && t.issueType === 'SCHEME_ISSUE' &&
+                    (t.date || '') >= fromDate && (t.date || '') <= toDate &&
+                    matchesCommodityGroup(getCommodityName(t.commodityId), commGroup)
+                );
 
-                if (!groupList.length) {
-                    $('report-tbody').innerHTML = `<tr><td colspan="12" class="border border-slate-300 px-4 py-8 text-center text-slate-400">No Release Order / Scheme issue transactions found for <strong>${commGroup}</strong> between <strong>${fromDate}</strong> and <strong>${asOnDate}</strong>.</td></tr>`;
-                    $('report-tfoot').innerHTML = '';
-                    state.lastReportData = { title, headers: csvHeaders, rows: [], footer: [] };
-                    return;
-                }
+                // Group by RO ID
+                const roMap = new Map();
+                schemeIssues.forEach(t => {
+                    const key = t.roId || t.roNo || 'UNLINKED';
+                    if (!roMap.has(key)) roMap.set(key, []);
+                    roMap.get(key).push(t);
+                });
 
-                let tbodyHtml = '';
-                let grandBags = 0, grandQtls = 0, grandBalQtls = 0;
-
-                groupList.forEach((grp, idx) => {
-                    // Prior issues for this RO before fromDate to derive RO Opening Balance
-                    const priorQtls = allRoIssues
-                        .filter(t => (t.roId === grp.key || (grp.roNo && t.roNo === grp.roNo)) && (t.date || '') < fromDate)
+                let sn = 0;
+                const blocks = [];
+                roMap.forEach((txList, roKey) => {
+                    sn++;
+                    const ro = state.release_orders.find(r => r.id === roKey || r.roNo === roKey);
+                    const priorIssued = state.transactions
+                        .filter(t => t.type === 'ISSUE' && t.issueType === 'SCHEME_ISSUE' && (t.roId === roKey || t.roNo === roKey) && (t.date || '') < fromDate)
                         .reduce((s, t) => s + num(t.weightQtls), 0);
-                    const roOpenBal = Math.max(0, grp.roTotalQty - priorQtls);
+                    const roOpeningBal = Math.max(0, num(ro?.qtyQtls) - priorIssued);
 
-                    // Aggregate daily rows by Date + Commodity/Variety
+                    // Aggregate by Date + Commodity
                     const byDateComm = new Map();
-                    grp.txs.forEach(t => {
-                        const d = t.date || '';
-                        const commLabel = getCommodityName(t.commodityId);
-                        const dk = `${d}__${commLabel}`;
-                        if (!byDateComm.has(dk)) byDateComm.set(dk, { date: d, commLabel, bags: 0, qtls: 0 });
-                        const item = byDateComm.get(dk);
-                        item.bags += int(t.bags);
-                        item.qtls += num(t.weightQtls);
+                    txList.forEach(t => {
+                        const cName = getCommodityName(t.commodityId);
+                        const k = `${t.date || ''}|${cName}`;
+                        if (!byDateComm.has(k)) byDateComm.set(k, { date: t.date || '', comm: cName, bags: 0, qtls: 0 });
+                        const d = byDateComm.get(k);
+                        d.bags += int(t.bags);
+                        d.qtls += num(t.weightQtls);
                     });
-                    const dateRows = Array.from(byDateComm.values()).sort((a, b) => a.date.localeCompare(b.date));
+                    const dailyRows = [...byDateComm.values()].sort((a, b) => a.date.localeCompare(b.date));
+                    const sumBags = dailyRows.reduce((s, d) => s + d.bags, 0);
+                    const sumQtls = dailyRows.reduce((s, d) => s + d.qtls, 0);
+                    const closingBal = roOpeningBal - sumQtls;
 
-                    const roIssuedBags = dateRows.reduce((s, r) => s + r.bags, 0);
-                    const roIssuedQtls = dateRows.reduce((s, r) => s + r.qtls, 0);
-                    const roClosingBal = roOpenBal - roIssuedQtls;
-                    grandBags += roIssuedBags;
-                    grandQtls += roIssuedQtls;
-                    grandBalQtls += roClosingBal;
+                    const roLabel = `${ro?.roNo || txList[0]?.roNo || '-'}${ro?.roDate ? ` DT. ${fmtPart3Date(ro.roDate)}` : ''}`;
+                    const quarter = ro?.quarter || getMonthNameUpper(fromDate);
+                    const scheme = ro?.scheme || txList[0]?.scheme || '-';
+                    const party = ro?.party || txList[0]?.party || '-';
+                    const span = dailyRows.length;
 
-                    const roLabel = grp.roDate ? `${grp.roNo} DT. ${fmtPart3Date(grp.roDate)}` : grp.roNo;
-                    const spanCount = dateRows.length;
-
-                    dateRows.forEach((dr, rIdx) => {
-                        tbodyHtml += `<tr class="hover:bg-slate-50">`;
-                        if (rIdx === 0) {
-                            tbodyHtml += `
-                                <td rowspan="${spanCount}" class="border border-slate-300 px-2.5 py-2 text-center font-bold align-middle">${idx + 1}</td>
-                                <td rowspan="${spanCount}" class="border border-slate-300 px-3 py-2 text-center font-bold align-middle max-w-[180px] break-words">${roLabel}</td>
-                                <td rowspan="${spanCount}" class="border border-slate-300 px-2.5 py-2 text-center font-bold align-middle">${grp.quarter}</td>
-                                <td rowspan="${spanCount}" class="border border-slate-300 px-3 py-2 text-center font-bold align-middle">${grp.scheme}</td>
-                                <td rowspan="${spanCount}" class="border border-slate-300 px-3 py-2 text-center font-bold align-middle">${grp.dfmo}</td>
-                                <td rowspan="${spanCount}" class="border border-slate-300 px-3 py-2 text-right font-bold align-middle">${fmtQtls(roOpenBal)}</td>`;
-                        }
-                        tbodyHtml += `
-                            <td class="border border-slate-300 px-3 py-1.5 text-center whitespace-nowrap">${fmtPart3Date(dr.date)}</td>
-                            <td class="border border-slate-300 px-2.5 py-1.5 text-right">${fmtInt(dr.bags)}</td>
-                            <td class="border border-slate-300 px-3 py-1.5 text-right">${fmtQtls(dr.qtls)}</td>
-                            <td class="border border-slate-300 px-3 py-1.5">${dr.commLabel}</td>
-                            <td class="border border-slate-300 px-2.5 py-1.5 text-right"></td>
-                            <td class="border border-slate-300 px-3 py-1.5 text-right"></td>
-                        </tr>`;
-
-                        csvRows.push([
-                            rIdx === 0 ? idx + 1 : '',
-                            rIdx === 0 ? roLabel : '',
-                            rIdx === 0 ? grp.quarter : '',
-                            rIdx === 0 ? grp.scheme : '',
-                            rIdx === 0 ? grp.dfmo : '',
-                            rIdx === 0 ? fmtQtls(roOpenBal) : '',
-                            fmtPart3Date(dr.date),
-                            dr.bags,
-                            fmtQtls(dr.qtls),
-                            dr.commLabel,
+                    dailyRows.forEach((d, idx) => {
+                        rows.push([
+                            idx === 0 ? String(sn) : '',
+                            idx === 0 ? roLabel : '',
+                            idx === 0 ? quarter : '',
+                            idx === 0 ? scheme : '',
+                            idx === 0 ? party : '',
+                            idx === 0 ? fmtQtls(roOpeningBal) : '',
+                            fmtPart3Date(d.date),
+                            fmtInt(d.bags),
+                            fmtQtls(d.qtls),
+                            d.comm,
                             '',
                             ''
                         ]);
+                        blocks.push(`
+                            <tr>
+                                ${idx === 0 ? `<td rowspan="${span}" class="px-2 py-2 border border-slate-300 text-center font-bold align-middle">${sn}</td>` : ''}
+                                ${idx === 0 ? `<td rowspan="${span}" class="px-2 py-2 border border-slate-300 text-center font-bold align-middle">${roLabel}</td>` : ''}
+                                ${idx === 0 ? `<td rowspan="${span}" class="px-2 py-2 border border-slate-300 text-center font-bold align-middle">${quarter}</td>` : ''}
+                                ${idx === 0 ? `<td rowspan="${span}" class="px-2 py-2 border border-slate-300 text-center font-bold align-middle">${scheme}</td>` : ''}
+                                ${idx === 0 ? `<td rowspan="${span}" class="px-2 py-2 border border-slate-300 text-center font-bold align-middle">${party}</td>` : ''}
+                                ${idx === 0 ? `<td rowspan="${span}" class="px-2 py-2 border border-slate-300 text-right font-bold align-middle">${fmtQtls(roOpeningBal)}</td>` : ''}
+                                <td class="px-2 py-1.5 border border-slate-300 text-center whitespace-nowrap">${fmtPart3Date(d.date)}</td>
+                                <td class="px-2 py-1.5 border border-slate-300 text-right">${fmtInt(d.bags)}</td>
+                                <td class="px-2 py-1.5 border border-slate-300 text-right">${fmtQtls(d.qtls)}</td>
+                                <td class="px-2 py-1.5 border border-slate-300">${d.comm}</td>
+                                <td class="px-2 py-1.5 border border-slate-300 text-right"></td>
+                                <td class="px-2 py-1.5 border border-slate-300 text-right"></td>
+                            </tr>`);
                     });
 
-                    // RO Subtotal & Closing Balance Row
-                    tbodyHtml += `
-                        <tr class="bg-slate-100/80 font-bold text-slate-900">
-                            <td colspan="6" class="border border-slate-300 px-3 py-1.5 text-right text-[11px]">RO Total / Closing Balance</td>
-                            <td class="border border-slate-300 px-3 py-1.5"></td>
-                            <td class="border border-slate-300 px-2.5 py-1.5 text-right">${fmtInt(roIssuedBags)}</td>
-                            <td class="border border-slate-300 px-3 py-1.5 text-right">${fmtQtls(roIssuedQtls)}</td>
-                            <td class="border border-slate-300 px-3 py-1.5"></td>
-                            <td class="border border-slate-300 px-2.5 py-1.5 text-right">0</td>
-                            <td class="border border-slate-300 px-3 py-1.5 text-right">${fmtQtls(roClosingBal)}</td>
-                        </tr>`;
-
-                    csvRows.push(['', '', '', '', '', 'RO Total / Balance', '', roIssuedBags, fmtQtls(roIssuedQtls), '', 0, fmtQtls(roClosingBal)]);
+                    rows.push(['', 'SUB-TOTAL', '', '', '', '', '', fmtInt(sumBags), fmtQtls(sumQtls), '', '0', fmtQtls(closingBal)]);
+                    blocks.push(`
+                        <tr class="bg-slate-100 font-bold">
+                            <td colspan="7" class="px-2 py-2 border border-slate-400 text-right">RO Total</td>
+                            <td class="px-2 py-2 border border-slate-400 text-right">${fmtInt(sumBags)}</td>
+                            <td class="px-2 py-2 border border-slate-400 text-right">${fmtQtls(sumQtls)}</td>
+                            <td class="px-2 py-2 border border-slate-400"></td>
+                            <td class="px-2 py-2 border border-slate-400 text-right">0</td>
+                            <td class="px-2 py-2 border border-slate-400 text-right text-indigo-800">${fmtQtls(closingBal)}</td>
+                        </tr>`);
                 });
 
-                $('report-tbody').innerHTML = tbodyHtml;
-                $('report-tfoot').innerHTML = `
-                    <tr class="bg-slate-200 font-extrabold text-slate-900">
-                        <td colspan="7" class="border border-slate-400 px-3 py-2 text-right">Grand Total (${groupList.length} ROs)</td>
-                        <td class="border border-slate-400 px-2.5 py-2 text-right">${fmtInt(grandBags)}</td>
-                        <td class="border border-slate-400 px-3 py-2 text-right">${fmtQtls(grandQtls)}</td>
-                        <td class="border border-slate-400 px-3 py-2"></td>
-                        <td class="border border-slate-400 px-2.5 py-2 text-right">0</td>
-                        <td class="border border-slate-400 px-3 py-2 text-right">${fmtQtls(grandBalQtls)}</td>
-                    </tr>`;
-
-                state.lastReportData = {
-                    title,
-                    headers: csvHeaders,
-                    rows: csvRows,
-                    footer: ['Grand Total', '', '', '', '', '', '', grandBags, fmtQtls(grandQtls), '', 0, fmtQtls(grandBalQtls)]
-                };
-                return;
-            }
-
-            if (type === 'commodity_balance') {
-                title = `Commodity-wise Stock as on ${asOnDate}`;
-                headers = ['Commodity', 'Active Stacks', 'Bags', 'Weight (Qtls)', 'Stock (MT)'];
-                const byComm = new Map();
-                positions.filter(p => p.stackStatus !== 'VACANT' && p.commodityId).forEach(p => {
-                    const key = p.commodityName;
-                    if (!byComm.has(key)) byComm.set(key, { name: key, stacks: 0, bags: 0, qtls: 0 });
-                    const rec = byComm.get(key);
-                    rec.stacks += 1;
-                    rec.bags += p.currentBags;
-                    rec.qtls += Math.max(0, p.currentWeightQtls);
-                });
-                const commList = Array.from(byComm.values()).sort((a, b) => a.name.localeCompare(b.name));
-                rows = commList.map(r => [r.name, fmtInt(r.stacks), fmtInt(r.bags), fmtQtls(r.qtls), fmtMT(r.qtls / 10)]);
-                const totQtls = commList.reduce((s, r) => s + r.qtls, 0);
-                footer = ['Total', fmtInt(commList.reduce((s, r) => s + r.stacks, 0)), fmtInt(commList.reduce((s, r) => s + r.bags, 0)), fmtQtls(totQtls), fmtMT(totQtls / 10)];
-            } else if (type === 'stack_status_util') {
-                title = `Stack Status and Capacity Utilization as on ${asOnDate}`;
-                headers = ['Status', 'Stacks', 'Full Capacity of the stacks (MT)', 'Stock Stored (MT)', 'Unutilized Capacity (MT)'];
-                const activePositions = positions.filter(p => p.status !== 'INACTIVE');
-                const statusOrder = [
-                    { key: 'FULL', label: 'Full' },
-                    { key: 'UNDER RECEIPT', label: 'Under Receipt' },
-                    { key: 'UNDER ISSUE', label: 'Under Issue' },
-                    { key: 'VACANT', label: 'Vacant' }
-                ];
-                let totStacks = 0, totCapMT = 0, totStoredMT = 0, totUnutilMT = 0;
-                rows = statusOrder.map(st => {
-                    const group = activePositions.filter(p => p.stackStatus === st.key);
-                    const count = group.length;
-                    const capMT = group.reduce((s, p) => s + p.capacityMT, 0);
-                    const storedMT = group.reduce((s, p) => s + Math.max(0, p.currentWeightQtls) / 10, 0);
-                    const unutilMT = capMT - storedMT;
-                    totStacks += count;
-                    totCapMT += capMT;
-                    totStoredMT += storedMT;
-                    totUnutilMT += unutilMT;
-                    return [st.label, fmtInt(count), fmtMT(capMT), fmtMT(storedMT), fmtMT(unutilMT)];
-                });
-                footer = ['Total', fmtInt(totStacks), fmtMT(totCapMT), fmtMT(totStoredMT), fmtMT(totUnutilMT)];
-            } else if (type === 'stack_wise_receipt') {
-                const txList = state.transactions
-                    .filter(t => t.type === 'RECEIPT' && (scope === 'UPTO_DATE' ? (t.date || '') <= asOnDate : (t.date || '') === asOnDate))
-                    .sort((a, b) => compareStackNo(getStackObj(a.stackId)?.stackNo, getStackObj(b.stackId)?.stackNo));
-
-                if (scope === 'ON_DATE') {
-                    title = `Stack-wise Receipt as on ${asOnDate}`;
-                    subtitle = `Receipts for Date: ${asOnDate} • Sorted by Stack No. Ascending`;
-                    headers = ['Stack No.', 'Shed', 'Head', 'Commodity', 'Source / Ref Details', 'Bags', 'Weight (Qtls)', 'Weight (MT)', 'Moist %'];
-                    let totBags = 0, totQtls = 0;
-                    rows = txList.map(t => {
-                        const st = getStackObj(t.stackId);
-                        const bags = int(t.bags);
-                        const qtls = num(t.weightQtls);
-                        totBags += bags;
-                        totQtls += qtls;
-                        const details = t.receiptType === 'PROCUREMENT'
-                            ? `${t.agency || '-'} • ${t.mandi || '-'} • Lot: ${t.lotNo || '-'}`
-                            : `${t.movementMode || '-'} • From: ${t.fromDepot || '-'} • Ref: ${t.refNo || '-'}`;
-                        return [
-                            st?.stackNo || '-',
-                            st ? getShedName(st.shedId) : '-',
-                            t.head || (t.receiptType === 'PROCUREMENT' ? 'Procurement' : 'Transfer In'),
-                            getCommodityName(t.commodityId),
-                            details + (t.vehicleNo ? ` • Veh: ${t.vehicleNo}` : ''),
-                            fmtInt(bags),
-                            fmtQtls(qtls),
-                            fmtMT(qtls / 10),
-                            t.moisture != null && t.moisture !== '' ? `${num(t.moisture).toFixed(2)}%` : '-'
-                        ];
-                    });
-                    footer = ['Total', '', '', '', `${txList.length} entries`, fmtInt(totBags), fmtQtls(totQtls), fmtMT(totQtls / 10), ''];
-                } else {
-                    title = `Stack-wise Cumulative Receipt up to ${asOnDate}`;
-                    subtitle = `Cumulative Receipts up to ${asOnDate} • Sorted by Stack No. Ascending`;
-                    headers = ['Stack No.', 'Shed', 'Commodity', 'Transfer In (Qtls)', 'Procurement (Qtls)', 'Total Bags', 'Total Weight (Qtls)', 'Total Weight (MT)', 'Avg Moist %'];
-                    const byStack = new Map();
-                    txList.forEach(t => {
-                        const st = getStackObj(t.stackId);
-                        const key = t.stackId || 'unknown';
-                        if (!byStack.has(key)) {
-                            byStack.set(key, {
-                                stackNo: st?.stackNo || '-',
-                                shed: st ? getShedName(st.shedId) : '-',
-                                commodity: getCommodityName(t.commodityId),
-                                transferQtls: 0,
-                                procQtls: 0,
-                                bags: 0,
-                                qtls: 0,
-                                moistList: []
-                            });
-                        }
-                        const rec = byStack.get(key);
-                        const qtls = num(t.weightQtls);
-                        if (t.receiptType === 'PROCUREMENT') rec.procQtls += qtls;
-                        else rec.transferQtls += qtls;
-                        rec.bags += int(t.bags);
-                        rec.qtls += qtls;
-                        if (t.moisture != null && t.moisture !== '') rec.moistList.push(num(t.moisture));
-                    });
-                    const list = Array.from(byStack.values()).sort((a, b) => compareStackNo(a.stackNo, b.stackNo));
-                    let totTrans = 0, totProc = 0, totBags = 0, totQtls = 0;
-                    rows = list.map(r => {
-                        totTrans += r.transferQtls;
-                        totProc += r.procQtls;
-                        totBags += r.bags;
-                        totQtls += r.qtls;
-                        const avgM = r.moistList.length ? `${(r.moistList.reduce((a, b) => a + b, 0) / r.moistList.length).toFixed(2)}%` : '-';
-                        return [r.stackNo, r.shed, r.commodity, fmtQtls(r.transferQtls), fmtQtls(r.procQtls), fmtInt(r.bags), fmtQtls(r.qtls), fmtMT(r.qtls / 10), avgM];
-                    });
-                    footer = ['Total', '', `${list.length} stacks`, fmtQtls(totTrans), fmtQtls(totProc), fmtInt(totBags), fmtQtls(totQtls), fmtMT(totQtls / 10), ''];
-                }
-            } else if (type === 'stack_wise_issue') {
-                const txList = state.transactions
-                    .filter(t => t.type === 'ISSUE' && (scope === 'UPTO_DATE' ? (t.date || '') <= asOnDate : (t.date || '') === asOnDate))
-                    .sort((a, b) => compareStackNo(getStackObj(a.stackId)?.stackNo, getStackObj(b.stackId)?.stackNo));
-
-                if (scope === 'ON_DATE') {
-                    title = `Stack-wise Issue as on ${asOnDate}`;
-                    subtitle = `Issues for Date: ${asOnDate} • Sorted by Stack No. Ascending`;
-                    headers = ['Stack No.', 'Shed', 'Head', 'Commodity', 'Destination / RO Details', 'Bags', 'Weight (Qtls)', 'Weight (MT)', 'Moist %'];
-                    let totBags = 0, totQtls = 0;
-                    rows = txList.map(t => {
-                        const st = getStackObj(t.stackId);
-                        const bags = int(t.bags);
-                        const qtls = num(t.weightQtls);
-                        totBags += bags;
-                        totQtls += qtls;
-                        const details = t.issueType === 'SCHEME_ISSUE'
-                            ? `RO: ${t.roNo || '-'} • ${t.party || '-'} (${t.scheme || '-'})`
-                            : `${t.movementMode || '-'} • Ref: ${t.refNo || '-'}${t.toDepot ? ` • To: ${t.toDepot}` : ''}`;
-                        return [
-                            st?.stackNo || '-',
-                            st ? getShedName(st.shedId) : '-',
-                            t.head || (t.issueType === 'SCHEME_ISSUE' ? 'Issue in Schemes' : 'Transfer Out'),
-                            getCommodityName(t.commodityId),
-                            details + (t.vehicleNo ? ` • Veh: ${t.vehicleNo}` : ''),
-                            fmtInt(bags),
-                            fmtQtls(qtls),
-                            fmtMT(qtls / 10),
-                            t.moisture != null && t.moisture !== '' ? `${num(t.moisture).toFixed(2)}%` : '-'
-                        ];
-                    });
-                    footer = ['Total', '', '', '', `${txList.length} entries`, fmtInt(totBags), fmtQtls(totQtls), fmtMT(totQtls / 10), ''];
-                } else {
-                    title = `Stack-wise Cumulative Issue up to ${asOnDate}`;
-                    subtitle = `Cumulative Issues up to ${asOnDate} • Sorted by Stack No. Ascending`;
-                    headers = ['Stack No.', 'Shed', 'Commodity', 'Transfer Out (Qtls)', 'Issue in Schemes (Qtls)', 'Total Bags', 'Total Weight (Qtls)', 'Total Weight (MT)', 'Avg Moist %'];
-                    const byStack = new Map();
-                    txList.forEach(t => {
-                        const st = getStackObj(t.stackId);
-                        const key = t.stackId || 'unknown';
-                        if (!byStack.has(key)) {
-                            byStack.set(key, {
-                                stackNo: st?.stackNo || '-',
-                                shed: st ? getShedName(st.shedId) : '-',
-                                commodity: getCommodityName(t.commodityId),
-                                transferQtls: 0,
-                                schemeQtls: 0,
-                                bags: 0,
-                                qtls: 0,
-                                moistList: []
-                            });
-                        }
-                        const rec = byStack.get(key);
-                        const qtls = num(t.weightQtls);
-                        if (t.issueType === 'SCHEME_ISSUE') rec.schemeQtls += qtls;
-                        else rec.transferQtls += qtls;
-                        rec.bags += int(t.bags);
-                        rec.qtls += qtls;
-                        if (t.moisture != null && t.moisture !== '') rec.moistList.push(num(t.moisture));
-                    });
-                    const list = Array.from(byStack.values()).sort((a, b) => compareStackNo(a.stackNo, b.stackNo));
-                    let totTrans = 0, totScheme = 0, totBags = 0, totQtls = 0;
-                    rows = list.map(r => {
-                        totTrans += r.transferQtls;
-                        totScheme += r.schemeQtls;
-                        totBags += r.bags;
-                        totQtls += r.qtls;
-                        const avgM = r.moistList.length ? `${(r.moistList.reduce((a, b) => a + b, 0) / r.moistList.length).toFixed(2)}%` : '-';
-                        return [r.stackNo, r.shed, r.commodity, fmtQtls(r.transferQtls), fmtQtls(r.schemeQtls), fmtInt(r.bags), fmtQtls(r.qtls), fmtMT(r.qtls / 10), avgM];
-                    });
-                    footer = ['Total', '', `${list.length} stacks`, fmtQtls(totTrans), fmtQtls(totScheme), fmtInt(totBags), fmtQtls(totQtls), fmtMT(totQtls / 10), ''];
-                }
+                customTbodyHTML = blocks.length
+                    ? blocks.join('')
+                    : `<tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">No scheme issue transactions found for ${commGroup} between ${fromDate} and ${toDate}.</td></tr>`;
+                customTfootHTML = '';
             } else if (type === 'ro_balance') {
-                title = `List of Release Orders and Balance Quantity as on ${asOnDate}`;
-                subtitle = `Cumulative Lifted & Balance Quantity up to ${asOnDate} • Generated on ${todayStr()}`;
-                headers = [
-                    'RO Number',
-                    'Party Name',
-                    'Release Order Date',
-                    'Closing Date',
-                    'Commodity',
-                    'Depot Name',
-                    'Scheme Name',
-                    'Quantity (Qtls)',
-                    'Lifted Bag',
-                    'Lifted Weight',
-                    'Balance'
-                ];
-                const defaultDepot = state.godowns.length ? (state.godowns[0].name || state.godowns[0].code || '-') : '-';
-                const roIssues = state.transactions.filter(t => t.type === 'ISSUE' && (t.date || '') <= asOnDate);
-                const sortedROs = [...state.release_orders].sort((a, b) =>
-                    String(a.roDate || '').localeCompare(String(b.roDate || '')) ||
-                    String(a.roNo || '').localeCompare(String(b.roNo || ''), undefined, { numeric: true })
-                );
+                title = 'List of Release Orders and Balance Quantity';
+                subtitle = `Lifted quantities calculated up to ${toDate}`;
+                headers = ['RO Number', 'Party Name', 'Release Order Date', 'Closing Date', 'Commodity', 'Depot Name', 'Scheme Name', 'Quantity (Qtls)', 'Lifted Bag', 'Lifted Weight', 'Balance'];
 
-                let totQty = 0, totLiftedBags = 0, totLiftedWt = 0, totBalance = 0;
-                rows = sortedROs.map(ro => {
-                    const matched = roIssues.filter(t => t.roId === ro.id || (ro.roNo && t.roNo === ro.roNo));
-                    const qty = num(ro.qtyQtls);
-                    const liftedBags = matched.reduce((s, t) => s + int(t.bags), 0);
-                    const liftedWt = matched.reduce((s, t) => s + num(t.weightQtls), 0);
-                    const balance = qty - liftedWt;
+                let sumQty = 0, sumBags = 0, sumLifted = 0, sumBal = 0;
+                rows = state.release_orders.map(r => {
+                    const liftedTxs = state.transactions.filter(t =>
+                        t.type === 'ISSUE' && t.issueType === 'SCHEME_ISSUE' &&
+                        (t.roId === r.id || (t.roNo && t.roNo === r.roNo)) &&
+                        (t.date || '') <= toDate
+                    );
+                    const liftedBags = liftedTxs.reduce((s, t) => s + int(t.bags), 0);
+                    const liftedWt = liftedTxs.reduce((s, t) => s + num(t.weightQtls), 0);
+                    const qty = num(r.qtyQtls);
+                    const bal = qty - liftedWt;
 
-                    totQty += qty;
-                    totLiftedBags += liftedBags;
-                    totLiftedWt += liftedWt;
-                    totBalance += balance;
+                    sumQty += qty;
+                    sumBags += liftedBags;
+                    sumLifted += liftedWt;
+                    sumBal += bal;
 
                     return [
-                        ro.roNo || '-',
-                        ro.party || '-',
-                        ro.roDate || '-',
-                        ro.closingDate || '-',
-                        getCommodityName(ro.commodityId),
-                        ro.depotName || defaultDepot,
-                        ro.scheme || '-',
+                        r.roNo || '-',
+                        r.party || '-',
+                        r.roDate || '-',
+                        r.closingDate || '-',
+                        getCommodityName(r.commodityId),
+                        r.depotName || '-',
+                        r.scheme || '-',
                         fmtQtls(qty),
                         fmtInt(liftedBags),
                         fmtQtls(liftedWt),
-                        fmtQtls(balance)
+                        fmtQtls(bal)
                     ];
                 });
-                footer = [
-                    'Total',
-                    `${sortedROs.length} ROs`,
-                    '',
-                    '',
-                    '',
-                    '',
-                    '',
-                    fmtQtls(totQty),
-                    fmtInt(totLiftedBags),
-                    fmtQtls(totLiftedWt),
-                    fmtQtls(totBalance)
-                ];
+                footer = ['TOTAL', `${state.release_orders.length} ROs`, '', '', '', '', '', fmtQtls(sumQty), fmtInt(sumBags), fmtQtls(sumLifted), fmtQtls(sumBal)];
+            }
+
+            setText('report-title', title);
+            setText('report-subtitle', subtitle);
+
+            if (customTheadHTML) {
+                thead.innerHTML = customTheadHTML;
+                tbody.innerHTML = customTbodyHTML;
+                tfoot.innerHTML = customTfootHTML;
+            } else {
+                thead.innerHTML = `<tr>${headers.map(h => `<th class="px-4 py-3 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
+                tbody.innerHTML = rows.length
+                    ? rows.map(r => `<tr class="hover:bg-slate-50">${r.map(c => `<td class="px-4 py-2.5 whitespace-nowrap">${c}</td>`).join('')}</tr>`).join('')
+                    : `<tr><td colspan="${headers.length}" class="px-4 py-8 text-center text-slate-400">No data available for the selected criteria.</td></tr>`;
+                tfoot.innerHTML = footer.length
+                    ? `<tr>${footer.map(c => `<td class="px-4 py-2.5 whitespace-nowrap">${c}</td>`).join('')}</tr>`
+                    : '';
             }
 
             state.lastReportData = { title, headers, rows, footer };
-            setText('report-title', title);
-            setText('report-subtitle', subtitle);
-            $('report-thead').innerHTML = `<tr>${headers.map(h => `<th class="px-3.5 py-3 whitespace-nowrap">${h}</th>`).join('')}</tr>`;
-            $('report-tbody').innerHTML = rows.length
-                ? rows.map(r => `<tr class="hover:bg-slate-50">${r.map((c, idx) => `<td class="px-3.5 py-2.5 ${idx === 0 ? 'font-bold text-slate-900' : 'text-slate-700'}">${c}</td>`).join('')}</tr>`).join('')
-                : `<tr><td colspan="${headers.length}" class="px-4 py-8 text-center text-slate-400">No data available for the selected date.</td></tr>`;
-            $('report-tfoot').innerHTML = footer.length
-                ? `<tr>${footer.map(f => `<td class="px-3.5 py-3 whitespace-nowrap">${f}</td>`).join('')}</tr>`
-                : '';
         };
 
         window.exportReportCSV = () => {
             const { title, headers, rows, footer } = state.lastReportData;
-            if (!headers.length) return;
+            if (!headers.length) {
+                showToast('Nothing to export.', 'warn');
+                return;
+            }
             const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-            const lines = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))];
+            const lines = [headers.map(esc).join(',')];
+            rows.forEach(r => lines.push(r.map(esc).join(',')));
             if (footer.length) lines.push(footer.map(esc).join(','));
             const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${title.replace(/[^a-zA-Z0-9]+/g, '_')}_${todayStr()}.csv`;
-            document.body.appendChild(a);
+            a.download = `${(title || 'report').replace(/[^a-zA-Z0-9_-]+/g, '_')}.csv`;
             a.click();
-            document.body.removeChild(a);
             URL.revokeObjectURL(url);
         };
 
@@ -3200,19 +3259,15 @@
                 showToast('Only Admin can create staff accounts.', 'error');
                 return;
             }
-            const employeeId = $('uf-emp-id').value.trim();
+            const empId = $('uf-emp-id').value.trim();
             const fullName = $('uf-name').value.trim();
             const role = $('uf-role').value;
             const depot = $('uf-depot').value.trim();
             const password = $('uf-password').value;
-            const internalEmail = normalizeLoginIdentifier(employeeId);
+            const internalEmail = normalizeLoginIdentifier(empId);
 
-            if (!employeeId || !internalEmail || !fullName || password.length < 6) {
-                showToast('Employee ID, Full Name, and Password (min 6 chars) are required.', 'error');
-                return;
-            }
-            if (state.users.some(u => (u.internalEmail || '').toLowerCase() === internalEmail)) {
-                showToast(`Employee ID "${employeeId}" already exists in directory.`, 'error');
+            if (!empId || !fullName || !password || !internalEmail) {
+                showToast('Please fill all required fields.', 'error');
                 return;
             }
 
@@ -3225,26 +3280,38 @@
                     await signOut(secAuth);
                 }
                 await dbAdd('users', {
-                    employeeId,
+                    employeeId: empId,
                     internalEmail,
                     fullName,
                     role,
                     depot,
-                    status: 'ACTIVE',
-                    createdBy: state.user?.email || ADMIN_EMAIL
+                    status: 'ACTIVE'
                 });
                 $('user-create-form').reset();
-                showToast(`Staff account created! Login ID: ${employeeId}`);
+                showToast(`Staff account created! Login ID: ${empId}`);
             } catch (err) {
                 console.error(err);
-                let msg = err.message;
-                if (err.code === 'auth/email-already-in-use') {
-                    msg = `Login ID "${employeeId}" already exists in Firebase Authentication.`;
-                }
-                showToast(msg, 'error');
+                showToast(`Account Creation Error: ${err.message}`, 'error');
             } finally {
                 btn.disabled = false;
             }
+        };
+
+        window.toggleUserStatus = async (id) => {
+            if (!isCurrentUserAdmin()) return;
+            const u = state.users.find(x => x.id === id);
+            if (!u) return;
+            const next = u.status === 'INACTIVE' ? 'ACTIVE' : 'INACTIVE';
+            await dbUpdate('users', id, { status: next });
+            showToast(`User ${u.employeeId} set to ${next}.`);
+        };
+
+        window.deleteUserProfile = (id) => {
+            if (!isCurrentUserAdmin()) return;
+            openConfirm('Remove Staff Record', 'Remove this user profile from the directory? (To also revoke login credentials permanently, delete them in Firebase Auth Console.)', async () => {
+                await dbDelete('users', id);
+                showToast('Staff directory record removed.');
+            });
         };
 
         function renderUsersTable() {
@@ -3262,31 +3329,13 @@
                     <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${u.role}</span></td>
                     <td class="px-4 py-2.5 text-slate-600">${u.depot || '-'}</td>
                     <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${u.status === 'INACTIVE' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${u.status || 'ACTIVE'}</span></td>
-                    <td class="px-4 py-2.5 text-center space-x-2 whitespace-nowrap">
-                        <button onclick="toggleUserStatus('${u.id}')" class="text-indigo-600 hover:underline font-semibold">${u.status === 'INACTIVE' ? 'Activate' : 'Deactivate'}</button>
+                    <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-2">
+                        <button onclick="toggleUserStatus('${u.id}')" class="text-amber-600 hover:underline font-semibold">${u.status === 'INACTIVE' ? 'Activate' : 'Deactivate'}</button>
                         <button onclick="deleteUserProfile('${u.id}')" class="text-rose-600 hover:underline font-semibold">Remove</button>
                     </td>
                 </tr>`).join('');
         }
 
-        window.toggleUserStatus = async (id) => {
-            if (!isCurrentUserAdmin()) return;
-            const u = state.users.find(x => x.id === id);
-            if (!u) return;
-            const next = u.status === 'INACTIVE' ? 'ACTIVE' : 'INACTIVE';
-            await dbUpdate('users', id, { status: next });
-            showToast(`User ${u.employeeId} set to ${next}.`);
-        };
-
-        window.deleteUserProfile = (id) => {
-            if (!isCurrentUserAdmin()) return;
-            openConfirm('Remove Staff Record', 'Remove this staff account from the directory?', async () => {
-                await dbDelete('users', id);
-                showToast('Staff record removed.');
-            });
-        };
-
-        // Initialize Lucide icons on page load
         window.onload = () => {
             if (window.lucide) lucide.createIcons();
         };
