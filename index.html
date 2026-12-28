@@ -499,51 +499,68 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                             <h3 class="font-bold text-slate-800 text-base">First-Time Static Opening Balance (Excel Upload)</h3>
-                            <p class="text-xs text-slate-500 mt-0.5">Columns: <strong>Godown No, Shed No., Stack No., Commodity, Bags, Weight, Date of Storage</strong>. Missing masters are auto-created on confirm.</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Columns: <strong>Godown No, Shed No., Stack No., Stack Capacity (MT), Commodity, Bags, Weight, Date of Storage</strong>. Opening Balance can be uploaded <strong>only once</strong>.</p>
                         </div>
                         <button onclick="downloadOpeningTemplate()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-2 shrink-0">
                             <i data-lucide="download" class="w-4 h-4"></i> Download Sample Template (.xlsx)
                         </button>
                     </div>
 
-                    <div class="p-6 border-2 border-dashed border-indigo-200 rounded-2xl bg-indigo-50/40 text-center space-y-3">
-                        <input id="opening-excel-input" type="file" accept=".xlsx,.xls,.csv" onchange="handleOpeningExcel(event)"
-                            class="block mx-auto text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
-                        <p class="text-[11px] text-slate-500">Uploading parses &amp; previews rows first. Stock is never posted until you click <strong>Confirm &amp; Post Opening Stock</strong>.</p>
+                    <!-- One-Time Upload Lock Banner -->
+                    <div id="opening-locked-banner" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start gap-3">
+                        <i data-lucide="lock" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div class="text-xs text-amber-900 space-y-1">
+                            <div class="font-bold text-sm text-amber-800">Opening Balance Already Uploaded (One-Time Upload Locked)</div>
+                            <p>Opening stock has already been posted. To prevent duplicate entries, uploading another Opening Balance sheet is disabled. Use <strong>Daily Receipt / Issue</strong> for ongoing stock movements.</p>
+                        </div>
                     </div>
 
-                    <div id="opening-preview-wrap" class="hidden space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span id="opening-preview-summary" class="text-xs font-bold text-indigo-700"></span>
-                            <button onclick="confirmPostOpeningExcel()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
-                                Confirm &amp; Post Opening Stock
-                            </button>
+                    <div id="opening-upload-controls" class="space-y-4">
+                        <div class="p-6 border-2 border-dashed border-indigo-200 rounded-2xl bg-indigo-50/40 text-center space-y-3">
+                            <input id="opening-excel-input" type="file" accept=".xlsx,.xls,.csv" onchange="handleOpeningExcel(event)"
+                                class="block mx-auto text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-600 file:text-white hover:file:bg-indigo-700">
+                            <p class="text-[11px] text-slate-500">Uploading parses &amp; previews rows first. Duplicate stacks in the sheet are blocked automatically. Stock is posted once when you click <strong>Confirm &amp; Post Opening Stock</strong>.</p>
                         </div>
-                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                            <table class="w-full text-left text-xs">
-                                <thead class="bg-slate-50 text-[10px] uppercase font-bold text-slate-600 border-b">
-                                    <tr>
-                                        <th class="px-3 py-2">Godown No</th>
-                                        <th class="px-3 py-2">Shed No.</th>
-                                        <th class="px-3 py-2">Stack No.</th>
-                                        <th class="px-3 py-2">Commodity</th>
-                                        <th class="px-3 py-2 text-right">Bags</th>
-                                        <th class="px-3 py-2 text-right">Weight (Qtls)</th>
-                                        <th class="px-3 py-2">Date of Storage</th>
-                                        <th class="px-3 py-2">Validation</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="opening-preview-tbody" class="divide-y divide-slate-100"></tbody>
-                            </table>
+
+                        <div id="opening-preview-wrap" class="hidden space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span id="opening-preview-summary" class="text-xs font-bold text-indigo-700"></span>
+                                <button id="opening-post-btn" onclick="confirmPostOpeningExcel()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs font-bold shadow">
+                                    Confirm &amp; Post Opening Stock
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 text-[10px] uppercase font-bold text-slate-600 border-b">
+                                        <tr>
+                                            <th class="px-3 py-2">Godown No</th>
+                                            <th class="px-3 py-2">Shed No.</th>
+                                            <th class="px-3 py-2">Stack No.</th>
+                                            <th class="px-3 py-2 text-right">Stack Cap. (MT)</th>
+                                            <th class="px-3 py-2">Commodity</th>
+                                            <th class="px-3 py-2 text-right">Bags</th>
+                                            <th class="px-3 py-2 text-right">Weight (Qtls)</th>
+                                            <th class="px-3 py-2">Date of Storage</th>
+                                            <th class="px-3 py-2">Validation</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="opening-preview-tbody" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Posted Opening Balances Table -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2">
                         <h3 class="font-bold text-slate-800 text-sm">Posted Opening Stock Records</h3>
-                        <span id="ob-count" class="text-xs text-slate-500 font-medium">0 records</span>
+                        <div class="flex items-center gap-3">
+                            <span id="ob-count" class="text-xs text-slate-500 font-medium">0 records</span>
+                            <button id="ob-clear-all-btn" onclick="clearAllOpeningBalances()" class="hidden px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold">
+                                Clear All Opening Stock
+                            </button>
+                        </div>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
@@ -972,6 +989,7 @@
             unsubs: [],
             openingParsedRows: [],
             dailyParsedRows: [],
+            isPostingOpening: false,
             lastReportData: { title: '', headers: [], rows: [], footer: [] }
         };
 
@@ -2191,8 +2209,8 @@
         // ---------- TAB 3: EXCEL OPENING UPLOAD ----------
         window.downloadOpeningTemplate = () => {
             const rows = [
-                { 'Godown No': 'GD-01', 'Shed No.': 'SH-A', 'Stack No.': '1A01', 'Commodity': 'Rice (CMR)', 'Bags': 1200, 'Weight': 600.00000, 'Date of Storage': todayStr() },
-                { 'Godown No': 'GD-01', 'Shed No.': 'SH-A', 'Stack No.': '1A02', 'Commodity': 'Wheat', 'Bags': 1500, 'Weight': 750.00000, 'Date of Storage': todayStr() }
+                { 'Godown No': 'GD-01', 'Shed No.': '1A', 'Stack No.': '1A01', 'Stack Capacity (MT)': 150, 'Commodity': 'Rice (CMR)', 'Bags': 1200, 'Weight': 600.00000, 'Date of Storage': todayStr() },
+                { 'Godown No': 'GD-01', 'Shed No.': '1A', 'Stack No.': '1A02', 'Stack Capacity (MT)': 125, 'Commodity': 'Wheat', 'Bags': 1500, 'Weight': 750.00000, 'Date of Storage': todayStr() }
             ];
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
@@ -2203,11 +2221,18 @@
         window.handleOpeningExcel = (e) => {
             const file = e.target.files[0];
             if (!file) return;
+            if (state.opening_balances.length > 0) {
+                showToast('Opening Balance has already been uploaded. Only one-time upload is allowed.', 'error');
+                e.target.value = '';
+                return;
+            }
             const reader = new FileReader();
             reader.onload = (ev) => {
                 try {
                     const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
                     const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                    const seenStacks = new Set();
+
                     state.openingParsedRows = raw.map(r => {
                         const godownNo = String(r['Godown No'] || r['Godown No.'] || r.Godown || '').trim();
                         const stackNo = String(r['Stack No.'] || r['Stack No'] || r.Stack || '').trim().toUpperCase();
@@ -2216,9 +2241,33 @@
                         const bags = int(r.Bags);
                         const weightQtls = num(r.Weight || r['Weight (Qtls)'] || r.WeightQtls);
                         const date = parseExcelDate(r['Date of Storage'] || r.Date);
-                        const valid = !!(godownNo && shedNo && stackNo && commodity && bags > 0 && weightQtls > 0);
-                        return { godownNo, shedNo, stackNo, commodity, bags, weightQtls, date, valid };
+
+                        // Parse Stack Capacity (MT) -> derive nominal Max Bags (at 50 Kg/Bag)
+                        const rawCapMT = num(r['Stack Capacity (MT)'] ?? r['Stack Capacity'] ?? r['Capacity (MT)'] ?? r['Capacity MT'] ?? r.Capacity);
+                        const capacityMT = rawCapMT > 0 ? rawCapMT : ((Math.max(3000, bags) * 50) / 1000);
+                        const maxBags = Math.max(1, Math.round((capacityMT * 1000) / 50));
+
+                        const errors = [];
+                        if (!godownNo) errors.push('Missing Godown');
+                        if (!shedNo) errors.push('Missing Shed');
+                        if (!stackNo) errors.push('Missing Stack No.');
+                        if (!commodity) errors.push('Missing Commodity');
+                        if (bags <= 0) errors.push('Bags <= 0');
+                        if (weightQtls <= 0) errors.push('Weight <= 0');
+                        if (rawCapMT <= 0) errors.push('Stack Capacity (MT) required');
+
+                        if (stackNo) {
+                            if (seenStacks.has(stackNo)) {
+                                errors.push(`Duplicate Stack "${stackNo}" in sheet`);
+                            } else {
+                                seenStacks.add(stackNo);
+                            }
+                        }
+
+                        const valid = errors.length === 0;
+                        return { godownNo, shedNo, stackNo, capacityMT, maxBags, commodity, bags, weightQtls, date, valid, errors };
                     });
+
                     const validCount = state.openingParsedRows.filter(x => x.valid).length;
                     setText('opening-preview-summary', `Parsed ${state.openingParsedRows.length} rows (${validCount} valid ready to post)`);
                     $('opening-preview-tbody').innerHTML = state.openingParsedRows.map(x => `
@@ -2226,13 +2275,15 @@
                             <td class="px-3 py-2">${x.godownNo}</td>
                             <td class="px-3 py-2">${x.shedNo}</td>
                             <td class="px-3 py-2 font-bold">${x.stackNo}</td>
+                            <td class="px-3 py-2 text-right font-semibold">${fmtMT(x.capacityMT)} MT <span class="text-[10px] text-slate-400">(${fmtInt(x.maxBags)} b)</span></td>
                             <td class="px-3 py-2">${x.commodity}</td>
                             <td class="px-3 py-2 text-right">${fmtInt(x.bags)}</td>
                             <td class="px-3 py-2 text-right font-mono">${fmtQtls(x.weightQtls)}</td>
                             <td class="px-3 py-2">${x.date}</td>
-                            <td class="px-3 py-2 font-bold ${x.valid ? 'text-emerald-700' : 'text-rose-700'}">${x.valid ? 'Valid' : 'Missing required data'}</td>
+                            <td class="px-3 py-2 font-bold ${x.valid ? 'text-emerald-700' : 'text-rose-700'}">${x.valid ? 'Valid' : x.errors.join(', ')}</td>
                         </tr>`).join('');
                     $('opening-preview-wrap').classList.remove('hidden');
+                    if ($('opening-post-btn')) $('opening-post-btn').disabled = validCount === 0;
                 } catch (err) {
                     showToast('Failed to read Opening Excel: ' + err.message, 'error');
                 }
@@ -2241,69 +2292,113 @@
         };
 
         window.confirmPostOpeningExcel = async () => {
+            if (state.isPostingOpening) return;
+            if (state.opening_balances.length > 0) {
+                showToast('Opening Balance has already been uploaded once. Duplicate upload blocked.', 'error');
+                return;
+            }
             const validRows = state.openingParsedRows.filter(x => x.valid);
             if (!validRows.length) { showToast('No valid rows to post.', 'error'); return; }
 
-            for (const row of validRows) {
-                // Ensure Godown
-                let g = state.godowns.find(x => (x.code || '').toLowerCase() === row.godownNo.toLowerCase() || (x.name || '').toLowerCase() === row.godownNo.toLowerCase());
-                let godownId = g?.id;
-                if (!godownId) {
-                    godownId = await dbAdd('godowns', { code: row.godownNo, name: row.godownNo, location: '', status: 'ACTIVE' });
-                    if (!state.demoMode) state.godowns.push({ id: godownId, code: row.godownNo, name: row.godownNo, status: 'ACTIVE' });
-                }
-
-                // Ensure Shed
-                let sh = state.sheds.find(x => x.godownId === godownId && ((x.code || '').toLowerCase() === row.shedNo.toLowerCase() || (x.name || '').toLowerCase() === row.shedNo.toLowerCase()));
-                let shedId = sh?.id;
-                if (!shedId) {
-                    shedId = await dbAdd('sheds', { godownId, code: row.shedNo, name: row.shedNo, status: 'ACTIVE' });
-                    if (!state.demoMode) state.sheds.push({ id: shedId, godownId, code: row.shedNo, name: row.shedNo, status: 'ACTIVE' });
-                }
-
-                // Ensure Commodity
-                let c = state.commodities.find(x => (x.name || '').toLowerCase() === row.commodity.toLowerCase());
-                let commodityId = c?.id;
-                if (!commodityId) {
-                    commodityId = await dbAdd('commodities', { code: row.commodity.slice(0, 6).toUpperCase(), name: row.commodity, variety: '' });
-                    if (!state.demoMode) state.commodities.push({ id: commodityId, name: row.commodity });
-                }
-
-                // Ensure Stack
-                let st = state.stacks.find(x => (x.stackNo || '').toLowerCase() === row.stackNo.toLowerCase());
-                let stackId = st?.id;
-                if (!stackId) {
-                    const maxBags = Math.max(3000, row.bags);
-                    stackId = await dbAdd('stacks', { godownId, shedId, stackNo: row.stackNo, maxBags, capacityKgPerBag: 50, capacityMT: (maxBags * 50) / 1000, status: 'ACTIVE' });
-                    if (!state.demoMode) state.stacks.push({ id: stackId, godownId, shedId, stackNo: row.stackNo, maxBags, capacityKgPerBag: 50, capacityMT: (maxBags * 50) / 1000, status: 'ACTIVE' });
-                }
-
-                await dbAdd('opening_balances', {
-                    stackId,
-                    commodityId,
-                    date: row.date,
-                    bags: row.bags,
-                    weightQtls: row.weightQtls,
-                    createdBy: state.user?.email || ADMIN_EMAIL
-                });
+            state.isPostingOpening = true;
+            const postBtn = $('opening-post-btn');
+            if (postBtn) {
+                postBtn.disabled = true;
+                postBtn.textContent = 'Posting Opening Stock...';
             }
 
-            state.openingParsedRows = [];
-            $('opening-preview-wrap').classList.add('hidden');
-            $('opening-excel-input').value = '';
-            showToast(`Posted ${validRows.length} opening stock records successfully.`);
+            try {
+                for (const row of validRows) {
+                    // Ensure Godown
+                    let g = state.godowns.find(x => (x.code || '').toLowerCase() === row.godownNo.toLowerCase() || (x.name || '').toLowerCase() === row.godownNo.toLowerCase());
+                    let godownId = g?.id;
+                    if (!godownId) {
+                        godownId = await dbAdd('godowns', { code: row.godownNo, name: row.godownNo, location: '', status: 'ACTIVE' });
+                        if (!state.demoMode) state.godowns.push({ id: godownId, code: row.godownNo, name: row.godownNo, status: 'ACTIVE' });
+                    }
+
+                    // Ensure Shed
+                    let sh = state.sheds.find(x => x.godownId === godownId && ((x.code || '').toLowerCase() === row.shedNo.toLowerCase() || (x.name || '').toLowerCase() === row.shedNo.toLowerCase()));
+                    let shedId = sh?.id;
+                    if (!shedId) {
+                        shedId = await dbAdd('sheds', { godownId, code: row.shedNo, name: row.shedNo, status: 'ACTIVE' });
+                        if (!state.demoMode) state.sheds.push({ id: shedId, godownId, code: row.shedNo, name: row.shedNo, status: 'ACTIVE' });
+                    }
+
+                    // Ensure Commodity
+                    let c = state.commodities.find(x => (x.name || '').toLowerCase() === row.commodity.toLowerCase());
+                    let commodityId = c?.id;
+                    if (!commodityId) {
+                        commodityId = await dbAdd('commodities', { code: row.commodity.slice(0, 6).toUpperCase(), name: row.commodity, variety: '' });
+                        if (!state.demoMode) state.commodities.push({ id: commodityId, name: row.commodity });
+                    }
+
+                    // Ensure Stack (with Stack Capacity MT from Excel)
+                    let st = state.stacks.find(x => (x.stackNo || '').toLowerCase() === row.stackNo.toLowerCase());
+                    let stackId = st?.id;
+                    if (!stackId) {
+                        stackId = await dbAdd('stacks', {
+                            godownId,
+                            shedId,
+                            stackNo: row.stackNo,
+                            maxBags: row.maxBags,
+                            capacityKgPerBag: 50,
+                            capacityMT: row.capacityMT,
+                            status: 'ACTIVE'
+                        });
+                        if (!state.demoMode) state.stacks.push({ id: stackId, godownId, shedId, stackNo: row.stackNo, maxBags: row.maxBags, capacityKgPerBag: 50, capacityMT: row.capacityMT, status: 'ACTIVE' });
+                    } else {
+                        // Update existing stack capacity from Opening Excel
+                        await dbUpdate('stacks', stackId, {
+                            godownId,
+                            shedId,
+                            maxBags: row.maxBags,
+                            capacityKgPerBag: 50,
+                            capacityMT: row.capacityMT
+                        });
+                    }
+
+                    await dbAdd('opening_balances', {
+                        stackId,
+                        commodityId,
+                        date: row.date,
+                        bags: row.bags,
+                        weightQtls: row.weightQtls,
+                        createdBy: state.user?.email || ADMIN_EMAIL
+                    });
+                }
+
+                state.openingParsedRows = [];
+                $('opening-preview-wrap').classList.add('hidden');
+                $('opening-excel-input').value = '';
+                showToast(`Posted ${validRows.length} opening stock records. One-time upload is now locked.`);
+            } finally {
+                state.isPostingOpening = false;
+                if (postBtn) {
+                    postBtn.disabled = false;
+                    postBtn.textContent = 'Confirm & Post Opening Stock';
+                }
+            }
         };
 
         function renderOBTable() {
             const tbody = $('ob-tbody');
             if (!tbody) return;
+            const hasOpening = state.opening_balances.length > 0;
+
+            // Enforce one-time upload lock UI
+            $('opening-locked-banner')?.classList.toggle('hidden', !hasOpening);
+            $('opening-upload-controls')?.classList.toggle('hidden', hasOpening);
+            $('ob-clear-all-btn')?.classList.toggle('hidden', !(hasOpening && isCurrentUserAdmin()));
+
             setText('ob-count', `${state.opening_balances.length} records`);
-            tbody.innerHTML = state.opening_balances.length ? state.opening_balances.map(o => {
+            const sorted = [...state.opening_balances].sort((a, b) => compareStackNo(getStackObj(a.stackId)?.stackNo, getStackObj(b.stackId)?.stackNo));
+            tbody.innerHTML = sorted.length ? sorted.map(o => {
                 const st = getStackObj(o.stackId);
                 return `
                 <tr class="hover:bg-slate-50">
                     <td class="px-4 py-2.5">${o.date || '-'}</td>
-                    <td class="px-4 py-2.5 text-slate-600">${st ? `${getGodownName(st.godownId)} / ${getShedName(st.shedId)}` : '-'}</td>
+                    <td class="px-4 py-2.5 text-slate-600">${st ? `${getGodownName(st.godownId)} / ${extractShedCodeFromStackNo(st.stackNo) || getShedName(st.shedId)}` : '-'}</td>
                     <td class="px-4 py-2.5 font-bold">${st?.stackNo || '-'}</td>
                     <td class="px-4 py-2.5">${getCommodityName(o.commodityId)}</td>
                     <td class="px-4 py-2.5 text-right font-bold">${fmtInt(o.bags)}</td>
@@ -2320,6 +2415,21 @@
                 await dbDelete('opening_balances', id);
                 showToast('Opening record deleted.');
             });
+        };
+
+        window.clearAllOpeningBalances = () => {
+            if (!isCurrentUserAdmin()) return;
+            openConfirm(
+                'Clear All Opening Stock',
+                `This will delete all ${state.opening_balances.length} opening stock records and unlock the one-time Excel upload so you can upload a fresh sheet. Continue?`,
+                async () => {
+                    const ids = state.opening_balances.map(o => o.id);
+                    for (const id of ids) {
+                        await dbDelete('opening_balances', id);
+                    }
+                    showToast('All opening stock records cleared. One-time Excel upload is now unlocked.');
+                }
+            );
         };
 
         // ---------- TAB 4: MASTER DATA ----------
