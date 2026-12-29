@@ -2753,7 +2753,7 @@
         window.downloadDailyExcelTemplate = () => {
             const isRec = state.dailySubTab === 'RECEIPT';
             const rows = isRec
-                ? [['Date', 'Stack No.', 'Receipt Source', 'Commodity', 'Movement Mode', 'From Depot', 'RR No. / Challan No.', 'Agency', 'Mandi / Rice Mill', 'Lot No.', 'Bags', 'Weight (Qtls)', 'Moisture %', 'Vehicle No.'],
+                ? [['Date', 'Stack No.', 'Receipt Type', 'Commodity', 'Movement Mode', 'From Depot', 'RR No. / Challan No.', 'Agency', 'Mandi / Rice Mill', 'Lot No.', 'Bags', 'Weight (Qtls)', 'Moisture %', 'Vehicle No.'],
                    [todayStr(), '1A01', 'MOVEMENT', 'Wheat', 'By Road', 'FSD Naini', 'CH-101', '', '', '', 500, 250.00000, 12.5, 'UP70AB1234'],
                    [todayStr(), '1A02', 'PROCUREMENT', 'Rice (CMR)', '', '', '', 'FCI', 'Shree Ganesh Mill', 'LOT-01', 580, 290.00000, 13.8, 'UP71AT4512']]
                 : [['Date', 'Stack No.', 'Issue Category', 'Movement Mode', 'RR No. / Challan No.', 'To Depot', 'Release Order No.', 'Bags', 'Weight (Qtls)', 'Moisture %', 'Vehicle No.'],
@@ -2795,7 +2795,8 @@
                     const bags = int(norm.bags || norm.noofbags);
                     const weightQtls = num(norm.weightqtls || norm.weight || norm.actualweight);
                     const date = excelDateToISO(norm.date || norm.transactiondate);
-                    const moisture = norm.moisture !== '' && norm.moisture != null ? num(norm.moisture) : null;
+                    const moistRaw = norm.moisture ?? norm.moist ?? norm.moisturepercent ?? '';
+                    const moisture = moistRaw !== '' && moistRaw != null ? num(moistRaw) : null;
                     const vehicleNo = String(norm.vehicleno || norm.truckno || '').trim().toUpperCase();
 
                     const pos = posMap.get(stackNo);
@@ -2806,10 +2807,30 @@
                     if (weightQtls <= 0) errors.push('Invalid weight');
 
                     if (isRec) {
-                        const srcRaw = String(norm.receiptsource || norm.head || norm.source || norm.type || '').trim().toUpperCase();
-                        const hasProcCols = Boolean(norm.agency || norm.mandiricemill || norm.mandi || norm.ricemill || norm.lotno);
-                        const hasMovCols = Boolean(norm.fromdepot || norm.rrnochallanno || norm.rrno || norm.challanno);
-                        const receiptType = srcRaw.includes('PROC') || (!srcRaw && hasProcCols && !hasMovCols) ? 'PROCUREMENT' : 'MOVEMENT';
+                        const srcRaw = String(
+                            norm.receipttype || norm.receiptsource || norm.receipthead ||
+                            norm.head || norm.source || norm.type || norm.category || norm.receiptcategory || ''
+                        ).trim().toUpperCase();
+                        const agencyVal = String(norm.agency || norm.agencyname || '').trim();
+                        const mandiVal = String(norm.mandiricemill || norm.mandi || norm.ricemill || norm.mill || norm.millname || '').trim();
+                        const lotVal = String(norm.lotno || norm.lotnumber || norm.lot || '').trim();
+                        const fromDepotVal = String(norm.fromdepot || norm.depotfrom || '').trim();
+
+                        const hasProcCols = Boolean(agencyVal || mandiVal || lotVal);
+                        const hasMovExplicit = srcRaw.includes('MOV') || srcRaw.includes('TRANS') || srcRaw.includes('RAKE') || srcRaw.includes('ROAD');
+                        const hasProcExplicit = srcRaw.includes('PROC') || srcRaw.includes('CMR') || srcRaw.includes('MILL');
+
+                        let receiptType = 'MOVEMENT';
+                        if (hasProcExplicit) {
+                            receiptType = 'PROCUREMENT';
+                        } else if (hasMovExplicit) {
+                            receiptType = 'MOVEMENT';
+                        } else if (hasProcCols && !fromDepotVal) {
+                            receiptType = 'PROCUREMENT';
+                        } else if (!srcRaw && !fromDepotVal) {
+                            receiptType = $('tx-receipt-type')?.value === 'PROCUREMENT' ? 'PROCUREMENT' : 'MOVEMENT';
+                        }
+
                         const commName = String(norm.commodity || '').trim();
                         const comm = state.commodities.find(c => c.name.toLowerCase() === commName.toLowerCase() || (c.code || '').toLowerCase() === commName.toLowerCase());
                         const commodityId = comm?.id || pos?.commodityId || '';
@@ -2823,11 +2844,11 @@
                                 type: 'RECEIPT', receiptType, head: receiptType === 'PROCUREMENT' ? 'Procurement' : 'Transfer In',
                                 date, stackId: pos?.id || '', stackNo, commodityId, commodityName: comm?.name || pos?.commodityName || commName,
                                 movementMode: receiptType === 'MOVEMENT' ? String(norm.movementmode || 'By Road') : '',
-                                fromDepot: receiptType === 'MOVEMENT' ? String(norm.fromdepot || '') : '',
+                                fromDepot: receiptType === 'MOVEMENT' ? fromDepotVal : '',
                                 rrNo: receiptType === 'MOVEMENT' ? String(norm.rrnochallanno || norm.rrno || norm.challanno || '') : '',
-                                agency: receiptType === 'PROCUREMENT' ? String(norm.agency || '') : '',
-                                mandi: receiptType === 'PROCUREMENT' ? String(norm.mandiricemill || norm.mandi || norm.ricemill || '') : '',
-                                lotNo: receiptType === 'PROCUREMENT' ? String(norm.lotno || '') : '',
+                                agency: receiptType === 'PROCUREMENT' ? agencyVal : '',
+                                mandi: receiptType === 'PROCUREMENT' ? mandiVal : '',
+                                lotNo: receiptType === 'PROCUREMENT' ? lotVal : '',
                                 bags, weightQtls, moisture, vehicleNo
                             }
                         });
@@ -2863,16 +2884,27 @@
                 });
 
                 state.dailyParsedRows = parsed;
-                $('daily-excel-thead').innerHTML = `<tr><th class="px-3 py-2">Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Type</th><th class="px-3 py-2 text-right">Bags</th><th class="px-3 py-2 text-right">Weight (Qtls)</th><th class="px-3 py-2">Status</th></tr>`;
-                $('daily-excel-tbody').innerHTML = parsed.map(p => `
+                $('daily-excel-thead').innerHTML = `<tr><th class="px-3 py-2">Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Type</th><th class="px-3 py-2">Details</th><th class="px-3 py-2 text-right">Bags</th><th class="px-3 py-2 text-right">Weight (Qtls)</th><th class="px-3 py-2">Status</th></tr>`;
+                $('daily-excel-tbody').innerHTML = parsed.map(p => {
+                    const d = p.payload;
+                    const det = d.type === 'RECEIPT'
+                        ? (d.receiptType === 'PROCUREMENT'
+                            ? `${d.agency || '-'} / ${d.mandi || '-'}${d.lotNo ? ` • Lot: ${d.lotNo}` : ''}`
+                            : `${d.movementMode || ''} ${d.fromDepot ? `from ${d.fromDepot}` : ''}${d.rrNo ? ` • RR: ${d.rrNo}` : ''}`)
+                        : (d.issueType === 'SCHEME_ISSUE'
+                            ? `RO: ${d.roNo || '-'} • ${d.party || ''}`
+                            : `${d.movementMode || ''} ${d.toDepot ? `to ${d.toDepot}` : ''}`);
+                    return `
                     <tr>
-                        <td class="px-3 py-1.5">${p.payload.date}</td>
-                        <td class="px-3 py-1.5 font-bold">${p.payload.stackNo}</td>
-                        <td class="px-3 py-1.5">${p.payload.head}</td>
-                        <td class="px-3 py-1.5 text-right font-bold">${fmtInt(p.payload.bags)}</td>
-                        <td class="px-3 py-1.5 text-right">${fmtQtls(p.payload.weightQtls)}</td>
+                        <td class="px-3 py-1.5 whitespace-nowrap">${d.date}</td>
+                        <td class="px-3 py-1.5 font-bold">${d.stackNo}</td>
+                        <td class="px-3 py-1.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.receiptType === 'PROCUREMENT' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}">${d.head}</span></td>
+                        <td class="px-3 py-1.5 text-slate-600">${det}</td>
+                        <td class="px-3 py-1.5 text-right font-bold">${fmtInt(d.bags)}</td>
+                        <td class="px-3 py-1.5 text-right">${fmtQtls(d.weightQtls)}</td>
                         <td class="px-3 py-1.5">${p.valid ? `<span class="text-emerald-700 font-bold">Valid</span> ${p.warns.length ? `<span class="text-amber-600 font-semibold">(${p.warns.join(', ')})</span>` : ''}` : `<span class="text-rose-600 font-bold">${p.errors.join(', ')}</span>`}</td>
-                    </tr>`).join('');
+                    </tr>`;
+                }).join('');
                 $('daily-excel-preview-wrap').classList.remove('hidden');
                 $('daily-excel-post-btn').disabled = !parsed.some(p => p.valid);
             };
