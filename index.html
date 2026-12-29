@@ -2025,6 +2025,15 @@
         const getCommodity = (id) => state.commodities.find(c => c.id === id);
         const getRO = (id) => state.release_orders.find(r => r.id === id);
 
+        function isProcurementReceipt(t) {
+            if (!t || t.type !== 'RECEIPT') return false;
+            const rt = String(t.receiptType || '').trim().toUpperCase();
+            if (rt === 'PROCUREMENT') return true;
+            if (rt === 'MOVEMENT') return false;
+            const hd = String(t.head || '').trim().toUpperCase();
+            return hd.includes('PROC') || Boolean(t.autoPostedFromDumping || t.sourceDumpingId || t.lotNo || t.mandi);
+        }
+
         // ---------- Core Stock Position Calculation Engine (10 Qtls = 1 MT) ----------
         function computeStackPositions(asOnDate = null) {
             const refDate = asOnDate || todayStr();
@@ -2567,8 +2576,14 @@
                     payload.fromDepot = $('tx-from-depot').value.trim();
                     payload.rrNo = $('tx-rr-no').value.trim();
                     payload.vehicleNo = $('tx-vehicle-mov').value.trim().toUpperCase();
+                    payload.agency = '';
+                    payload.mandi = '';
+                    payload.lotNo = '';
                     if (!payload.fromDepot || !payload.rrNo) { showToast('Enter From Depot and RR/Challan No.', 'error'); return; }
                 } else {
+                    payload.movementMode = '';
+                    payload.fromDepot = '';
+                    payload.rrNo = '';
                     payload.agency = $('tx-agency').value.trim();
                     payload.mandi = $('tx-mandi').value.trim();
                     payload.lotNo = $('tx-lot-no').value.trim();
@@ -2645,11 +2660,15 @@
                 const pos = posMap.get(t.stackId);
                 const comm = getCommodity(t.commodityId);
                 const showKill = !isRec && pos?.canKill && canKillRole && latestByStack.get(t.stackId) === t.id;
+                const isProc = isProcurementReceipt(t);
+                const headLabel = t.type === 'RECEIPT'
+                    ? (isProc ? 'Procurement' : 'Transfer In')
+                    : (t.head || t.type);
                 let details = '';
                 if (t.type === 'RECEIPT') {
-                    details = t.receiptType === 'PROCUREMENT'
-                        ? `${t.agency || ''} / ${t.mandi || ''} • Lot: ${t.lotNo || ''}`
-                        : `${t.movementMode || ''} from ${t.fromDepot || ''} • RR: ${t.rrNo || ''}`;
+                    details = isProc
+                        ? `${t.agency || ''} / ${t.mandi || ''} • Lot: ${t.lotNo || ''}${t.vehicleNo ? ` • Truck: ${t.vehicleNo}` : ''}`
+                        : `${t.movementMode || ''} from ${t.fromDepot || ''} • RR: ${t.rrNo || ''}${t.vehicleNo ? ` • Veh: ${t.vehicleNo}` : ''}`;
                 } else {
                     details = t.issueType === 'SCHEME_ISSUE'
                         ? `RO: ${t.roNo || ''} • ${t.party || ''} (${t.scheme || ''})`
@@ -2659,7 +2678,7 @@
                     <tr class="hover:bg-slate-50">
                         <td class="px-4 py-2.5 whitespace-nowrap">${t.date || '-'}</td>
                         <td class="px-4 py-2.5 whitespace-nowrap">
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isRec ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700'}">${t.head || t.type}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isRec ? (isProc ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700') : 'bg-rose-50 text-rose-700'}">${headLabel}</span>
                             ${t.autoPostedFromDumping ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700">From Dumping</span>` : ''}
                         </td>
                         <td class="px-4 py-2.5 font-bold whitespace-nowrap">
@@ -2693,16 +2712,17 @@
             $('tx-weight').value = t.weightQtls || '';
             $('tx-moisture').value = t.moisture ?? '';
             if (t.type === 'RECEIPT') {
-                $('tx-receipt-type').value = t.receiptType || 'MOVEMENT';
+                const isProc = isProcurementReceipt(t);
+                $('tx-receipt-type').value = isProc ? 'PROCUREMENT' : 'MOVEMENT';
                 $('tx-commodity-id').value = t.commodityId || '';
-                $('tx-move-mode').value = t.movementMode || 'By Road';
+                $('tx-move-mode').value = isProc ? 'By Rake' : (t.movementMode || 'By Road');
                 $('tx-from-depot').value = t.fromDepot || '';
                 $('tx-rr-no').value = t.rrNo || '';
-                $('tx-vehicle-mov').value = t.vehicleNo || '';
+                $('tx-vehicle-mov').value = isProc ? '' : (t.vehicleNo || '');
                 $('tx-agency').value = t.agency || '';
                 $('tx-mandi').value = t.mandi || '';
                 $('tx-lot-no').value = t.lotNo || '';
-                $('tx-truck-no').value = t.vehicleNo || '';
+                $('tx-truck-no').value = isProc ? (t.vehicleNo || '') : '';
             } else {
                 $('tx-issue-type').value = t.issueType || 'TRANSFER_OUT';
                 $('tx-out-mode').value = t.movementMode || 'By Road';
@@ -2786,8 +2806,10 @@
                     if (weightQtls <= 0) errors.push('Invalid weight');
 
                     if (isRec) {
-                        const srcRaw = String(norm.receiptsource || norm.type || 'MOVEMENT').trim().toUpperCase();
-                        const receiptType = srcRaw.includes('PROC') ? 'PROCUREMENT' : 'MOVEMENT';
+                        const srcRaw = String(norm.receiptsource || norm.head || norm.source || norm.type || '').trim().toUpperCase();
+                        const hasProcCols = Boolean(norm.agency || norm.mandiricemill || norm.mandi || norm.ricemill || norm.lotno);
+                        const hasMovCols = Boolean(norm.fromdepot || norm.rrnochallanno || norm.rrno || norm.challanno);
+                        const receiptType = srcRaw.includes('PROC') || (!srcRaw && hasProcCols && !hasMovCols) ? 'PROCUREMENT' : 'MOVEMENT';
                         const commName = String(norm.commodity || '').trim();
                         const comm = state.commodities.find(c => c.name.toLowerCase() === commName.toLowerCase() || (c.code || '').toLowerCase() === commName.toLowerCase());
                         const commodityId = comm?.id || pos?.commodityId || '';
@@ -2800,12 +2822,12 @@
                             payload: {
                                 type: 'RECEIPT', receiptType, head: receiptType === 'PROCUREMENT' ? 'Procurement' : 'Transfer In',
                                 date, stackId: pos?.id || '', stackNo, commodityId, commodityName: comm?.name || pos?.commodityName || commName,
-                                movementMode: String(norm.movementmode || 'By Road'),
-                                fromDepot: String(norm.fromdepot || ''),
-                                rrNo: String(norm.rrnochallanno || norm.rrno || norm.challanno || ''),
-                                agency: String(norm.agency || ''),
-                                mandi: String(norm.mandiricemill || norm.mandi || ''),
-                                lotNo: String(norm.lotno || ''),
+                                movementMode: receiptType === 'MOVEMENT' ? String(norm.movementmode || 'By Road') : '',
+                                fromDepot: receiptType === 'MOVEMENT' ? String(norm.fromdepot || '') : '',
+                                rrNo: receiptType === 'MOVEMENT' ? String(norm.rrnochallanno || norm.rrno || norm.challanno || '') : '',
+                                agency: receiptType === 'PROCUREMENT' ? String(norm.agency || '') : '',
+                                mandi: receiptType === 'PROCUREMENT' ? String(norm.mandiricemill || norm.mandi || norm.ricemill || '') : '',
+                                lotNo: receiptType === 'PROCUREMENT' ? String(norm.lotno || '') : '',
                                 bags, weightQtls, moisture, vehicleNo
                             }
                         });
@@ -3449,7 +3471,7 @@
                     }
                     const g = map.get(t.stackId);
                     if (isRec) {
-                        if (t.receiptType === 'PROCUREMENT') g.part2 += int(t.bags);
+                        if (isProcurementReceipt(t)) g.part2 += int(t.bags);
                         else g.part1 += int(t.bags);
                     } else {
                         if (t.issueType === 'SCHEME_ISSUE') g.part2 += int(t.bags);
