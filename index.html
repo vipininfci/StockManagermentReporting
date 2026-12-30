@@ -194,7 +194,13 @@
                         </div>
                     </div>
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                        <div class="text-xs font-semibold text-slate-500">Loss / Gain / Made Up</div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="text-xs font-semibold text-slate-500">Loss / Gain / Made Up</div>
+                            <button id="kpi-lgm-edit-btn" type="button" onclick="openEditLgmModal()"
+                                class="hidden px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                                Edit
+                            </button>
+                        </div>
                         <div class="mt-1.5 space-y-1 text-xs">
                             <div class="flex justify-between"><span class="text-slate-500">Storage Loss:</span><span id="kpi-loss" class="font-bold text-rose-600">0.00000 Qtls</span></div>
                             <div class="flex justify-between"><span class="text-slate-500">Storage Gain:</span><span id="kpi-gain" class="font-bold text-emerald-600">0.00000 Qtls</span></div>
@@ -724,11 +730,27 @@
                         <select id="report-selector" onchange="renderReport()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="commodity_balance">Commodity-wise Stock as on Date</option>
                             <option value="stack_status_util">Stack Status and Capacity Utilization Report</option>
+                            <option value="stack_status_list">Stack Status Report (Live Filter)</option>
                             <option value="stack_wise_receipt">Stack-wise Receipt Summary</option>
                             <option value="stack_wise_issue">Stack-wise Issue Summary</option>
                             <option value="part3_issue_stmt">Part-III : The issue/sale account statement</option>
                             <option value="ro_balance">List of Release Orders and Balance Quantity</option>
                         </select>
+                    </div>
+                    <div id="rep-status-wrap" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Stack Status</label>
+                        <select id="rep-status-filter" onchange="renderReport()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-indigo-500 font-semibold">
+                            <option value="ALL">All Statuses</option>
+                            <option value="UNDER_ISSUE">Under Issue</option>
+                            <option value="UNDER_RECEIPT">Under Receipt</option>
+                            <option value="FULL">Full</option>
+                            <option value="VACANT">Vacant</option>
+                        </select>
+                    </div>
+                    <div id="rep-search-wrap" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Live Search</label>
+                        <input id="rep-live-search" type="text" oninput="renderReport()" placeholder="Search Stack, Shed, Commodity..."
+                            class="px-3 py-2 rounded-xl border border-slate-300 text-xs w-48 outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div id="rep-from-wrap" class="hidden">
                         <label class="block text-xs font-semibold text-slate-600 mb-1">From Date</label>
@@ -981,9 +1003,9 @@
                                     <input id="dr-s2-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-500">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Stack Number (e.g. 04A12 or 1A05) *</label>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Stack Number (11A11 Format e.g. 04A12) *</label>
                                     <input id="dr-s2-stack" type="text" required list="dr-stack-suggestions" placeholder="e.g. 04A12"
-                                        oninput="this.value = this.value.toUpperCase().replace(/[^0-9A-Z-]/g, '')"
+                                        oninput="this.value = this.value.toUpperCase().replace(/[^0-9A-Z]/g, '')"
                                         class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase font-bold tracking-wider outline-none focus:ring-2 focus:ring-amber-500">
                                     <datalist id="dr-stack-suggestions"></datalist>
                                 </div>
@@ -1095,7 +1117,7 @@
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                                 <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Dumping Date</label><input id="dr-fe-ddate" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"></div>
-                                <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Stack Number</label><input id="dr-fe-stack" type="text" oninput="this.value=this.value.toUpperCase().replace(/[^0-9A-Z-]/g,'')" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs uppercase font-bold"></div>
+                                <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Stack Number (11A11)</label><input id="dr-fe-stack" type="text" oninput="this.value=this.value.toUpperCase().replace(/[^0-9A-Z]/g,'')" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs uppercase font-bold"></div>
                                 <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Commodity</label><select id="dr-fe-comm" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></select></div>
                                 <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Total Dumped Bags</label><input id="dr-fe-dbags" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold"></div>
                             </div>
@@ -1403,10 +1425,10 @@
             <form onsubmit="saveQuickNewStack(event)" class="p-5 space-y-3.5">
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label class="block text-xs font-semibold text-slate-600">Stack No. *</label>
+                        <label class="block text-xs font-semibold text-slate-600">Stack No. (11A11 Format) *</label>
                         <span id="qs-shed-hint" class="text-[11px] font-bold text-indigo-600"></span>
                     </div>
-                    <input id="qs-stack-no" type="text" required oninput="autoSelectQuickShed()" placeholder="e.g. 1A05 or 11A12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    <input id="qs-stack-no" type="text" required oninput="autoSelectQuickShed()" placeholder="e.g. 01A05 or 11A12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -1604,6 +1626,90 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: EDIT CLOSING BALANCE (ADMIN ONLY) ==================== -->
+    <div id="modal-edit-closing" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm">Edit Stack Closing Balance (Admin)</h3>
+                <button type="button" onclick="closeModal('modal-edit-closing')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="saveEditClosingBalance(event)" class="p-5 space-y-3.5">
+                <input type="hidden" id="ecb-stack-id">
+                <div id="ecb-current-summary" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1"></div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Commodity</label>
+                    <select id="ecb-commodity-id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">New Closing Bags *</label>
+                        <input id="ecb-bags" type="number" step="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">New Closing Wt (Qtls) *</label>
+                        <input id="ecb-weight" type="number" step="0.00001" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Adjustment Remarks (Optional)</label>
+                    <input id="ecb-remarks" type="text" placeholder="e.g. Physical reconciliation adjustment" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-edit-closing')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Save Closing Balance</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: EDIT MADE-UP BAGS, STORAGE LOSS & GAIN (ADMIN ONLY) ==================== -->
+    <div id="modal-edit-lgm" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-bold text-sm">Edit Made-Up Bags, Storage Loss &amp; Storage Gain (Admin)</h3>
+                    <p class="text-[11px] text-slate-300">Modify Made-Up Bag entries or update Storage Loss / Gain on killed stacks.</p>
+                </div>
+                <button type="button" onclick="closeModal('modal-edit-lgm')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto custom-scroll space-y-6">
+                <!-- Section 1: Made-Up Bags -->
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-bold text-xs uppercase tracking-wider text-amber-800">1. Made-Up Bags Entries</h4>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="lgm-new-mu-stack" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></select>
+                            <input id="lgm-new-mu-bags" type="number" min="1" step="1" placeholder="Bags" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
+                            <input id="lgm-new-mu-remarks" type="text" placeholder="Remarks" class="w-36 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
+                            <button type="button" onclick="addLgmMadeUpRow()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">+ Add Made-Up</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-[10px] uppercase font-bold text-slate-600 border-b">
+                                <tr><th class="px-3 py-2">Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Made-Up Bags</th><th class="px-3 py-2">Remarks</th><th class="px-3 py-2 text-center">Action</th></tr>
+                            </thead>
+                            <tbody id="lgm-madeup-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Section 2: Storage Loss / Gain (Killed Stacks) -->
+                <div class="space-y-3">
+                    <h4 class="font-bold text-xs uppercase tracking-wider text-rose-800">2. Storage Loss / Storage Gain (Killed Stacks)</h4>
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-[10px] uppercase font-bold text-slate-600 border-b">
+                                <tr><th class="px-3 py-2">Kill Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Commodity</th><th class="px-3 py-2">Storage Loss (Qtls)</th><th class="px-3 py-2">Storage Gain (Qtls)</th><th class="px-3 py-2">Made-Up Bags</th><th class="px-3 py-2 text-center">Action</th></tr>
+                            </thead>
+                            <tbody id="lgm-kills-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL: CONFIRM DIALOG ==================== -->
     <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-5 space-y-4">
@@ -1648,9 +1754,16 @@
             appId: "1:282132292078:web:2a51a755c5176b50f82eff",
             measurementId: "G-VZ3JZTJC9B"
         };
-        const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
-            ? JSON.parse(__firebase_config)
-            : defaultFirebaseConfig;
+        let firebaseConfig = defaultFirebaseConfig;
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+            }
+        } catch (cfgErr) {
+            console.warn("Using default Firebase config:", cfgErr);
+        }
         const APP_ID = (typeof __app_id !== 'undefined' && __app_id)
             ? __app_id
             : 'stack-management-system';
@@ -1660,7 +1773,7 @@
             app = initializeApp(firebaseConfig);
             auth = getAuth(app);
             db = getFirestore(app);
-            storage = getStorage(app);
+            try { storage = getStorage(app); } catch (_) { storage = null; }
         } catch (err) {
             console.error("Firebase init error:", err);
         }
@@ -1711,6 +1824,56 @@
 
         function compareStackNo(a, b) {
             return String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' });
+        }
+
+        // Normalize Stack Numbers to 11A11 format (2 digits + 1 letter + 2 digits, e.g. 1A5 -> 01A05, 7A23 -> 07A23)
+        const STACK_11A11_REGEX = /^\d{2}[A-Z]\d{2}$/;
+        function formatStackNo11A11(raw) {
+            const cleaned = String(raw || '').trim().toUpperCase().replace(/[^0-9A-Z]/g, '');
+            const m = cleaned.match(/^(\d{1,2})([A-Z])(\d{1,2})$/);
+            if (m) {
+                return `${m[1].padStart(2, '0')}${m[2]}${m[3].padStart(2, '0')}`;
+            }
+            return cleaned;
+        }
+
+        let _stackAutoMigrateRunning = false;
+        let _stackAutoMigrated = false;
+        async function autoNormalizeExistingStacks() {
+            if (_stackAutoMigrateRunning || _stackAutoMigrated || !isCurrentUserAdmin()) return;
+            if (!state.stacks.length && !state.stack_kills.length && !state.dumping_entries.length) return;
+            _stackAutoMigrateRunning = true;
+            let converted = 0;
+            try {
+                for (const st of state.stacks) {
+                    const fmt = formatStackNo11A11(st.stackNo);
+                    if (STACK_11A11_REGEX.test(fmt) && fmt !== st.stackNo) {
+                        await dbUpdate('stacks', st.id, { stackNo: fmt });
+                        converted++;
+                    }
+                }
+                for (const k of state.stack_kills) {
+                    const fmt = formatStackNo11A11(k.stackNo);
+                    if (STACK_11A11_REGEX.test(fmt) && fmt !== k.stackNo) {
+                        await dbUpdate('stack_kills', k.id, { stackNo: fmt });
+                    }
+                }
+                for (const d of state.dumping_entries) {
+                    if (!d.stackNumber) continue;
+                    const fmt = formatStackNo11A11(d.stackNumber);
+                    if (STACK_11A11_REGEX.test(fmt) && fmt !== d.stackNumber) {
+                        await dbUpdate('dumping_entries', d.id, { stackNumber: fmt });
+                    }
+                }
+                _stackAutoMigrated = true;
+                if (converted > 0) {
+                    showToast(`Auto-converted ${converted} existing stack name(s) to 11A11 format!`, 'info');
+                }
+            } catch (err) {
+                console.warn('Stack auto-convert skipped:', err);
+            } finally {
+                _stackAutoMigrateRunning = false;
+            }
         }
 
         function extractShedCodeFromStackNo(stackNo) {
@@ -2005,6 +2168,7 @@
 
         function refreshAll() {
             updateSidebarUserDisplay();
+            autoNormalizeExistingStacks();
             renderDashboard();
             renderPendingActions();
             populateDailyDropdowns();
@@ -2107,6 +2271,10 @@
                     } else if (ev.kind === 'MADE_UP') {
                         madeUpBags += ev.bags;
                         currentBags += ev.bags;
+                    } else if (ev.kind === 'BALANCE_ADJ') {
+                        hasReceiptOrOpening = true;
+                        currentBags += ev.bags;
+                        currentWeightQtls += ev.weight;
                     } else if (ev.kind === 'ISSUE') {
                         hasIssueActivity = true;
                         currentBags -= ev.bags;
@@ -2204,6 +2372,7 @@
             setText('kpi-loss', `${fmtQtls(totalLoss)} Qtls`);
             setText('kpi-gain', `${fmtQtls(totalGain)} Qtls`);
             setText('kpi-madeup', `${fmtInt(totalMadeUp)} Bags`);
+            $('kpi-lgm-edit-btn')?.classList.toggle('hidden', !isCurrentUserAdmin());
 
             setText('kpi-vacant', activeStacks.filter(p => p.stackStatus === 'VACANT').length);
             setText('kpi-under-receipt', activeStacks.filter(p => p.stackStatus === 'UNDER_RECEIPT').length);
@@ -2231,6 +2400,7 @@
             const q = ($('dash-stack-filter')?.value || '').trim().toLowerCase();
             const filtered = activeStacks.filter(p => !q || `${p.stackNo} ${p.godownName} ${p.shedName} ${p.commodityName} ${p.stackStatus}`.toLowerCase().includes(q));
             const canAct = getCurrentUserRole() !== 'Viewer';
+            const isAdmin = isCurrentUserAdmin();
 
             $('dash-stack-tbody').innerHTML = filtered.length ? filtered.map(p => `
                 <tr class="hover:bg-slate-50">
@@ -2252,14 +2422,151 @@
                         ${statusBadgeHTML(p.stackStatus)}
                         ${p.canKill ? `<div class="text-[10px] font-bold text-rose-600 mt-0.5">Ready for Kill</div>` : ''}
                     </td>
-                    <td class="px-4 py-2.5 text-center whitespace-nowrap">
+                    <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-1">
                         ${p.canKill && canAct
                             ? `<button onclick="openKillModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Kill Stack</button>`
                             : (p.amcrPending && canAct
                                 ? `<button onclick="openFeedAmcrModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-bold">Feed AMCR</button>`
-                                : `<span class="text-slate-400">-</span>`)}
+                                : '')}
+                        ${isAdmin ? `<button onclick="openEditClosingModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">Edit Bal</button>` : (!p.canKill && !p.amcrPending ? '<span class="text-slate-400">-</span>' : '')}
                     </td>
                 </tr>`).join('') : `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400">No stacks found.</td></tr>`;
+        };
+
+        // Admin: Edit Closing Balance of a Stack
+        window.openEditClosingModal = (stackId) => {
+            if (!isCurrentUserAdmin()) return;
+            const pos = computeStackPositions().find(p => p.id === stackId);
+            if (!pos) return;
+            $('ecb-stack-id').value = pos.id;
+            $('ecb-current-summary').innerHTML = `
+                <div>Stack: <strong>${pos.stackNo}</strong> (${pos.godownName} / ${pos.shedName})</div>
+                <div>Current Closing: <strong>${fmtInt(pos.currentBags)} Bags</strong> &nbsp;|&nbsp; <strong>${fmtQtls(pos.currentWeightQtls)} Qtls</strong> (${pos.commodityName})</div>`;
+            $('ecb-commodity-id').innerHTML = `<option value="">-- Keep Current --</option>` +
+                state.commodities.map(c => `<option value="${c.id}">${c.name}${c.variety ? ` (${c.variety})` : ''}</option>`).join('');
+            $('ecb-commodity-id').value = pos.commodityId || '';
+            $('ecb-bags').value = pos.currentBags;
+            $('ecb-weight').value = fmtQtls(pos.currentWeightQtls);
+            $('ecb-remarks').value = '';
+            $('modal-edit-closing').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.saveEditClosingBalance = async (e) => {
+            e.preventDefault();
+            if (!isCurrentUserAdmin()) return;
+            const stackId = $('ecb-stack-id').value;
+            const pos = computeStackPositions().find(p => p.id === stackId);
+            if (!pos) return;
+            const newBags = int($('ecb-bags').value);
+            const newWeight = num($('ecb-weight').value);
+            const newCommId = $('ecb-commodity-id').value || pos.commodityId || '';
+            const deltaBags = newBags - pos.currentBags;
+            const deltaWeight = Number((newWeight - pos.currentWeightQtls).toFixed(5));
+
+            if (deltaBags === 0 && Math.abs(deltaWeight) < 0.00001 && newCommId === pos.commodityId) {
+                closeModal('modal-edit-closing');
+                showToast('No changes detected.', 'info');
+                return;
+            }
+            await dbAdd('transactions', {
+                type: 'BALANCE_ADJ',
+                head: 'Closing Balance Adjustment',
+                date: todayStr(),
+                stackId: pos.id,
+                commodityId: newCommId,
+                bags: deltaBags,
+                weightQtls: deltaWeight,
+                remarks: $('ecb-remarks').value.trim() || 'Admin closing balance edit'
+            });
+            closeModal('modal-edit-closing');
+            showToast(`Updated Closing Balance for Stack ${pos.stackNo} to ${fmtInt(newBags)} Bags / ${fmtQtls(newWeight)} Qtls.`);
+        };
+
+        // Admin: Edit Made-Up Bags, Storage Loss & Storage Gain Manager
+        window.openEditLgmModal = () => {
+            if (!isCurrentUserAdmin()) return;
+            renderLgmModalTables();
+            $('modal-edit-lgm').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        function renderLgmModalTables() {
+            const stSel = $('lgm-new-mu-stack');
+            if (stSel) {
+                stSel.innerHTML = [...state.stacks].sort((a, b) => compareStackNo(a.stackNo, b.stackNo))
+                    .map(s => `<option value="${s.id}">${s.stackNo}</option>`).join('');
+            }
+            const muList = state.transactions.filter(t => t.type === 'MADE_UP')
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            $('lgm-madeup-tbody').innerHTML = muList.length ? muList.map(t => `
+                <tr>
+                    <td class="px-3 py-2 whitespace-nowrap">${t.date || '-'}</td>
+                    <td class="px-3 py-2 font-bold">${getStack(t.stackId)?.stackNo || '-'}</td>
+                    <td class="px-3 py-2"><input id="lgm_mu_b_${t.id}" type="number" min="0" step="1" value="${int(t.bags)}" class="w-20 px-2 py-1 rounded border border-slate-300 text-xs font-bold"></td>
+                    <td class="px-3 py-2"><input id="lgm_mu_r_${t.id}" type="text" value="${(t.remarks || '').replace(/"/g, '&quot;')}" class="w-full px-2 py-1 rounded border border-slate-300 text-xs"></td>
+                    <td class="px-3 py-2 text-center whitespace-nowrap space-x-2">
+                        <button type="button" onclick="saveLgmMadeUpRow('${t.id}')" class="px-2.5 py-1 rounded bg-indigo-600 text-white text-[11px] font-bold">Save</button>
+                        <button type="button" onclick="deleteLgmMadeUpRow('${t.id}')" class="text-rose-600 hover:underline font-semibold">Del</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">No Made-Up Bag entries yet.</td></tr>`;
+
+            const kills = [...state.stack_kills].sort((a, b) => (b.killDate || '').localeCompare(a.killDate || ''));
+            $('lgm-kills-tbody').innerHTML = kills.length ? kills.map(k => `
+                <tr>
+                    <td class="px-3 py-2 whitespace-nowrap">${k.killDate || '-'}</td>
+                    <td class="px-3 py-2 font-bold">${k.stackNo || getStack(k.stackId)?.stackNo || '-'}</td>
+                    <td class="px-3 py-2">${k.commodityName || '-'}</td>
+                    <td class="px-3 py-2"><input id="lgm_kl_l_${k.id}" type="number" min="0" step="0.00001" value="${fmtQtls(k.storageLossQtls)}" class="w-28 px-2 py-1 rounded border border-slate-300 text-xs font-bold text-rose-700"></td>
+                    <td class="px-3 py-2"><input id="lgm_kl_g_${k.id}" type="number" min="0" step="0.00001" value="${fmtQtls(k.storageGainQtls)}" class="w-28 px-2 py-1 rounded border border-slate-300 text-xs font-bold text-emerald-700"></td>
+                    <td class="px-3 py-2"><input id="lgm_kl_m_${k.id}" type="number" min="0" step="1" value="${int(k.madeUpBags)}" class="w-20 px-2 py-1 rounded border border-slate-300 text-xs font-bold text-amber-700"></td>
+                    <td class="px-3 py-2 text-center"><button type="button" onclick="saveLgmKillRow('${k.id}')" class="px-2.5 py-1 rounded bg-indigo-600 text-white text-[11px] font-bold">Save</button></td>
+                </tr>`).join('') : `<tr><td colspan="7" class="px-3 py-4 text-center text-slate-400">No killed stack records yet.</td></tr>`;
+        }
+
+        window.addLgmMadeUpRow = async () => {
+            if (!isCurrentUserAdmin()) return;
+            const stackId = $('lgm-new-mu-stack').value;
+            const bags = int($('lgm-new-mu-bags').value);
+            if (!stackId || bags <= 0) { showToast('Select a stack and enter Made-Up Bags > 0.', 'warn'); return; }
+            const pos = computeStackPositions().find(p => p.id === stackId);
+            await dbAdd('transactions', {
+                type: 'MADE_UP', head: 'Made-Up Bags', date: todayStr(),
+                stackId, commodityId: pos?.commodityId || '', bags, weightQtls: 0,
+                remarks: $('lgm-new-mu-remarks').value.trim() || 'Admin entry'
+            });
+            $('lgm-new-mu-bags').value = '';
+            $('lgm-new-mu-remarks').value = '';
+            renderLgmModalTables();
+            showToast(`Added ${fmtInt(bags)} Made-Up Bags!`);
+        };
+
+        window.saveLgmMadeUpRow = async (id) => {
+            if (!isCurrentUserAdmin()) return;
+            await dbUpdate('transactions', id, {
+                bags: int($(`lgm_mu_b_${id}`).value),
+                remarks: $(`lgm_mu_r_${id}`).value.trim()
+            });
+            renderLgmModalTables();
+            showToast('Made-Up Bags entry updated!');
+        };
+
+        window.deleteLgmMadeUpRow = async (id) => {
+            if (!isCurrentUserAdmin()) return;
+            await dbDelete('transactions', id);
+            renderLgmModalTables();
+            showToast('Made-Up Bags entry deleted.');
+        };
+
+        window.saveLgmKillRow = async (id) => {
+            if (!isCurrentUserAdmin()) return;
+            await dbUpdate('stack_kills', id, {
+                storageLossQtls: num($(`lgm_kl_l_${id}`).value),
+                storageGainQtls: num($(`lgm_kl_g_${id}`).value),
+                madeUpBags: int($(`lgm_kl_m_${id}`).value)
+            });
+            renderLgmModalTables();
+            showToast('Storage Loss / Gain / Made-Up Bags updated!');
         };
 
         // =========================================================================
@@ -2458,9 +2765,12 @@
 
         window.saveQuickNewStack = async (e) => {
             e.preventDefault();
-            const stackNo = $('qs-stack-no').value.trim().toUpperCase();
-            if (!stackNo) return;
-            const existing = state.stacks.find(s => String(s.stackNo || '').toUpperCase() === stackNo);
+            const stackNo = formatStackNo11A11($('qs-stack-no').value);
+            if (!STACK_11A11_REGEX.test(stackNo)) {
+                showToast('Stack No. must be in 11A11 format (2 digits, 1 letter, 2 digits — e.g. 01A05).', 'error');
+                return;
+            }
+            const existing = state.stacks.find(s => formatStackNo11A11(s.stackNo) === stackNo);
             if (existing) {
                 closeModal('modal-new-stack');
                 selectSearchStack(existing.id);
@@ -2486,7 +2796,7 @@
             showToast(`Stack ${stackNo} created and selected!`);
         };
 
-        // Save Daily Receipt or Issue (with Made-Up Bags Pop-Out check on Issue)
+        // Save Daily Receipt or Issue (with Made-Up Bags Pop-Out check on Issue & Commodity Match check on Receipt)
         window.saveTransaction = async (e) => {
             e.preventDefault();
             const editId = $('tx-edit-id').value;
@@ -2559,6 +2869,13 @@
             } else {
                 const commodityId = $('tx-commodity-id').value || pos?.commodityId || '';
                 if (!commodityId) { showToast('Please select a Commodity.', 'error'); return; }
+                // Receipt Commodity Match Check against already stored commodity in stack
+                if (pos && pos.stackStatus !== 'VACANT' && pos.commodityId && pos.commodityId !== commodityId) {
+                    const storedName = getCommodity(pos.commodityId)?.name || pos.commodityName;
+                    const recName = getCommodity(commodityId)?.name || 'Selected Commodity';
+                    showToast(`Commodity Mismatch! Stack ${pos.stackNo} already holds "${storedName}". Cannot receive "${recName}". Please correct.`, 'error');
+                    return;
+                }
                 const receiptType = $('tx-receipt-type').value;
                 const payload = {
                     type: 'RECEIPT',
@@ -2754,11 +3071,11 @@
             const isRec = state.dailySubTab === 'RECEIPT';
             const rows = isRec
                 ? [['Date', 'Stack No.', 'Receipt Type', 'Commodity', 'Movement Mode', 'From Depot', 'RR No. / Challan No.', 'Agency', 'Mandi / Rice Mill', 'Lot No.', 'Bags', 'Weight (Qtls)', 'Moisture %', 'Vehicle No.'],
-                   [todayStr(), '1A01', 'MOVEMENT', 'Wheat', 'By Road', 'FSD Naini', 'CH-101', '', '', '', 500, 250.00000, 12.5, 'UP70AB1234'],
-                   [todayStr(), '1A02', 'PROCUREMENT', 'Rice (CMR)', '', '', '', 'FCI', 'Shree Ganesh Mill', 'LOT-01', 580, 290.00000, 13.8, 'UP71AT4512']]
+                   [todayStr(), '01A01', 'MOVEMENT', 'Wheat', 'By Road', 'FSD Naini', 'CH-101', '', '', '', 500, 250.00000, 12.5, 'UP70AB1234'],
+                   [todayStr(), '01A02', 'PROCUREMENT', 'Rice (CMR)', '', '', '', 'FCI', 'Shree Ganesh Mill', 'LOT-01', 580, 290.00000, 13.8, 'UP71AT4512']]
                 : [['Date', 'Stack No.', 'Issue Category', 'Movement Mode', 'RR No. / Challan No.', 'To Depot', 'Release Order No.', 'Bags', 'Weight (Qtls)', 'Moisture %', 'Vehicle No.'],
-                   [todayStr(), '1A01', 'TRANSFER_OUT', 'By Road', 'CH-201', 'FSD Kanpur', '', 200, 100.00000, 12.2, 'UP70XY9999'],
-                   [todayStr(), '1A02', 'SCHEME_ISSUE', '', '', '', 'RO-001', 300, 150.00000, 13.4, 'UP70CD4321']];
+                   [todayStr(), '01A01', 'TRANSFER_OUT', 'By Road', 'CH-201', 'FSD Kanpur', '', 200, 100.00000, 12.2, 'UP70XY9999'],
+                   [todayStr(), '01A02', 'SCHEME_ISSUE', '', '', '', 'RO-001', 300, 150.00000, 13.4, 'UP70CD4321']];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), isRec ? 'Receipt_Template' : 'Issue_Template');
             XLSX.writeFile(wb, isRec ? 'Daily_Receipt_Template.xlsx' : 'Daily_Issue_Template.xlsx');
@@ -2791,7 +3108,8 @@
                 raw.forEach(r => {
                     const norm = {};
                     Object.keys(r).forEach(k => { norm[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = r[k]; });
-                    const stackNo = String(norm.stackno || norm.stacknumber || norm.stack || '').trim().toUpperCase();
+                    const rawStackNo = String(norm.stackno || norm.stacknumber || norm.stack || '').trim().toUpperCase();
+                    const stackNo = formatStackNo11A11(rawStackNo);
                     const bags = int(norm.bags || norm.noofbags);
                     const weightQtls = num(norm.weightqtls || norm.weight || norm.actualweight);
                     const date = excelDateToISO(norm.date || norm.transactiondate);
@@ -2799,7 +3117,7 @@
                     const moisture = moistRaw !== '' && moistRaw != null ? num(moistRaw) : null;
                     const vehicleNo = String(norm.vehicleno || norm.truckno || '').trim().toUpperCase();
 
-                    const pos = posMap.get(stackNo);
+                    const pos = posMap.get(stackNo) || posMap.get(rawStackNo);
                     const errors = [];
                     const warns = [];
                     if (!pos) errors.push('Stack not found');
@@ -2835,8 +3153,20 @@
                         const comm = state.commodities.find(c => c.name.toLowerCase() === commName.toLowerCase() || (c.code || '').toLowerCase() === commName.toLowerCase());
                         const commodityId = comm?.id || pos?.commodityId || '';
                         if (!commodityId) errors.push('Commodity not found');
+                        // Receipt Commodity Match Check on Excel Upload
+                        if (pos && pos.stackStatus !== 'VACANT' && pos.commodityId && commodityId && pos.commodityId !== commodityId) {
+                            const storedName = getCommodity(pos.commodityId)?.name || pos.commodityName;
+                            errors.push(`Commodity mismatch: Stack has ${storedName}, Excel has ${comm?.name || commName}`);
+                        }
                         if (pos && (pos.currentBags + bags) > pos.maxBags) warns.push('Capacity Exceeded');
-                        if (pos) pos.currentBags += bags;
+                        if (pos && errors.length === 0) {
+                            pos.currentBags += bags;
+                            if (!pos.commodityId && commodityId) {
+                                pos.commodityId = commodityId;
+                                pos.commodityName = comm?.name || commName;
+                                pos.stackStatus = 'UNDER_RECEIPT';
+                            }
+                        }
                         parsed.push({
                             valid: errors.length === 0,
                             errors, warns,
@@ -3060,8 +3390,8 @@
         window.downloadOpeningTemplate = () => {
             const rows = [
                 ['Godown No', 'Shed No.', 'Stack No.', 'Stack Capacity (MT)', 'Commodity', 'Bags', 'Weight', 'Date of Storage'],
-                ['GD-01', '1A', '1A01', 150, 'Wheat', 3000, 1500.00000, todayStr()],
-                ['GD-01', '1A', '1A02', 150, 'Rice (CMR)', 2800, 1400.00000, todayStr()]
+                ['GD-01', '01A', '01A01', 150, 'Wheat', 3000, 1500.00000, todayStr()],
+                ['GD-01', '01A', '01A02', 150, 'Rice (CMR)', 2800, 1400.00000, todayStr()]
             ];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Opening_Balance');
@@ -3085,8 +3415,8 @@
                     const norm = {};
                     Object.keys(r).forEach(k => { norm[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = r[k]; });
                     const godownCode = String(norm.godownno || norm.godown || 'GD-01').trim();
-                    const stackNo = String(norm.stackno || norm.stacknumber || norm.stack || '').trim().toUpperCase();
-                    const shedCode = String(norm.shedno || norm.shed || '').trim().toUpperCase() || extractShedCodeFromStackNo(stackNo) || '1A';
+                    const stackNo = formatStackNo11A11(norm.stackno || norm.stacknumber || norm.stack || '');
+                    const shedCode = String(norm.shedno || norm.shed || '').trim().toUpperCase() || extractShedCodeFromStackNo(stackNo) || '01A';
                     const capacityMT = num(norm.stackcapacitymt || norm.capacitymt || norm.capacity || 150);
                     const commodity = String(norm.commodity || '').trim();
                     const bags = int(norm.bags || norm.noofbags);
@@ -3095,6 +3425,7 @@
 
                     const errs = [];
                     if (!stackNo) errs.push('Missing Stack No.');
+                    else if (!STACK_11A11_REGEX.test(stackNo)) errs.push('Invalid 11A11 format');
                     if (seenStacks.has(stackNo)) errs.push('Duplicate Stack in file');
                     if (stackNo) seenStacks.add(stackNo);
                     if (!commodity) errs.push('Missing Commodity');
@@ -3284,11 +3615,11 @@
             } else if (sub === 'sheds') {
                 f.innerHTML = `
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godownId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${gOpts}</select></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed No. / Code *</label><input id="mf-code" required placeholder="e.g. 1A or 11A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase"></div>
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Name</label><input id="mf-name" placeholder="e.g. Shed 1A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>`;
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed No. / Code *</label><input id="mf-code" required placeholder="e.g. 01A or 11A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed Name</label><input id="mf-name" placeholder="e.g. Shed 01A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>`;
             } else if (sub === 'stacks') {
                 f.innerHTML = `
-                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Stack No. *</label><input id="mf-stackNo" required oninput="autoSelectMasterShed()" placeholder="e.g. 1A05" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-1">Stack No. (11A11 Format) *</label><input id="mf-stackNo" required oninput="autoSelectMasterShed()" placeholder="e.g. 01A05" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm uppercase"></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">Godown *</label><select id="mf-godownId" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${gOpts}</select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">Shed (Auto-fetched)</label><select id="mf-shedId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">${sOpts}</select></div>
                     <div><label class="block text-xs font-semibold text-slate-600 mb-1">Max Bags *</label><input id="mf-maxBags" type="number" min="1" value="3000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></div>
@@ -3333,7 +3664,11 @@
                 const code = $('mf-code').value.trim().toUpperCase();
                 payload = { godownId: $('mf-godownId').value, code, name: $('mf-name').value.trim() || `Shed ${code}`, status: 'ACTIVE' };
             } else if (sub === 'stacks') {
-                const stackNo = $('mf-stackNo').value.trim().toUpperCase();
+                const stackNo = formatStackNo11A11($('mf-stackNo').value);
+                if (!STACK_11A11_REGEX.test(stackNo)) {
+                    showToast('Stack No. must be in 11A11 format (2 digits, 1 letter, 2 digits — e.g. 01A05).', 'error');
+                    return;
+                }
                 const godownId = $('mf-godownId').value;
                 let shedId = $('mf-shedId').value;
                 const shedCode = extractShedCodeFromStackNo(stackNo);
@@ -3415,7 +3750,7 @@
         }
 
         // =========================================================================
-        // TAB 5: REPORTS & REGISTERS (6 REPORTS + CSV EXPORT)
+        // TAB 5: REPORTS & REGISTERS (7 REPORTS + CSV EXPORT)
         // =========================================================================
         window.renderReport = () => {
             const rep = $('report-selector')?.value || 'commodity_balance';
@@ -3424,8 +3759,11 @@
 
             const needsRange = ['stack_wise_receipt', 'stack_wise_issue', 'part3_issue_stmt'].includes(rep);
             const isPart3 = rep === 'part3_issue_stmt';
+            const isStatusList = rep === 'stack_status_list';
             $('rep-from-wrap')?.classList.toggle('hidden', !needsRange);
             $('rep-comm-wrap')?.classList.toggle('hidden', !isPart3);
+            $('rep-status-wrap')?.classList.toggle('hidden', !isStatusList);
+            $('rep-search-wrap')?.classList.toggle('hidden', !isStatusList);
             setText('rep-to-label', needsRange ? 'To Date' : 'As on / Selected Date');
 
             $('part3-official-header')?.classList.toggle('hidden', !isPart3);
@@ -3485,6 +3823,40 @@
                 thead.innerHTML = `<tr>${headers.map((h, i) => `<th class="px-4 py-3 ${i > 0 ? 'text-right' : ''}">${h}</th>`).join('')}</tr>`;
                 tbody.innerHTML = bRows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-2.5 font-bold">${r.label}</td><td class="px-4 py-2.5 text-right">${fmtInt(r.count)}</td><td class="px-4 py-2.5 text-right">${fmtMT(r.cap)}</td><td class="px-4 py-2.5 text-right font-bold text-indigo-700">${fmtMT(r.stored)}</td><td class="px-4 py-2.5 text-right font-semibold text-amber-700">${fmtMT(r.unutil)}</td></tr>`).join('');
                 tfoot.innerHTML = `<tr><td class="px-4 py-2.5">Total</td><td class="px-4 py-2.5 text-right">${fmtInt(totSt)}</td><td class="px-4 py-2.5 text-right">${fmtMT(totCap)}</td><td class="px-4 py-2.5 text-right">${fmtMT(totStored)}</td><td class="px-4 py-2.5 text-right">${fmtMT(totUnutil)}</td></tr>`;
+            } else if (rep === 'stack_status_list') {
+                const statusFilter = $('rep-status-filter')?.value || 'ALL';
+                const liveQ = ($('rep-live-search')?.value || '').trim().toLowerCase();
+                const statusLabels = { ALL: 'All Statuses', UNDER_ISSUE: 'Under Issue', UNDER_RECEIPT: 'Under Receipt', FULL: 'Full', VACANT: 'Vacant' };
+                title = `Stack Status Report — ${statusLabels[statusFilter] || statusFilter} (as on ${toDate})`;
+                subtitle = 'Live filtered stack list sorted by Stack No. ascending';
+                const list = computeStackPositions(toDate)
+                    .filter(p => p.status !== 'INACTIVE')
+                    .filter(p => statusFilter === 'ALL' || p.stackStatus === statusFilter)
+                    .filter(p => !liveQ || `${p.stackNo} ${p.godownName} ${p.shedName} ${p.commodityName} ${p.stackStatus}`.toLowerCase().includes(liveQ));
+
+                headers = ['Stack No.', 'Godown / Shed', 'Commodity', 'Status', 'Max Bags', 'Current Bags', 'Capacity (MT)', 'Current Wt (Qtls)', 'Stock (MT)'];
+                rows = list.map(p => [p.stackNo, `${p.godownName} / ${p.shedName}`, p.commodityName, statusLabels[p.stackStatus] || p.stackStatus, p.maxBags, p.currentBags, fmtMT(p.capacityMT), fmtQtls(p.currentWeightQtls), fmtMT(p.currentStockMT)]);
+                const totMax = list.reduce((s, p) => s + p.maxBags, 0);
+                const totBags = list.reduce((s, p) => s + p.currentBags, 0);
+                const totCap = list.reduce((s, p) => s + p.capacityMT, 0);
+                const totWt = list.reduce((s, p) => s + p.currentWeightQtls, 0);
+                const totMT = list.reduce((s, p) => s + p.currentStockMT, 0);
+                footer = [`Total (${list.length} Stacks)`, '', '', '', totMax, totBags, fmtMT(totCap), fmtQtls(totWt), fmtMT(totMT)];
+
+                thead.innerHTML = `<tr>${headers.map((h, i) => `<th class="px-3 py-3 ${i >= 4 ? 'text-right' : ''}">${h}</th>`).join('')}</tr>`;
+                tbody.innerHTML = list.length ? list.map(p => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-2.5 font-bold text-slate-900">${p.stackNo}</td>
+                        <td class="px-3 py-2.5">${p.godownName} / <b>${p.shedName}</b></td>
+                        <td class="px-3 py-2.5">${p.commodityName}</td>
+                        <td class="px-3 py-2.5 whitespace-nowrap">${statusBadgeHTML(p.stackStatus)}</td>
+                        <td class="px-3 py-2.5 text-right">${fmtInt(p.maxBags)}</td>
+                        <td class="px-3 py-2.5 text-right font-bold">${fmtInt(p.currentBags)}</td>
+                        <td class="px-3 py-2.5 text-right">${fmtMT(p.capacityMT)}</td>
+                        <td class="px-3 py-2.5 text-right font-semibold text-indigo-700">${fmtQtls(p.currentWeightQtls)}</td>
+                        <td class="px-3 py-2.5 text-right font-bold text-emerald-700">${fmtMT(p.currentStockMT)}</td>
+                    </tr>`).join('') : `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No stacks match the selected status/search.</td></tr>`;
+                tfoot.innerHTML = list.length ? `<tr><td colspan="4" class="px-3 py-2.5">Total (${list.length} Stacks)</td><td class="px-3 py-2.5 text-right">${fmtInt(totMax)}</td><td class="px-3 py-2.5 text-right">${fmtInt(totBags)}</td><td class="px-3 py-2.5 text-right">${fmtMT(totCap)}</td><td class="px-3 py-2.5 text-right">${fmtQtls(totWt)}</td><td class="px-3 py-2.5 text-right">${fmtMT(totMT)}</td></tr>` : '';
             } else if (rep === 'stack_wise_receipt' || rep === 'stack_wise_issue') {
                 const isRec = rep === 'stack_wise_receipt';
                 title = isRec ? `Stack-wise Receipt Summary (${fromDate} to ${toDate})` : `Stack-wise Issue Summary (${fromDate} to ${toDate})`;
@@ -3796,17 +4168,17 @@
                 return;
             }
 
-            const stackNo = String(lotData.stackNumber || '').trim().toUpperCase();
+            const stackNo = formatStackNo11A11(lotData.stackNumber || '');
             if (!stackNo) return;
 
-            let st = state.stacks.find(s => String(s.stackNo || '').trim().toUpperCase() === stackNo);
+            let st = state.stacks.find(s => formatStackNo11A11(s.stackNo) === stackNo);
             let stackId = st?.id || '';
             if (!stackId) {
                 let godownId = state.godowns[0]?.id || '';
                 if (!godownId) {
                     godownId = await dbAdd('godowns', { code: 'GD-01', name: 'SWC Fatehpur', location: 'Fatehpur', status: 'ACTIVE' });
                 }
-                const shedCode = extractShedCodeFromStackNo(stackNo) || '1A';
+                const shedCode = extractShedCodeFromStackNo(stackNo) || '01A';
                 let sh = findShedByCode(shedCode, godownId);
                 let shedId = sh?.id || '';
                 if (!shedId) {
@@ -4017,8 +4389,8 @@
         window.saveDrStage2 = async (e) => {
             e.preventDefault();
             const docId = $('dr-s2-doc-id').value;
-            const stackNumber = $('dr-s2-stack').value.trim().toUpperCase();
-            if (!stackNumber) { showToast('Enter a valid Stack Number.', 'error'); return; }
+            const stackNumber = formatStackNo11A11($('dr-s2-stack').value);
+            if (!STACK_11A11_REGEX.test(stackNumber)) { showToast('Enter a valid Stack Number in 11A11 format (e.g. 04A12).', 'error'); return; }
             const inputs = Array.from(document.querySelectorAll('#dr-s2-gunny-inputs input[data-crop]'));
             if (!inputs.length) { showToast('Select at least one Gunny Crop and enter bag count.', 'warn'); return; }
             const gunnyBreakdown = {};
@@ -4094,7 +4466,7 @@
                 riceMill: $('dr-fe-mill').value,
                 truckNumber: $('dr-fe-truck').value.trim().toUpperCase(),
                 dumpingDate: $('dr-fe-ddate').value,
-                stackNumber: $('dr-fe-stack').value.trim().toUpperCase(),
+                stackNumber: $('dr-fe-stack').value.trim() ? formatStackNo11A11($('dr-fe-stack').value) : '',
                 commodityId: $('dr-fe-comm').value || '',
                 totalDumpedBags: int($('dr-fe-dbags').value),
                 finalWeight: wtRaw !== '' ? num(wtRaw) : '',
@@ -4791,9 +5163,10 @@
             URL.revokeObjectURL(url);
         };
 
-        window.onload = () => {
+        if (window.lucide) lucide.createIcons();
+        window.addEventListener('DOMContentLoaded', () => {
             if (window.lucide) lucide.createIcons();
-        };
+        });
     </script>
 </body>
 </html>
