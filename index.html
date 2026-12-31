@@ -167,8 +167,29 @@
                     <h2 id="page-title" class="text-xl sm:text-2xl font-extrabold text-slate-900">Godown Dashboard</h2>
                     <p id="page-subtitle" class="text-xs text-slate-500 mt-0.5">Live Stock Position (Bags &amp; Actual Weight in Qtls &bull; 10 Qtls = 1 MT)</p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 relative">
                     <span id="sync-status" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Connected</span>
+                    <!-- Notification Bell Button & Dropdown -->
+                    <div class="relative">
+                        <button id="dash-notif-btn" type="button" onclick="toggleNotifPanel(event)"
+                            class="relative p-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 shadow-sm transition flex items-center justify-center"
+                            title="Notifications & AMCR Reminders">
+                            <i data-lucide="bell" class="w-4 h-4"></i>
+                            <span id="dash-notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
+                        </button>
+                        <div id="dash-notif-panel" class="hidden fixed sm:absolute right-4 sm:right-0 top-16 sm:top-11 z-40 w-[calc(100vw-2rem)] sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden">
+                            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                                <span class="text-xs font-bold flex items-center gap-1.5">
+                                    <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-400"></i>
+                                    Notifications &amp; Alerts
+                                </span>
+                                <button type="button" onclick="toggleNotifPanel(event)" class="text-slate-400 hover:text-white">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <div id="dash-notif-list" class="max-h-80 overflow-y-auto custom-scroll divide-y divide-slate-100 text-xs"></div>
+                        </div>
+                    </div>
                 </div>
             </header>
 
@@ -194,12 +215,9 @@
                         </div>
                     </div>
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                        <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center justify-between">
                             <div class="text-xs font-semibold text-slate-500">Loss / Gain / Made Up</div>
-                            <button id="kpi-lgm-edit-btn" type="button" onclick="openEditLgmModal()"
-                                class="hidden px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">
-                                Edit
-                            </button>
+                            <button id="kpi-lgm-edit-btn" type="button" onclick="openEditLgmModal()" class="hidden px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">Edit</button>
                         </div>
                         <div class="mt-1.5 space-y-1 text-xs">
                             <div class="flex justify-between"><span class="text-slate-500">Storage Loss:</span><span id="kpi-loss" class="font-bold text-rose-600">0.00000 Qtls</span></div>
@@ -241,13 +259,64 @@
                     </div>
                 </div>
 
-                <!-- AMCR Full / 10-Day Prompts -->
-                <div id="amcr-alerts-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4">
-                    <div class="flex items-center gap-2 text-amber-800 font-bold text-sm mb-2">
-                        <i data-lucide="droplets" class="w-4 h-4"></i>
-                        <span>AMCR Review Reminders (Full / 10-Day Idle Stacks)</span>
+                <!-- AMCR Full / 10-Day Prompts (Moved into Top-Right Notification Button) -->
+                <div id="amcr-alerts-box" class="hidden">
+                    <div id="amcr-alerts-list"></div>
+                </div>
+
+                <!-- Shed & Stack Transaction History Explorer -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i data-lucide="history" class="w-4 h-4 text-indigo-600"></i>
+                                Stack Transaction History Explorer
+                            </h3>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Select a Shed No. and then a Stack No. to view its complete transaction history.</p>
+                        </div>
+                        <div class="flex flex-wrap items-end gap-2.5">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Shed No.</label>
+                                <select id="dash-hist-shed" onchange="onDashHistShedChange()"
+                                    class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white min-w-[140px] outline-none focus:ring-2 focus:ring-indigo-500 font-semibold">
+                                    <option value="">-- Select Shed --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Stack No.</label>
+                                <select id="dash-hist-stack" onchange="renderDashStackHistory()" disabled
+                                    class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white min-w-[150px] outline-none focus:ring-2 focus:ring-indigo-500 font-semibold disabled:bg-slate-100 disabled:text-slate-400">
+                                    <option value="">-- Select Stack --</option>
+                                </select>
+                            </div>
+                            <button id="dash-hist-add-btn" type="button" onclick="openMissingTxModal()"
+                                class="hidden px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                                Add Missing Transaction
+                            </button>
+                        </div>
                     </div>
-                    <div id="amcr-alerts-list" class="space-y-1.5 text-xs text-amber-900"></div>
+
+                    <div id="dash-hist-summary" class="hidden px-4 py-2.5 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+                    <div id="dash-hist-table-wrap" class="hidden overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold border-b border-slate-200">
+                                <tr>
+                                    <th class="px-4 py-2.5">Date</th>
+                                    <th class="px-4 py-2.5">Type / Head</th>
+                                    <th class="px-4 py-2.5">Commodity</th>
+                                    <th class="px-4 py-2.5">Details / Remarks</th>
+                                    <th class="px-4 py-2.5 text-right">In Bags</th>
+                                    <th class="px-4 py-2.5 text-right">Out Bags</th>
+                                    <th class="px-4 py-2.5 text-right">Bal Bags</th>
+                                    <th class="px-4 py-2.5 text-right">Weight (Qtls)</th>
+                                    <th class="px-4 py-2.5 text-right">Bal Wt (Qtls)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dash-hist-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <!-- Live Current Stack Position Table -->
@@ -1630,29 +1699,29 @@
     <div id="modal-edit-closing" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between">
-                <h3 class="font-bold text-sm">Edit Stack Closing Balance (Admin)</h3>
+                <h3 class="font-bold text-sm">Edit Closing Balance (Admin)</h3>
                 <button type="button" onclick="closeModal('modal-edit-closing')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-            <form onsubmit="saveEditClosingBalance(event)" class="p-5 space-y-3.5">
+            <form onsubmit="saveEditClosingBalance(event)" class="p-5 space-y-3.5 text-xs">
                 <input type="hidden" id="ecb-stack-id">
-                <div id="ecb-current-summary" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1"></div>
+                <div id="ecb-current-summary" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1"></div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Commodity</label>
-                    <select id="ecb-commodity-id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                    <label class="block font-semibold text-slate-600 mb-1">Commodity</label>
+                    <select id="ecb-commodity-id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">New Closing Bags *</label>
-                        <input id="ecb-bags" type="number" step="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                        <label class="block font-semibold text-slate-600 mb-1">New Closing Bags *</label>
+                        <input id="ecb-bags" type="number" min="0" step="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">New Closing Wt (Qtls) *</label>
-                        <input id="ecb-weight" type="number" step="0.00001" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                        <label class="block font-semibold text-slate-600 mb-1">New Closing Weight (Qtls) *</label>
+                        <input id="ecb-weight" type="number" min="0" step="0.00001" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Adjustment Remarks (Optional)</label>
-                    <input id="ecb-remarks" type="text" placeholder="e.g. Physical reconciliation adjustment" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                    <label class="block font-semibold text-slate-600 mb-1">Remarks</label>
+                    <input id="ecb-remarks" type="text" placeholder="Reason for balance adjustment" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeModal('modal-edit-closing')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
@@ -1662,51 +1731,133 @@
         </div>
     </div>
 
-    <!-- ==================== MODAL: EDIT MADE-UP BAGS, STORAGE LOSS & GAIN (ADMIN ONLY) ==================== -->
+    <!-- ==================== MODAL: EDIT MADE-UP / LOSS / GAIN (ADMIN ONLY) ==================== -->
     <div id="modal-edit-lgm" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
-            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
-                <div>
-                    <h3 class="font-bold text-sm">Edit Made-Up Bags, Storage Loss &amp; Storage Gain (Admin)</h3>
-                    <p class="text-[11px] text-slate-300">Modify Made-Up Bag entries or update Storage Loss / Gain on killed stacks.</p>
-                </div>
+            <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between shrink-0">
+                <h3 class="font-bold text-sm">Manage Made-Up Bags, Storage Loss &amp; Storage Gain</h3>
                 <button type="button" onclick="closeModal('modal-edit-lgm')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
-            <div class="p-5 overflow-y-auto custom-scroll space-y-6">
-                <!-- Section 1: Made-Up Bags -->
+            <div class="p-5 overflow-y-auto custom-scroll space-y-6 text-xs">
                 <div class="space-y-3">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h4 class="font-bold text-xs uppercase tracking-wider text-amber-800">1. Made-Up Bags Entries</h4>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <select id="lgm-new-mu-stack" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></select>
-                            <input id="lgm-new-mu-bags" type="number" min="1" step="1" placeholder="Bags" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
-                            <input id="lgm-new-mu-remarks" type="text" placeholder="Remarks" class="w-36 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
-                            <button type="button" onclick="addLgmMadeUpRow()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">+ Add Made-Up</button>
+                    <h4 class="font-bold text-slate-800 text-sm">Made-Up Bags Entries</h4>
+                    <div class="flex flex-wrap items-end gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1">Stack</label>
+                            <select id="lgm-new-mu-stack" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold"></select>
                         </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1">Bags</label>
+                            <input id="lgm-new-mu-bags" type="number" min="1" step="1" placeholder="Bags" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 font-bold">
+                        </div>
+                        <div class="flex-1 min-w-[160px]">
+                            <label class="block text-[10px] font-bold text-slate-600 mb-1">Remarks</label>
+                            <input id="lgm-new-mu-remarks" type="text" placeholder="Optional remarks" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300">
+                        </div>
+                        <button type="button" onclick="addLgmMadeUpRow()" class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">+ Add</button>
                     </div>
                     <div class="overflow-x-auto border border-slate-200 rounded-xl">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-50 text-[10px] uppercase font-bold text-slate-600 border-b">
-                                <tr><th class="px-3 py-2">Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Made-Up Bags</th><th class="px-3 py-2">Remarks</th><th class="px-3 py-2 text-center">Action</th></tr>
+                                <tr><th class="px-3 py-2">Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Bags</th><th class="px-3 py-2">Remarks</th><th class="px-3 py-2 text-center">Action</th></tr>
                             </thead>
                             <tbody id="lgm-madeup-tbody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
                 </div>
-
-                <!-- Section 2: Storage Loss / Gain (Killed Stacks) -->
                 <div class="space-y-3">
-                    <h4 class="font-bold text-xs uppercase tracking-wider text-rose-800">2. Storage Loss / Storage Gain (Killed Stacks)</h4>
+                    <h4 class="font-bold text-slate-800 text-sm">Killed Stacks — Storage Loss / Gain / Made-Up Bags</h4>
                     <div class="overflow-x-auto border border-slate-200 rounded-xl">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-50 text-[10px] uppercase font-bold text-slate-600 border-b">
-                                <tr><th class="px-3 py-2">Kill Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Commodity</th><th class="px-3 py-2">Storage Loss (Qtls)</th><th class="px-3 py-2">Storage Gain (Qtls)</th><th class="px-3 py-2">Made-Up Bags</th><th class="px-3 py-2 text-center">Action</th></tr>
+                                <tr><th class="px-3 py-2">Kill Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Commodity</th><th class="px-3 py-2">Loss (Qtls)</th><th class="px-3 py-2">Gain (Qtls)</th><th class="px-3 py-2">Made-Up Bags</th><th class="px-3 py-2 text-center">Action</th></tr>
                             </thead>
                             <tbody id="lgm-kills-tbody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: ADD MISSING TRANSACTION (ADMIN ONLY) ==================== -->
+    <div id="modal-missing-tx" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+            <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-sm">Add Missing Transaction (Admin Only)</h3>
+                    <p id="mtx-stack-label" class="text-[11px] text-indigo-100">Posts directly to Receipt/Issue &amp; Reports</p>
+                </div>
+                <button type="button" onclick="closeModal('modal-missing-tx')" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="saveMissingTx(event)" class="p-5 space-y-3.5 text-xs">
+                <input type="hidden" id="mtx-stack-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Transaction Type *</label>
+                        <select id="mtx-type" onchange="toggleMissingTxFields()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-semibold">
+                            <option value="RECEIPT">Receipt (Inflow)</option>
+                            <option value="ISSUE">Issue (Outflow)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Transaction Date *</label>
+                        <input id="mtx-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div id="mtx-rec-sub-wrap">
+                        <label class="block font-semibold text-slate-600 mb-1">Receipt Source *</label>
+                        <select id="mtx-rec-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                            <option value="PROCUREMENT">Procurement</option>
+                            <option value="MOVEMENT">Transfer In (Movement)</option>
+                        </select>
+                    </div>
+                    <div id="mtx-iss-sub-wrap" class="hidden">
+                        <label class="block font-semibold text-slate-600 mb-1">Issue Category *</label>
+                        <select id="mtx-iss-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                            <option value="SCHEME_ISSUE">Issue in Schemes</option>
+                            <option value="TRANSFER_OUT">Transfer Out</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Commodity *</label>
+                        <select id="mtx-commodity-id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"></select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Bags *</label>
+                        <input id="mtx-bags" type="number" min="1" step="1" required placeholder="e.g. 500" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Weight (Qtls) *</label>
+                        <input id="mtx-weight" type="number" min="0.00001" step="0.00001" required placeholder="250.00000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Moisture %</label>
+                        <input id="mtx-moisture" type="number" min="0" max="40" step="0.01" placeholder="Optional" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Ref / RR / Lot / RO No.</label>
+                        <input id="mtx-ref" type="text" placeholder="Optional reference" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-600 mb-1">Party / Agency / Depot</label>
+                        <input id="mtx-party" type="text" placeholder="Optional name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-600 mb-1">Remarks</label>
+                    <input id="mtx-remarks" type="text" placeholder="e.g. Missing entry added by Admin" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-missing-tx')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">Save Missing Transaction</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -2379,22 +2530,47 @@
             setText('kpi-under-issue', activeStacks.filter(p => p.stackStatus === 'UNDER_ISSUE').length);
             setText('kpi-full', activeStacks.filter(p => p.stackStatus === 'FULL').length);
 
-            // AMCR Reminders
+            // AMCR Reminders & Pending Kill Alerts -> Top-Right Notification Button
             const prompts = activeStacks.filter(p => p.needsAmcrPrompt);
-            const alertBox = $('amcr-alerts-box');
-            if (alertBox) {
-                if (prompts.length) {
-                    alertBox.classList.remove('hidden');
-                    $('amcr-alerts-list').innerHTML = prompts.map(p =>
-                        `<div class="flex items-center justify-between gap-2">
-                            <span>• Stack <strong>${p.stackNo}</strong> (${p.commodityName}) — ${p.stackStatus === 'FULL' ? 'Stack is Full' : `Idle ${p.daysIdle} days`}, AMCR not fed yet.</span>
-                            ${getCurrentUserRole() !== 'Viewer' ? `<button onclick="openFeedAmcrModal('${p.id}')" class="px-2 py-0.5 rounded bg-amber-600 text-white text-[10px] font-bold">Feed AMCR</button>` : ''}
-                        </div>`
-                    ).join('');
-                } else {
-                    alertBox.classList.add('hidden');
-                }
+            const killReady = activeStacks.filter(p => p.canKill);
+            const totalNotifs = prompts.length + killReady.length;
+            const notifBadge = $('dash-notif-badge');
+            if (notifBadge) {
+                notifBadge.textContent = String(totalNotifs);
+                notifBadge.classList.toggle('hidden', totalNotifs === 0);
             }
+            const notifList = $('dash-notif-list');
+            if (notifList) {
+                const canActNotif = getCurrentUserRole() !== 'Viewer';
+                const items = [];
+                killReady.forEach(p => {
+                    items.push(`
+                        <div class="p-3.5 hover:bg-rose-50/50 flex items-start justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-rose-700">Ready for Kill: Stack ${p.stackNo}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">${p.commodityName} • Current Bal: ${fmtInt(p.currentBags)} Bags</div>
+                            </div>
+                            ${canActNotif ? `<button type="button" onclick="toggleNotifPanel(); openKillModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold shrink-0">Kill</button>` : ''}
+                        </div>`);
+                });
+                prompts.forEach(p => {
+                    items.push(`
+                        <div class="p-3.5 hover:bg-amber-50/50 flex items-start justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-amber-800">AMCR Pending: Stack ${p.stackNo}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">${p.commodityName} • ${p.stackStatus === 'FULL' ? 'Stack is Full' : `Idle ${p.daysIdle} days`}</div>
+                            </div>
+                            ${canActNotif ? `<button type="button" onclick="toggleNotifPanel(); openFeedAmcrModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[10px] font-bold shrink-0">Feed AMCR</button>` : ''}
+                        </div>`);
+                });
+                notifList.innerHTML = items.length
+                    ? items.join('')
+                    : `<div class="p-6 text-center text-slate-400 text-xs">No pending notifications or AMCR reminders.</div>`;
+            }
+
+            // Populate Shed Dropdown for Stack Transaction History Explorer
+            populateDashHistSheds();
+            renderDashStackHistory();
 
             // Stack Position Table
             const q = ($('dash-stack-filter')?.value || '').trim().toLowerCase();
@@ -2422,15 +2598,283 @@
                         ${statusBadgeHTML(p.stackStatus)}
                         ${p.canKill ? `<div class="text-[10px] font-bold text-rose-600 mt-0.5">Ready for Kill</div>` : ''}
                     </td>
-                    <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-1 sticky right-0 bg-white shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">
+                    <td class="px-4 py-2.5 text-center whitespace-nowrap sticky right-0 bg-white shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] space-x-1">
+                        ${isAdmin ? `<button onclick="openEditClosingModal('${p.id}')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">Edit Bal</button>` : ''}
                         ${p.canKill && canAct
                             ? `<button onclick="openKillModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Kill Stack</button>`
                             : (p.amcrPending && canAct
                                 ? `<button onclick="openFeedAmcrModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-bold">Feed AMCR</button>`
-                                : '')}
-                        ${isAdmin ? `<button onclick="openEditClosingModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">Edit Bal</button>` : (!p.canKill && !p.amcrPending ? '<span class="text-slate-400">-</span>' : '')}
+                                : (!isAdmin ? `<span class="text-slate-400">-</span>` : ''))}
                     </td>
                 </tr>`).join('') : `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400">No stacks found.</td></tr>`;
+        };
+
+        // Notification Button Toggle & Outside Click Close
+        window.toggleNotifPanel = (e) => {
+            if (e) e.stopPropagation();
+            const panel = $('dash-notif-panel');
+            if (!panel) return;
+            panel.classList.toggle('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        document.addEventListener('click', (e) => {
+            const panel = $('dash-notif-panel');
+            const btn = $('dash-notif-btn');
+            if (panel && !panel.classList.contains('hidden') && !panel.contains(e.target) && btn && !btn.contains(e.target)) {
+                panel.classList.add('hidden');
+            }
+        });
+
+        // Shed -> Stack Transaction History Explorer on Dashboard
+        function populateDashHistSheds() {
+            const shedSel = $('dash-hist-shed');
+            if (!shedSel) return;
+            const prevShed = shedSel.value;
+            const shedSet = new Set();
+            state.stacks.filter(s => s.status !== 'INACTIVE').forEach(st => {
+                const sh = getShed(st.shedId);
+                const code = sh ? (sh.code || sh.name) : extractShedCodeFromStackNo(st.stackNo);
+                if (code) shedSet.add(code);
+            });
+            const sheds = Array.from(shedSet).sort(compareStackNo);
+            shedSel.innerHTML = `<option value="">-- Select Shed --</option>` +
+                sheds.map(sh => `<option value="${sh}">Shed ${sh}</option>`).join('');
+            if (prevShed && sheds.includes(prevShed)) {
+                shedSel.value = prevShed;
+            }
+            populateDashHistStacks(shedSel.value);
+        }
+
+        function populateDashHistStacks(shedCode) {
+            const stSel = $('dash-hist-stack');
+            if (!stSel) return;
+            const prevStack = stSel.value;
+            if (!shedCode) {
+                stSel.innerHTML = `<option value="">-- Select Stack --</option>`;
+                stSel.disabled = true;
+                return;
+            }
+            const stacks = state.stacks
+                .filter(st => st.status !== 'INACTIVE')
+                .filter(st => {
+                    const sh = getShed(st.shedId);
+                    const code = sh ? (sh.code || sh.name) : extractShedCodeFromStackNo(st.stackNo);
+                    return code === shedCode;
+                })
+                .sort((a, b) => compareStackNo(a.stackNo, b.stackNo));
+            stSel.disabled = false;
+            stSel.innerHTML = `<option value="">-- Select Stack --</option>` +
+                stacks.map(st => `<option value="${st.id}">${st.stackNo}</option>`).join('');
+            if (prevStack && stacks.some(st => st.id === prevStack)) {
+                stSel.value = prevStack;
+            }
+        }
+
+        window.onDashHistShedChange = () => {
+            const shedCode = $('dash-hist-shed')?.value || '';
+            if ($('dash-hist-stack')) $('dash-hist-stack').value = '';
+            populateDashHistStacks(shedCode);
+            renderDashStackHistory();
+        };
+
+        window.renderDashStackHistory = () => {
+            const stackId = $('dash-hist-stack')?.value || '';
+            const sumEl = $('dash-hist-summary');
+            const wrapEl = $('dash-hist-table-wrap');
+            const addBtn = $('dash-hist-add-btn');
+            const tbody = $('dash-hist-tbody');
+            if (!sumEl || !wrapEl || !tbody) return;
+
+            if (!stackId) {
+                sumEl.classList.add('hidden');
+                wrapEl.classList.add('hidden');
+                if (addBtn) addBtn.classList.add('hidden');
+                return;
+            }
+
+            if (addBtn) addBtn.classList.toggle('hidden', !isCurrentUserAdmin());
+            const pos = computeStackPositions().find(p => p.id === stackId);
+            const events = [];
+            state.opening_balances.filter(o => o.stackId === stackId).forEach(o => {
+                events.push({
+                    kind: 'OPENING', date: o.date || '', ts: o.createdAt || '',
+                    label: 'Opening Balance', badge: 'bg-slate-200 text-slate-800',
+                    comm: getCommodity(o.commodityId)?.name || '-',
+                    details: 'Initial Opening Stock',
+                    inBags: int(o.bags), outBags: 0, wt: num(o.weightQtls)
+                });
+            });
+            state.transactions.filter(t => t.stackId === stackId).forEach(t => {
+                const isProc = isProcurementReceipt(t);
+                const isRec = t.type === 'RECEIPT';
+                const isIss = t.type === 'ISSUE';
+                const isMu = t.type === 'MADE_UP';
+                const isAdj = t.type === 'BALANCE_ADJ';
+                let label = t.head || t.type;
+                let badge = 'bg-slate-100 text-slate-700';
+                let details = t.remarks || '';
+                if (isRec) {
+                    label = isProc ? 'Receipt (Procurement)' : 'Receipt (Transfer In)';
+                    badge = isProc ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700';
+                    details = isProc
+                        ? `${t.agency || ''} ${t.mandi ? '/ ' + t.mandi : ''}${t.lotNo ? ' • Lot: ' + t.lotNo : ''}`
+                        : `${t.movementMode || ''} ${t.fromDepot ? 'from ' + t.fromDepot : ''}${t.rrNo ? ' • RR: ' + t.rrNo : ''}`;
+                } else if (isIss) {
+                    label = t.issueType === 'SCHEME_ISSUE' ? 'Issue (Scheme)' : 'Issue (Transfer Out)';
+                    badge = t.issueType === 'SCHEME_ISSUE' ? 'bg-purple-50 text-purple-700' : 'bg-rose-50 text-rose-700';
+                    details = t.issueType === 'SCHEME_ISSUE'
+                        ? `RO: ${t.roNo || '-'} • ${t.party || ''}`
+                        : `${t.movementMode || ''} ${t.toDepot ? 'to ' + t.toDepot : ''}${t.rrNo ? ' • RR: ' + t.rrNo : ''}`;
+                } else if (isMu) {
+                    badge = 'bg-amber-50 text-amber-800';
+                } else if (isAdj) {
+                    badge = 'bg-indigo-50 text-indigo-700';
+                }
+                if (t.remarks && !details.includes(t.remarks)) details = `${details ? details + ' • ' : ''}${t.remarks}`;
+                events.push({
+                    kind: t.type, date: t.date || '', ts: t.createdAt || '',
+                    label, badge, comm: getCommodity(t.commodityId)?.name || '-',
+                    details: details || '-',
+                    inBags: (isRec || isMu || (isAdj && int(t.bags) > 0)) ? Math.abs(int(t.bags)) : 0,
+                    outBags: (isIss || (isAdj && int(t.bags) < 0)) ? Math.abs(int(t.bags)) : 0,
+                    wt: isIss ? -num(t.weightQtls) : num(t.weightQtls)
+                });
+            });
+            state.stack_kills.filter(k => k.stackId === stackId).forEach(k => {
+                events.push({
+                    kind: 'KILL', date: k.killDate || '', ts: k.createdAt || '',
+                    label: 'Stack Kill', badge: 'bg-rose-600 text-white',
+                    comm: k.commodityName || '-',
+                    details: `Loss: ${fmtQtls(k.storageLossQtls)} | Gain: ${fmtQtls(k.storageGainQtls)}${k.remarks ? ' • ' + k.remarks : ''}`,
+                    inBags: 0, outBags: 0, wt: 0
+                });
+            });
+
+            events.sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.ts || '').localeCompare(b.ts || ''));
+
+            let balBags = 0, balWt = 0;
+            const rowsHtml = events.map(ev => {
+                if (ev.kind === 'KILL') { balBags = 0; balWt = 0; }
+                else { balBags += ev.inBags - ev.outBags; balWt += ev.wt; }
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-2 whitespace-nowrap font-medium">${ev.date || '-'}</td>
+                        <td class="px-4 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ev.badge}">${ev.label}</span></td>
+                        <td class="px-4 py-2">${ev.comm}</td>
+                        <td class="px-4 py-2 text-slate-600">${ev.details}</td>
+                        <td class="px-4 py-2 text-right font-semibold text-emerald-700">${ev.inBags ? fmtInt(ev.inBags) : '-'}</td>
+                        <td class="px-4 py-2 text-right font-semibold text-rose-700">${ev.outBags ? fmtInt(ev.outBags) : '-'}</td>
+                        <td class="px-4 py-2 text-right font-bold text-slate-900">${fmtInt(balBags)}</td>
+                        <td class="px-4 py-2 text-right font-medium ${ev.wt < 0 ? 'text-rose-700' : 'text-indigo-700'}">${ev.wt !== 0 ? fmtQtls(Math.abs(ev.wt)) : '-'}</td>
+                        <td class="px-4 py-2 text-right font-bold text-indigo-800">${fmtQtls(balWt)}</td>
+                    </tr>`;
+            }).join('');
+
+            sumEl.innerHTML = `
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="font-extrabold text-indigo-900">Stack ${pos?.stackNo || ''}</span>
+                    <span class="text-slate-600">Commodity: <b>${pos?.commodityName || '-'}</b></span>
+                    <span class="text-slate-600">Transactions: <b>${events.length}</b></span>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 font-bold">
+                    <span class="text-slate-900">Closing Bags: ${fmtInt(pos?.currentBags || 0)}</span>
+                    <span class="text-indigo-700">Closing Wt: ${fmtQtls(pos?.currentWeightQtls || 0)} Qtls</span>
+                    ${pos ? statusBadgeHTML(pos.stackStatus) : ''}
+                </div>`;
+            tbody.innerHTML = rowsHtml || `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No transactions recorded for this stack yet.</td></tr>`;
+            sumEl.classList.remove('hidden');
+            wrapEl.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        // Admin-Only: Add Missing Transaction (Receipt / Issue) for Selected Stack
+        window.openMissingTxModal = () => {
+            if (!isCurrentUserAdmin()) {
+                showToast('Only Admin can add missing transactions.', 'error');
+                return;
+            }
+            const stackId = $('dash-hist-stack')?.value || '';
+            const pos = computeStackPositions().find(p => p.id === stackId);
+            if (!pos) { showToast('Please select a Shed and Stack first.', 'warn'); return; }
+            $('mtx-stack-id').value = pos.id;
+            setText('mtx-stack-label', `Stack ${pos.stackNo} (${pos.shedName}) • Posts to Receipt/Issue & Reports`);
+            $('mtx-date').value = todayStr();
+            $('mtx-type').value = 'RECEIPT';
+            $('mtx-commodity-id').innerHTML = state.commodities.map(c => `<option value="${c.id}">${c.name}${c.variety ? ` (${c.variety})` : ''}</option>`).join('');
+            if (pos.commodityId) $('mtx-commodity-id').value = pos.commodityId;
+            $('mtx-bags').value = '';
+            $('mtx-weight').value = '';
+            $('mtx-moisture').value = '';
+            $('mtx-ref').value = '';
+            $('mtx-party').value = '';
+            $('mtx-remarks').value = '';
+            toggleMissingTxFields();
+            $('modal-missing-tx').classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.toggleMissingTxFields = () => {
+            const isRec = $('mtx-type')?.value === 'RECEIPT';
+            $('mtx-rec-sub-wrap')?.classList.toggle('hidden', !isRec);
+            $('mtx-iss-sub-wrap')?.classList.toggle('hidden', isRec);
+        };
+
+        window.saveMissingTx = async (e) => {
+            e.preventDefault();
+            if (!isCurrentUserAdmin()) return;
+            const stackId = $('mtx-stack-id').value;
+            const pos = computeStackPositions().find(p => p.id === stackId);
+            const type = $('mtx-type').value;
+            const date = $('mtx-date').value || todayStr();
+            const commodityId = $('mtx-commodity-id').value || pos?.commodityId || '';
+            const bags = int($('mtx-bags').value);
+            const weightQtls = num($('mtx-weight').value);
+            const mRaw = $('mtx-moisture').value.trim();
+            const moisture = mRaw !== '' ? num(mRaw) : null;
+            const ref = $('mtx-ref').value.trim();
+            const party = $('mtx-party').value.trim();
+            const remarks = $('mtx-remarks').value.trim() || 'Missing transaction added from Dashboard';
+
+            if (!commodityId) { showToast('Select a Commodity.', 'error'); return; }
+            if (type === 'RECEIPT' && pos && pos.stackStatus !== 'VACANT' && pos.commodityId && pos.commodityId !== commodityId) {
+                const storedName = getCommodity(pos.commodityId)?.name || pos.commodityName;
+                showToast(`Commodity mismatch! Stack ${pos.stackNo} holds "${storedName}".`, 'error');
+                return;
+            }
+
+            let payload;
+            if (type === 'RECEIPT') {
+                const receiptType = $('mtx-rec-type').value;
+                payload = {
+                    type: 'RECEIPT', receiptType,
+                    head: receiptType === 'PROCUREMENT' ? 'Procurement' : 'Transfer In',
+                    date, stackId, commodityId, bags, weightQtls, moisture, remarks,
+                    agency: receiptType === 'PROCUREMENT' ? party : '',
+                    mandi: receiptType === 'PROCUREMENT' ? party : '',
+                    lotNo: receiptType === 'PROCUREMENT' ? ref : '',
+                    movementMode: receiptType === 'MOVEMENT' ? 'By Road' : '',
+                    fromDepot: receiptType === 'MOVEMENT' ? party : '',
+                    rrNo: receiptType === 'MOVEMENT' ? ref : ''
+                };
+            } else {
+                const issueType = $('mtx-iss-type').value;
+                payload = {
+                    type: 'ISSUE', issueType,
+                    head: issueType === 'SCHEME_ISSUE' ? 'Issue in Schemes' : 'Transfer Out',
+                    date, stackId, commodityId, bags, weightQtls, moisture, remarks,
+                    roNo: issueType === 'SCHEME_ISSUE' ? ref : '',
+                    party: issueType === 'SCHEME_ISSUE' ? party : '',
+                    toDepot: issueType === 'TRANSFER_OUT' ? party : '',
+                    rrNo: issueType === 'TRANSFER_OUT' ? ref : '',
+                    movementMode: issueType === 'TRANSFER_OUT' ? 'By Road' : ''
+                };
+            }
+
+            await dbAdd('transactions', payload);
+            closeModal('modal-missing-tx');
+            renderDashStackHistory();
+            showToast(`Missing ${type === 'RECEIPT' ? 'Receipt' : 'Issue'} added to Stack ${pos?.stackNo || ''} & synced to Reports!`);
         };
 
         // Admin: Edit Closing Balance of a Stack
