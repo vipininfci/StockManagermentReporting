@@ -270,7 +270,7 @@
                                     <th class="px-4 py-3 text-right">Current Wt (Qtls)</th>
                                     <th class="px-4 py-3">AMCR / AMCI</th>
                                     <th class="px-4 py-3">Status / Condition</th>
-                                    <th class="px-4 py-3 text-center">Action</th>
+                                    <th class="px-4 py-3 text-center sticky right-0 bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">Action</th>
                                 </tr>
                             </thead>
                             <tbody id="dash-stack-tbody" class="divide-y divide-slate-100"></tbody>
@@ -2422,7 +2422,7 @@
                         ${statusBadgeHTML(p.stackStatus)}
                         ${p.canKill ? `<div class="text-[10px] font-bold text-rose-600 mt-0.5">Ready for Kill</div>` : ''}
                     </td>
-                    <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-1">
+                    <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-1 sticky right-0 bg-white shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">
                         ${p.canKill && canAct
                             ? `<button onclick="openKillModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Kill Stack</button>`
                             : (p.amcrPending && canAct
@@ -3183,11 +3183,37 @@
                             }
                         });
                     } else {
-                        const catRaw = String(norm.issuecategory || norm.type || 'TRANSFER_OUT').trim().toUpperCase();
-                        const issueType = catRaw.includes('SCHEME') ? 'SCHEME_ISSUE' : 'TRANSFER_OUT';
-                        const roNo = String(norm.releaseorderno || norm.rono || '').trim();
-                        const ro = state.release_orders.find(x => (x.roNo || '').toLowerCase() === roNo.toLowerCase());
-                        if (issueType === 'SCHEME_ISSUE' && !ro) errors.push('RO not found');
+                        const catRaw = String(
+                            norm.issuecategory || norm.issuetype || norm.issuehead ||
+                            norm.head || norm.category || norm.type || norm.source || ''
+                        ).trim().toUpperCase();
+                        const roNo = String(
+                            norm.releaseorderno || norm.releaseordernumber || norm.ronumber ||
+                            norm.rono || norm.ro || ''
+                        ).trim();
+                        const toDepotVal = String(norm.todepot || norm.depotto || '').trim();
+                        const schemeVal = String(norm.scheme || norm.schemename || '').trim();
+                        const partyVal = String(norm.party || norm.partyname || norm.dfmo || '').trim();
+
+                        const ro = roNo
+                            ? state.release_orders.find(x => String(x.roNo || '').trim().toLowerCase() === roNo.toLowerCase())
+                            : null;
+
+                        const hasSchemeExplicit = catRaw.includes('SCHEME') || catRaw.includes('RO') || catRaw.includes('NFSA') || catRaw.includes('OMSS') || catRaw.includes('SALE');
+                        const hasTransferExplicit = catRaw.includes('TRANSFER') || catRaw.includes('MOV') || catRaw.includes('DEPOT') || catRaw.includes('RAKE') || catRaw.includes('ROAD');
+
+                        let issueType = 'TRANSFER_OUT';
+                        if (hasSchemeExplicit) {
+                            issueType = 'SCHEME_ISSUE';
+                        } else if (hasTransferExplicit) {
+                            issueType = 'TRANSFER_OUT';
+                        } else if ((roNo || schemeVal || partyVal) && !toDepotVal) {
+                            issueType = 'SCHEME_ISSUE';
+                        } else if (!catRaw && !toDepotVal) {
+                            issueType = $('tx-issue-type')?.value === 'SCHEME_ISSUE' ? 'SCHEME_ISSUE' : 'TRANSFER_OUT';
+                        }
+
+                        if (issueType === 'SCHEME_ISSUE' && !ro) errors.push(roNo ? `RO "${roNo}" not found` : 'RO No. required');
                         let autoMadeUp = 0;
                         if (pos) {
                             if (bags > pos.currentBags) {
@@ -3203,10 +3229,13 @@
                             payload: {
                                 type: 'ISSUE', issueType, head: issueType === 'SCHEME_ISSUE' ? 'Issue in Schemes' : 'Transfer Out',
                                 date, stackId: pos?.id || '', stackNo, commodityId: pos?.commodityId || '',
-                                movementMode: String(norm.movementmode || 'By Road'),
-                                rrNo: String(norm.rrnochallanno || norm.rrno || norm.challanno || ''),
-                                toDepot: String(norm.todepot || ''),
-                                roId: ro?.id || '', roNo: ro?.roNo || roNo, party: ro?.party || '', scheme: ro?.scheme || '',
+                                movementMode: issueType === 'TRANSFER_OUT' ? String(norm.movementmode || 'By Road') : '',
+                                rrNo: issueType === 'TRANSFER_OUT' ? String(norm.rrnochallanno || norm.rrno || norm.challanno || '') : '',
+                                toDepot: issueType === 'TRANSFER_OUT' ? toDepotVal : '',
+                                roId: issueType === 'SCHEME_ISSUE' ? (ro?.id || '') : '',
+                                roNo: issueType === 'SCHEME_ISSUE' ? (ro?.roNo || roNo) : '',
+                                party: issueType === 'SCHEME_ISSUE' ? (ro?.party || partyVal) : '',
+                                scheme: issueType === 'SCHEME_ISSUE' ? (ro?.scheme || schemeVal) : '',
                                 bags, weightQtls, moisture, vehicleNo
                             }
                         });
@@ -3217,18 +3246,21 @@
                 $('daily-excel-thead').innerHTML = `<tr><th class="px-3 py-2">Date</th><th class="px-3 py-2">Stack</th><th class="px-3 py-2">Type</th><th class="px-3 py-2">Details</th><th class="px-3 py-2 text-right">Bags</th><th class="px-3 py-2 text-right">Weight (Qtls)</th><th class="px-3 py-2">Status</th></tr>`;
                 $('daily-excel-tbody').innerHTML = parsed.map(p => {
                     const d = p.payload;
+                    const badgeCls = d.type === 'RECEIPT'
+                        ? (d.receiptType === 'PROCUREMENT' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700')
+                        : (d.issueType === 'SCHEME_ISSUE' ? 'bg-purple-50 text-purple-700' : 'bg-rose-50 text-rose-700');
                     const det = d.type === 'RECEIPT'
                         ? (d.receiptType === 'PROCUREMENT'
                             ? `${d.agency || '-'} / ${d.mandi || '-'}${d.lotNo ? ` • Lot: ${d.lotNo}` : ''}`
                             : `${d.movementMode || ''} ${d.fromDepot ? `from ${d.fromDepot}` : ''}${d.rrNo ? ` • RR: ${d.rrNo}` : ''}`)
                         : (d.issueType === 'SCHEME_ISSUE'
-                            ? `RO: ${d.roNo || '-'} • ${d.party || ''}`
-                            : `${d.movementMode || ''} ${d.toDepot ? `to ${d.toDepot}` : ''}`);
+                            ? `RO: ${d.roNo || '-'} • ${d.party || ''}${d.scheme ? ` (${d.scheme})` : ''}`
+                            : `${d.movementMode || ''} ${d.toDepot ? `to ${d.toDepot}` : ''}${d.rrNo ? ` • RR: ${d.rrNo}` : ''}`);
                     return `
                     <tr>
                         <td class="px-3 py-1.5 whitespace-nowrap">${d.date}</td>
                         <td class="px-3 py-1.5 font-bold">${d.stackNo}</td>
-                        <td class="px-3 py-1.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.receiptType === 'PROCUREMENT' ? 'bg-emerald-50 text-emerald-700' : 'bg-blue-50 text-blue-700'}">${d.head}</span></td>
+                        <td class="px-3 py-1.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${d.head}</span></td>
                         <td class="px-3 py-1.5 text-slate-600">${det}</td>
                         <td class="px-3 py-1.5 text-right font-bold">${fmtInt(d.bags)}</td>
                         <td class="px-3 py-1.5 text-right">${fmtQtls(d.weightQtls)}</td>
