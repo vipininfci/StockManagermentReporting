@@ -1471,7 +1471,7 @@
                                     <option value="ALL">All Sheds</option>
                                 </select>
                                 <input id="pv-rep-search" type="text" oninput="renderPVReport()" placeholder="Filter Stack..." class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs w-36">
-                                <button type="button" onclick="exportPVCSV()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export CSV</button>
+                                <button type="button" onclick="exportPVCSV()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel</button>
                                 <button type="button" onclick="window.print()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Print A4</button>
                             </div>
                         </div>
@@ -5625,18 +5625,77 @@
         };
 
         window.exportPVCSV = () => {
-            const stacks = getPVActiveStacks();
+            const allStacks = getPVActiveStacks();
+            const shedFilter = $('pv-rep-shed')?.value || 'ALL';
+            const q = ($('pv-rep-search')?.value || '').trim().toLowerCase();
+            const stacks = allStacks.filter(s =>
+                (shedFilter === 'ALL' || s.shedName === shedFilter) &&
+                (!q || `${s.stackNo} ${s.commodity}`.toLowerCase().includes(q)) &&
+                (state.pvReportTab !== 'counting' || s.countedBags > 0)
+            );
             if (!stacks.length) { showToast('No PV stacks to export.', 'warn'); return; }
-            const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-            const lines = [['Shed', 'Stack No.', 'Commodity', 'Date of Storage', 'Book Bags (Godown)', 'Counted Bags', 'Variance'].map(esc).join(',')];
-            stacks.forEach(s => lines.push([s.shedName, s.stackNo, s.commodity, s.dateOfStorage, s.bookBags, s.countedBags, s.variance].map(esc).join(',')));
-            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `PV_Stack_Counting_${todayStr()}.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
+
+            const godownName = $('pv-meta-godown')?.value || 'SWC Fatehpur';
+            const repDate = $('pv-meta-date')?.value || todayStr();
+            const aoa = [];
+            const merges = [];
+
+            aoa.push([`Godown: ${godownName} | Report Date: ${repDate}`, '', '', '', '', '', '']);
+            merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } });
+            aoa.push([]);
+
+            stacks.forEach(s => {
+                // Header banner row matching screenshot
+                const headRowIdx = aoa.length;
+                aoa.push([
+                    `Shed: ${s.shedName}  |  Stack: ${s.stackNo}  |  Commodity: ${s.commodity}  |  Date of Storage: ${s.dateOfStorage || '-'}`,
+                    '', '', '', '', '', ''
+                ]);
+                merges.push({ s: { r: headRowIdx, c: 0 }, e: { r: headRowIdx, c: 6 } });
+
+                // Column header row
+                aoa.push(['#', 'Blocks', 'Stack Plan', 'Height', 'Loose', 'Counting', 'Total']);
+
+                // Counting rows
+                const rows = Array.isArray(s.rows) ? s.rows : [];
+                rows.forEach((r, i) => {
+                    const c = calcPVRow(r);
+                    aoa.push([
+                        i + 1,
+                        c.blocks,
+                        `${c.planExpr} (= ${fmtInt(c.planSum)})`,
+                        c.height,
+                        c.loose,
+                        c.formula,
+                        c.total
+                    ]);
+                });
+
+                // Subtotal row
+                const totRowIdx = aoa.length;
+                aoa.push(['Stack Total Counted Bags:', '', '', '', '', '', s.countedBags]);
+                merges.push({ s: { r: totRowIdx, c: 0 }, e: { r: totRowIdx, c: 5 } });
+
+                // Spacer row between stacks
+                aoa.push([]);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            ws['!merges'] = merges;
+            ws['!cols'] = [
+                { wch: 6 },  // #
+                { wch: 10 }, // Blocks
+                { wch: 18 }, // Stack Plan
+                { wch: 10 }, // Height
+                { wch: 10 }, // Loose
+                { wch: 28 }, // Counting
+                { wch: 12 }  // Total
+            ];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'PV_Counting_Sheet');
+            XLSX.writeFile(wb, `PV_Counting_Sheet_${repDate}.xlsx`);
+            showToast('PV Counting Sheet exported to Excel (.xlsx)!');
         };
 
         if (window.lucide) lucide.createIcons();
