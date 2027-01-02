@@ -259,8 +259,8 @@
                     </div>
                 </div>
 
-                <!-- Rice & Wheat RO Summary + Monthly Loss % -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Rice & Wheat RO Summary + Monthly Loss & Gain % -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                     <!-- Rice RO Summary -->
                     <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
                         <div class="flex items-center justify-between">
@@ -306,6 +306,22 @@
                         <div class="flex items-baseline justify-between text-xs">
                             <span class="text-slate-500 font-medium">Loss %:</span>
                             <span id="kpi-monthly-loss-pct" class="text-sm font-extrabold text-rose-700">0.00%</span>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Storage Gain (Resets Every Month) -->
+                    <div class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-emerald-700 uppercase tracking-wide">Monthly Storage Gain</span>
+                            <span id="kpi-monthly-gain-label" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">This Month</span>
+                        </div>
+                        <div class="flex items-baseline justify-between text-xs pt-1 border-t border-emerald-100">
+                            <span class="text-slate-500 font-medium">Gain Quantity:</span>
+                            <span id="kpi-monthly-gain-qty" class="font-extrabold text-emerald-600">0.00000 Qtls</span>
+                        </div>
+                        <div class="flex items-baseline justify-between text-xs">
+                            <span class="text-slate-500 font-medium">Gain %:</span>
+                            <span id="kpi-monthly-gain-pct" class="text-sm font-extrabold text-emerald-700">0.00%</span>
                         </div>
                     </div>
                 </div>
@@ -2582,18 +2598,14 @@
                 }
             });
             setText('kpi-ro-rice-total', `${fmtQtls(riceRoTot)} Qtls`);
-            setText('kpi-ro-rice-bal', `${fmtQtls(riceRoTot - riceRoLifted)} Qtls`);
-            setText('kpi-ro-wheat-total', `${fmtQtls(wheatRoTot)} Qtls`);
-            setText('kpi-ro-wheat-bal', `${fmtQtls(wheatRoTot - wheatRoLifted)} Qtls`);
-
-            // Monthly Storage Loss & Loss % (Resets every calendar month)
+            // Monthly Storage Loss & Gain (Resets every calendar month)
             const curYM = todayStr().slice(0, 7); // YYYY-MM
             const curMonthLabel = new Date(todayStr() + 'T00:00:00').toLocaleString('en-IN', { month: 'short', year: 'numeric' });
             const monthKills = state.stack_kills.filter(k => String(k.killDate || '').slice(0, 7) === curYM);
-            let monthLossQty = 0, monthRecQty = 0;
+            let monthLossQty = 0, monthGainQty = 0, monthRecQty = 0;
             monthKills.forEach(k => {
-                const lossVal = num(k.storageLossQtls);
-                monthLossQty += lossVal;
+                monthLossQty += num(k.storageLossQtls);
+                monthGainQty += num(k.storageGainQtls);
                 let recVal = num(k.receiptWeightQtls);
                 if (recVal <= 0 && k.stackId) {
                     const obWt = state.opening_balances.filter(o => o.stackId === k.stackId).reduce((s, o) => s + num(o.weightQtls), 0);
@@ -2603,9 +2615,13 @@
                 monthRecQty += recVal;
             });
             const monthLossPct = monthRecQty > 0 ? (monthLossQty / monthRecQty) * 100 : 0;
+            const monthGainPct = monthRecQty > 0 ? (monthGainQty / monthRecQty) * 100 : 0;
             setText('kpi-monthly-loss-label', curMonthLabel);
             setText('kpi-monthly-loss-qty', `${fmtQtls(monthLossQty)} Qtls`);
             setText('kpi-monthly-loss-pct', `${monthLossPct.toFixed(2)}%`);
+            setText('kpi-monthly-gain-label', curMonthLabel);
+            setText('kpi-monthly-gain-qty', `${fmtQtls(monthGainQty)} Qtls`);
+            setText('kpi-monthly-gain-pct', `${monthGainPct.toFixed(2)}%`);
 
             // AMCR Reminders & Pending Kill Alerts -> Top-Right Notification Button
             const prompts = activeStacks.filter(p => p.needsAmcrPrompt);
