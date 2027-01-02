@@ -1999,6 +1999,7 @@
             pv_counts: [],
             drSelectedPhotoFile: null,
             drExistingPhotoUrl: '',
+            drLastCommodityId: '',
             unsubs: [],
             openingParsedRows: [],
             dailyParsedRows: [],
@@ -4837,18 +4838,14 @@
             reader.readAsDataURL(file);
         };
 
-        async function uploadDrPhotoIfAny(lotNumber) {
-            if (!state.drSelectedPhotoFile) return state.drExistingPhotoUrl || '';
-            if (!state.demoMode && storage) {
-                try {
-                    const sRef = storageRef(storage, `challans_kms_2026_27/${lotNumber}_${Date.now()}_${state.drSelectedPhotoFile.name}`);
-                    await uploadBytes(sRef, state.drSelectedPhotoFile);
-                    return await getDownloadURL(sRef);
-                } catch (err) {
-                    console.warn('Storage upload fallback:', err);
-                }
+        function getDrLastCommodityId() {
+            if (state.drLastCommodityId && state.commodities.some(c => c.id === state.drLastCommodityId)) {
+                return state.drLastCommodityId;
             }
-            return '';
+            const latestWithComm = [...state.dumping_entries]
+                .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+                .find(e => e.commodityId && state.commodities.some(c => c.id === e.commodityId));
+            return latestWithComm ? latestWithComm.commodityId : '';
         }
 
         window.saveDrStage1 = async (e) => {
@@ -4860,16 +4857,20 @@
                 const lotNumber = $('dr-lot-no').value.trim().toUpperCase();
                 const editId = $('dr-edit-id').value;
                 const photoUrl = await uploadDrPhotoIfAny(lotNumber);
+                const selectedCommId = $('dr-commodity-id').value || '';
                 const payload = {
                     lotNumber,
                     challanBags: int($('dr-challan-bags').value),
                     truckNumber: $('dr-truck-no').value.trim().toUpperCase(),
-                    commodityId: $('dr-commodity-id').value || '',
+                    commodityId: selectedCommId,
                     agency: $('dr-agency').value,
                     riceMill: $('dr-mill').value,
                     challanPhotoUrl: photoUrl,
                     updatedBy: state.user?.email || ADMIN_EMAIL
                 };
+                if (selectedCommId) {
+                    state.drLastCommodityId = selectedCommId;
+                }
                 if (!editId) {
                     Object.assign(payload, {
                         stage: 'Pending Dumping', dumpingDate: '', stackNumber: '', gunnyBreakdown: {}, totalDumpedBags: 0,
@@ -4917,238 +4918,9 @@
             $('dr-photo-preview-wrap')?.classList.add('hidden');
             state.drSelectedPhotoFile = null;
             state.drExistingPhotoUrl = '';
-        };
-
-        window.openDrStage2 = (id) => {
-            const item = state.dumping_entries.find(e => e.id === id);
-            if (!item) return;
-            switchDumpingSubTab('stage2');
-            $('dr-s2-doc-id').value = item.id;
-            setText('dr-s2-lot-title', item.lotNumber);
-            setText('dr-s2-lot-meta', `Agency: ${item.agency} | Rice Mill: ${item.riceMill} | Truck: ${item.truckNumber || '-'} | Challan Bags: ${item.challanBags || 0}`);
-            setText('dr-s2-challan-ref', item.challanBags || 0);
-            $('dr-s2-date').value = item.dumpingDate || todayStr();
-            $('dr-s2-stack').value = item.stackNumber || '';
-            const breakdown = item.gunnyBreakdown || {};
-            $('dr-s2-crop-cbs').innerHTML = DR_GUNNY_CROPS.map(c => `
-                <label class="inline-flex items-center gap-1.5 bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                    <input type="checkbox" value="${c}" class="dr-gunny-cb rounded text-indigo-600" ${Object.prototype.hasOwnProperty.call(breakdown, c) ? 'checked' : ''} onchange="renderDrGunnyInputs()">
-                    <span>${c}</span>
-                </label>`).join('');
-            renderDrGunnyInputs(breakdown);
-            $('dr-s2-card').classList.remove('hidden');
-            $('dr-s2-card').scrollIntoView({ behavior: 'smooth' });
-        };
-
-        window.closeDrStage2 = () => {
-            $('dr-s2-card')?.classList.add('hidden');
-            $('dr-s2-gunny-inputs').innerHTML = '';
-        };
-
-        window.renderDrGunnyInputs = (prefill = {}) => {
-            const wrap = $('dr-s2-gunny-inputs');
-            const current = {};
-            wrap.querySelectorAll('input[data-crop]').forEach(i => { current[i.dataset.crop] = i.value; });
-            const checked = Array.from(document.querySelectorAll('.dr-gunny-cb:checked')).map(c => c.value);
-            wrap.innerHTML = checked.map(c => {
-                const val = prefill[c] !== undefined ? prefill[c] : (current[c] || '');
-                return `<div class="bg-white p-2 rounded-lg border border-indigo-200">
-                    <label class="block text-[10px] font-bold text-indigo-900 mb-1">${c} Bags *</label>
-                    <input type="number" min="1" required data-crop="${c}" value="${val}" oninput="updateDrS2Total()" class="w-full px-2 py-1 rounded border border-slate-300 text-xs font-bold">
-                </div>`;
-            }).join('');
-            updateDrS2Total();
-        };
-
-        window.updateDrS2Total = () => {
-            let tot = 0;
-            document.querySelectorAll('#dr-s2-gunny-inputs input[data-crop]').forEach(i => { tot += int(i.value); });
-            setText('dr-s2-total-bags', fmtInt(tot));
-        };
-
-        window.saveDrStage2 = async (e) => {
-            e.preventDefault();
-            const docId = $('dr-s2-doc-id').value;
-            const stackNumber = formatStackNo11A11($('dr-s2-stack').value);
-            if (!STACK_11A11_REGEX.test(stackNumber)) { showToast('Enter a valid Stack Number in 11A11 format (e.g. 04A12).', 'error'); return; }
-            const inputs = Array.from(document.querySelectorAll('#dr-s2-gunny-inputs input[data-crop]'));
-            if (!inputs.length) { showToast('Select at least one Gunny Crop and enter bag count.', 'warn'); return; }
-            const gunnyBreakdown = {};
-            let totalDumpedBags = 0;
-            inputs.forEach(i => { const c = int(i.value); gunnyBreakdown[i.dataset.crop] = c; totalDumpedBags += c; });
-            await dbUpdate('dumping_entries', docId, {
-                dumpingDate: $('dr-s2-date').value || todayStr(), stackNumber, gunnyBreakdown, totalDumpedBags,
-                stage: 'Pending QC & Weight', updatedBy: state.user?.email || ADMIN_EMAIL
-            });
-            closeDrStage2();
-            showToast('Physical dumping saved! Lot moved to Stage 3 (Final Weight & QC).');
-        };
-
-        window.finalizeDrStage3 = async (id) => {
-            const item = state.dumping_entries.find(e => e.id === id);
-            if (!item) return;
-            const wtVal = $(`dr_s3_wt_${id}`)?.value.trim();
-            const dateVal = $(`dr_s3_date_${id}`)?.value;
-            const moistVal = $(`dr_s3_moist_${id}`)?.value.trim();
-            const resVal = $(`dr_s3_res_${id}`)?.value;
-            if (!wtVal || !dateVal || !moistVal || !resVal) {
-                showToast('Fill Final Weight, Analysis Date, Moisture %, and Result before submitting.', 'warn');
-                return;
-            }
-            const updates = {
-                finalWeight: num(wtVal), analysisDate: dateVal, moistureContent: num(moistVal),
-                qcResult: resVal, stage: 'Completed', updatedBy: state.user?.email || ADMIN_EMAIL
-            };
-            await dbUpdate('dumping_entries', id, updates);
-            if (resVal === 'Accepted') await syncAcceptedLotToGodown(id, { ...item, ...updates });
-            else showToast(`Lot ${item.lotNumber} marked as Rejected.`);
-        };
-
-        window.openDrFullEdit = (id) => {
-            if (!isCurrentUserAdmin()) return;
-            const item = state.dumping_entries.find(e => e.id === id);
-            if (!item) return;
-            switchDumpingSubTab('register');
-            $('dr-fe-id').value = item.id;
-            setText('dr-fe-title', item.lotNumber);
-            $('dr-fe-lot').value = item.lotNumber || '';
-            $('dr-fe-cbags').value = item.challanBags || 0;
-            $('dr-fe-agency').value = item.agency || '';
-            $('dr-fe-mill').value = item.riceMill || '';
-            $('dr-fe-truck').value = item.truckNumber || '';
-            $('dr-fe-ddate').value = item.dumpingDate || '';
-            $('dr-fe-stack').value = item.stackNumber || '';
-            $('dr-fe-comm').value = item.commodityId || '';
-            $('dr-fe-dbags').value = item.totalDumpedBags || 0;
-            $('dr-fe-wt').value = item.finalWeight !== '' && item.finalWeight != null ? item.finalWeight : '';
-            $('dr-fe-adate').value = item.analysisDate || '';
-            $('dr-fe-moist').value = item.moistureContent !== '' && item.moistureContent != null ? item.moistureContent : '';
-            $('dr-fe-result').value = item.qcResult || '';
-            $('dr-fe-stage').value = item.stage || 'Pending Dumping';
-            $('dr-fe-card').classList.remove('hidden');
-            $('dr-fe-card').scrollIntoView({ behavior: 'smooth' });
-        };
-
-        window.closeDrFullEdit = () => { $('dr-fe-card')?.classList.add('hidden'); };
-
-        window.saveDrFullEdit = async (e) => {
-            e.preventDefault();
-            if (!isCurrentUserAdmin()) return;
-            const id = $('dr-fe-id').value;
-            const prev = state.dumping_entries.find(x => x.id === id);
-            if (!prev) return;
-            const wtRaw = $('dr-fe-wt').value.trim();
-            const mRaw = $('dr-fe-moist').value.trim();
-            const updates = {
-                lotNumber: $('dr-fe-lot').value.trim().toUpperCase(),
-                challanBags: int($('dr-fe-cbags').value),
-                agency: $('dr-fe-agency').value,
-                riceMill: $('dr-fe-mill').value,
-                truckNumber: $('dr-fe-truck').value.trim().toUpperCase(),
-                dumpingDate: $('dr-fe-ddate').value,
-                stackNumber: $('dr-fe-stack').value.trim() ? formatStackNo11A11($('dr-fe-stack').value) : '',
-                commodityId: $('dr-fe-comm').value || '',
-                totalDumpedBags: int($('dr-fe-dbags').value),
-                finalWeight: wtRaw !== '' ? num(wtRaw) : '',
-                analysisDate: $('dr-fe-adate').value,
-                moistureContent: mRaw !== '' ? num(mRaw) : '',
-                qcResult: $('dr-fe-result').value,
-                stage: $('dr-fe-stage').value,
-                updatedBy: state.user?.email || ADMIN_EMAIL
-            };
-            await dbUpdate('dumping_entries', id, updates);
-            await syncAcceptedLotToGodown(id, { ...prev, ...updates });
-            closeDrFullEdit();
-        };
-
-        window.deleteDrEntry = (id) => {
-            if (!isCurrentUserAdmin()) return;
-            const item = state.dumping_entries.find(x => x.id === id);
-            openConfirm('Delete Dumping Lot', `Delete Lot ${item?.lotNumber || ''}? If it was auto-posted to Godown, its linked Godown receipt will also be removed.`, async () => {
-                const linkedTx = state.transactions.find(t => (item?.godownTxId && t.id === item.godownTxId) || t.sourceDumpingId === id);
-                if (linkedTx) await dbDelete('transactions', linkedTx.id);
-                await dbDelete('dumping_entries', id);
-                showToast('Dumping record deleted.');
-            });
-        };
-
-        window.addDrMaster = async (key, inputId) => {
-            if (!isCurrentUserAdmin()) return;
-            const val = $(inputId)?.value.trim();
-            if (!val) return;
-            const cfg = getDrConfigDoc();
-            if (cfg[key].includes(val)) { showToast(`"${val}" already exists.`, 'warn'); return; }
-            cfg[key] = [...cfg[key], val];
-            $(inputId).value = '';
-            await saveDrConfig(cfg);
-            showToast(`Added "${val}".`);
-        };
-
-        window.deleteDrMaster = async (key, idx) => {
-            if (!isCurrentUserAdmin()) return;
-            const cfg = getDrConfigDoc();
-            const removed = cfg[key][idx];
-            cfg[key] = cfg[key].filter((_, i) => i !== idx);
-            await saveDrConfig(cfg);
-            showToast(`Removed "${removed}".`);
-        };
-
-        window.openDrImportModal = () => {
-            if (!isCurrentUserAdmin()) return;
-            $('dr-imp-status').classList.add('hidden');
-            $('modal-dr-import').classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-        };
-
-        window.runDrCloudImport = async (e) => {
-            e.preventDefault();
-            if (!isCurrentUserAdmin()) return;
-            const email = $('dr-imp-email').value.trim();
-            const pwd = $('dr-imp-pwd').value;
-            const alsoPostGodown = $('dr-imp-post-godown').checked;
-            const btn = $('dr-imp-btn');
-            const stBox = $('dr-imp-status');
-            btn.disabled = true;
-            stBox.textContent = 'Connecting to dr.vipinshri.in (dumpreg-9d111)...';
-            stBox.classList.remove('hidden');
-            try {
-                if (!drLegacyApp) drLegacyApp = initializeApp(DR_LEGACY_CONFIG, 'dr-legacy-importer');
-                const drAuth = getAuth(drLegacyApp);
-                const drDb = getFirestore(drLegacyApp);
-                await signInWithEmailAndPassword(drAuth, email, pwd);
-                stBox.textContent = 'Signed in! Reading Masters & Dumping entries...';
-
-                const cfgSnap = await getDoc(doc(drDb, 'kms_2026_27_config', 'masters_and_rules'));
-                if (cfgSnap.exists()) {
-                    const legacyCfg = cfgSnap.data();
-                    const curCfg = getDrConfigDoc();
-                    await saveDrConfig({
-                        riceMills: Array.from(new Set([...curCfg.riceMills, ...(legacyCfg.riceMills || [])])),
-                        agencies: Array.from(new Set([...curCfg.agencies, ...(legacyCfg.agencies || [])]))
-                    });
-                }
-
-                const entriesSnap = await getDocs(collection(drDb, 'kms_2026_27_entries'));
-                const existingLots = new Set(state.dumping_entries.map(x => String(x.lotNumber || '').trim().toUpperCase()));
-                let imported = 0, skipped = 0;
-                for (const d of entriesSnap.docs) {
-                    const data = d.data();
-                    const lotNo = String(data.lotNumber || '').trim().toUpperCase();
-                    if (!lotNo || existingLots.has(lotNo)) { skipped++; continue; }
-                    const newId = await dbAdd('dumping_entries', { ...data, lotNumber: lotNo, legacyDrId: d.id, postedToGodown: false, godownTxId: '' });
-                    existingLots.add(lotNo);
-                    if (alsoPostGodown && data.stage === 'Completed' && data.qcResult === 'Accepted') {
-                        await syncAcceptedLotToGodown(newId, { ...data, lotNumber: lotNo });
-                    }
-                    imported++;
-                }
-                await signOut(drAuth);
-                closeModal('modal-dr-import');
-                showToast(`Imported ${imported} lots from dr.vipinshri.in (${skipped} duplicates skipped)!`);
-            } catch (err) {
-                stBox.textContent = `Import failed: ${err.message}`;
-            } finally {
-                btn.disabled = false;
+            const commEl = $('dr-commodity-id');
+            if (commEl) {
+                commEl.value = getDrLastCommodityId();
             }
         };
 
@@ -5191,248 +4963,10 @@
                 if (!el) return;
                 const prev = el.value;
                 el.innerHTML = html;
-                if (prev) el.value = prev;
-            });
-
-            const stList = $('dr-stack-suggestions');
-            if (stList) {
-                stList.innerHTML = [...state.stacks].sort((a, b) => compareStackNo(a.stackNo, b.stackNo))
-                    .map(s => `<option value="${s.stackNo}"></option>`).join('');
-            }
-
-            setText('dr-mill-count', cfg.riceMills.length);
-            if ($('dr-mill-list')) {
-                $('dr-mill-list').innerHTML = cfg.riceMills.map((m, i) => `<li class="py-2 flex items-center justify-between gap-2"><span class="font-medium text-slate-700">${m}</span><button type="button" onclick="deleteDrMaster('riceMills', ${i})" class="text-rose-600 hover:underline font-semibold">Delete</button></li>`).join('');
-            }
-            setText('dr-agency-count', cfg.agencies.length);
-            if ($('dr-agency-list')) {
-                $('dr-agency-list').innerHTML = cfg.agencies.map((a, i) => `<li class="py-2 flex items-center justify-between gap-2"><span class="font-medium text-slate-700">${a}</span><button type="button" onclick="deleteDrMaster('agencies', ${i})" class="text-rose-600 hover:underline font-semibold">Delete</button></li>`).join('');
-            }
-            renderDumpingTables();
-        }
-
-        window.renderDumpingTables = () => {
-            const entries = [...state.dumping_entries].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-            const s2All = entries.filter(e => (e.stage || 'Pending Dumping') === 'Pending Dumping');
-            const s3All = entries.filter(e => e.stage === 'Pending QC & Weight');
-            const totalPendingDr = s2All.length + s3All.length;
-
-            setText('dr-count-s2', s2All.length);
-            setText('dr-count-s3', s3All.length);
-            const navBadge = $('nav-dumping-badge');
-            if (navBadge) {
-                navBadge.textContent = String(totalPendingDr);
-                navBadge.classList.toggle('hidden', totalPendingDr === 0);
-            }
-
-            const s2q = ($('dr-s2-search')?.value || '').trim().toLowerCase();
-            const s2List = s2All.filter(e => !s2q || `${e.lotNumber} ${e.riceMill} ${e.agency} ${e.truckNumber}`.toLowerCase().includes(s2q));
-            if ($('dr-s2-tbody')) {
-                $('dr-s2-tbody').innerHTML = s2List.length ? s2List.map(e => `
-                    <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-2.5 font-bold text-indigo-900">${e.lotNumber}</td>
-                        <td class="px-4 py-2.5">${e.agency || '-'}</td>
-                        <td class="px-4 py-2.5">${e.riceMill || '-'}</td>
-                        <td class="px-4 py-2.5">${e.truckNumber || '-'}</td>
-                        <td class="px-4 py-2.5 text-right font-semibold">${fmtInt(e.challanBags)}</td>
-                        <td class="px-4 py-2.5">${e.challanPhotoUrl ? `<button type="button" onclick="openDrPhotoModal('${e.lotNumber}','${e.challanPhotoUrl}')" class="text-indigo-600 underline font-semibold">View</button>` : '<span class="text-slate-400">-</span>'}</td>
-                        <td class="px-4 py-2.5 text-center whitespace-nowrap space-x-2">
-                            <button type="button" onclick="openDrStage2('${e.id}')" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold">Record Dumping</button>
-                            <button type="button" onclick="loadDrStage1Edit('${e.id}')" class="text-indigo-600 hover:underline font-semibold">Edit</button>
-                        </td>
-                    </tr>`).join('') : `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">No lots awaiting physical dumping.</td></tr>`;
-            }
-
-            const s3q = ($('dr-s3-search')?.value || '').trim().toLowerCase();
-            const s3List = s3All.filter(e => !s3q || `${e.lotNumber} ${e.riceMill} ${e.agency} ${e.stackNumber}`.toLowerCase().includes(s3q));
-            if ($('dr-s3-tbody')) {
-                $('dr-s3-tbody').innerHTML = s3List.length ? s3List.map(e => {
-                    const gStr = Object.entries(e.gunnyBreakdown || {}).map(([k, v]) => `${k}: <b>${v}</b>`).join('<br>');
-                    return `
-                        <tr class="hover:bg-slate-50 align-top">
-                            <td class="px-3 py-2.5 whitespace-nowrap"><div class="font-bold text-indigo-900">${e.lotNumber}</div><div class="text-[10px] text-slate-500">${e.dumpingDate || '-'}</div></td>
-                            <td class="px-3 py-2.5"><div class="font-medium">${e.riceMill || '-'}</div><div class="text-[10px] text-slate-500">${e.agency || '-'}</div></td>
-                            <td class="px-3 py-2.5 whitespace-nowrap"><div>Stack: <b>${e.stackNumber || '-'}</b></div><div class="text-[10px] text-slate-500">Truck: ${e.truckNumber || '-'}</div></td>
-                            <td class="px-3 py-2.5 text-[11px]">${gStr || '-'} <div class="font-bold text-indigo-700">Total: ${fmtInt(e.totalDumpedBags)} Bags</div></td>
-                            <td class="px-3 py-2.5"><input id="dr_s3_wt_${e.id}" type="number" step="any" value="${e.finalWeight || ''}" placeholder="290.00000" class="w-28 px-2 py-1 rounded border border-slate-300 text-xs font-semibold"></td>
-                            <td class="px-3 py-2.5"><input id="dr_s3_date_${e.id}" type="date" value="${e.analysisDate || todayStr()}" class="px-2 py-1 rounded border border-slate-300 text-xs"></td>
-                            <td class="px-3 py-2.5"><input id="dr_s3_moist_${e.id}" type="number" step="any" value="${e.moistureContent || ''}" placeholder="13.8" class="w-16 px-2 py-1 rounded border border-slate-300 text-xs font-semibold"></td>
-                            <td class="px-3 py-2.5"><select id="dr_s3_res_${e.id}" class="px-2 py-1 rounded border border-slate-300 text-xs font-semibold bg-white"><option value="Accepted">Accepted</option><option value="Rejected">Rejected</option></select></td>
-                            <td class="px-3 py-2.5 text-center whitespace-nowrap space-y-1">
-                                <button type="button" onclick="finalizeDrStage3('${e.id}')" class="block w-full px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Submit Final</button>
-                                <button type="button" onclick="openDrStage2('${e.id}')" class="block text-[10px] text-amber-700 hover:underline mx-auto">Edit Dumping</button>
-                            </td>
-                        </tr>`;
-                }).join('') : `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No lots awaiting Final Weight &amp; QC Analysis.</td></tr>`;
-            }
-
-            const filtered = getFilteredDrEntries();
-            const accepted = filtered.filter(e => e.qcResult === 'Accepted');
-            const rejected = filtered.filter(e => e.qcResult === 'Rejected');
-            const stageF = $('dr-reg-stage')?.value || 'ALL';
-            const detailed = filtered.filter(e => {
-                if (stageF === 'ALL') return true;
-                if (stageF === 'Accepted') return e.qcResult === 'Accepted';
-                if (stageF === 'Rejected') return e.qcResult === 'Rejected';
-                return (e.stage || 'Pending Dumping') === stageF;
-            });
-
-            const fromD = $('dr-rep-from')?.value || '';
-            const toD = $('dr-rep-to')?.value || '';
-            setText('dr-period-label', (fromD || toD) ? `Period: ${fromD || 'Start'} to ${toD || 'Today'}` : 'Showing: All Dates');
-            const totBags = accepted.reduce((s, e) => s + int(e.totalDumpedBags), 0);
-            const totWt = accepted.reduce((s, e) => s + num(e.finalWeight), 0);
-            setText('dr-tot-lots', fmtInt(accepted.length));
-            setText('dr-tot-bags', fmtInt(totBags));
-            setText('dr-tot-wt', `${fmtQtls(totWt)} Qtl`);
-            setText('dr-tot-rej', fmtInt(rejected.length));
-
-            const buildGroup = (list, key) => {
-                const m = new Map();
-                list.forEach(e => {
-                    const k = e[key] || 'Unspecified';
-                    if (!m.has(k)) m.set(k, { name: k, lots: 0, bags: 0, wt: 0 });
-                    const r = m.get(k);
-                    r.lots++; r.bags += int(e.totalDumpedBags); r.wt += num(e.finalWeight);
-                });
-                return [...m.values()].sort((a, b) => b.wt - a.wt);
-            };
-            const renderSum = (id, rows) => {
-                const el = $(id);
-                if (!el) return;
-                el.innerHTML = rows.length ? rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-3 py-2 font-semibold">${r.name}</td><td class="px-3 py-2 text-right">${fmtInt(r.lots)}</td><td class="px-3 py-2 text-right font-semibold text-indigo-700">${fmtInt(r.bags)}</td><td class="px-3 py-2 text-right font-bold text-emerald-700">${fmtQtls(r.wt)}</td></tr>`).join('') : `<tr><td colspan="4" class="px-3 py-4 text-center text-slate-400">No accepted lots.</td></tr>`;
-            };
-            renderSum('dr-agency-summary-tbody', buildGroup(accepted, 'agency'));
-            renderSum('dr-mill-summary-tbody', buildGroup(accepted, 'riceMill'));
-
-            const cfg = getDrConfigDoc();
-            const agencies = Array.from(new Set([...cfg.agencies, ...accepted.map(e => e.agency).filter(Boolean)]));
-            const matrix = {};
-            const colTot = {};
-            agencies.forEach(a => { colTot[a] = 0; });
-            DR_GUNNY_CROPS.forEach(c => { matrix[c] = { total: 0 }; agencies.forEach(a => { matrix[c][a] = 0; }); });
-            let grandMat = 0;
-            accepted.forEach(e => {
-                const ag = e.agency || 'Unspecified';
-                Object.entries(e.gunnyBreakdown || {}).forEach(([c, v]) => {
-                    const n = int(v);
-                    if (!matrix[c]) { matrix[c] = { total: 0 }; agencies.forEach(a => { matrix[c][a] = 0; }); }
-                    matrix[c][ag] = (matrix[c][ag] || 0) + n;
-                    matrix[c].total += n;
-                    colTot[ag] = (colTot[ag] || 0) + n;
-                    grandMat += n;
-                });
-            });
-            if ($('dr-gunny-matrix-thead') && $('dr-gunny-matrix-tbody')) {
-                $('dr-gunny-matrix-thead').innerHTML = `<tr><th class="px-3 py-2">Gunny Crop</th>${agencies.map(a => `<th class="px-3 py-2 text-right">${a}</th>`).join('')}<th class="px-3 py-2 text-right bg-emerald-50 text-emerald-800">Total</th></tr>`;
-                $('dr-gunny-matrix-tbody').innerHTML = DR_GUNNY_CROPS.map(c => `<tr class="hover:bg-slate-50"><td class="px-3 py-2 font-semibold">${c}</td>${agencies.map(a => `<td class="px-3 py-2 text-right ${matrix[c][a] ? 'font-semibold' : 'text-slate-400'}">${fmtInt(matrix[c][a])}</td>`).join('')}<td class="px-3 py-2 text-right font-bold text-emerald-700 bg-emerald-50/40">${fmtInt(matrix[c].total)}</td></tr>`).join('') + `<tr class="bg-slate-100 font-bold border-t-2 border-slate-300"><td class="px-3 py-2">Total Bags</td>${agencies.map(a => `<td class="px-3 py-2 text-right text-indigo-800">${fmtInt(colTot[a])}</td>`).join('')}<td class="px-3 py-2 text-right text-emerald-800 bg-emerald-100/70">${fmtInt(grandMat)}</td></tr>`;
-            }
-
-            const isAdmin = isCurrentUserAdmin();
-            $('dr-reg-actions-th')?.classList.toggle('hidden', !isAdmin);
-            if ($('dr-reg-tbody')) {
-                $('dr-reg-tbody').innerHTML = detailed.length ? detailed.map(e => {
-                    const gStr = Object.entries(e.gunnyBreakdown || {}).map(([k, v]) => `${k}: ${v}`).join(', ');
-                    const stg = e.stage || 'Pending Dumping';
-                    const badge = stg === 'Completed'
-                        ? (e.qcResult === 'Rejected' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Rejected</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Accepted</span>`)
-                        : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${stg}</span>`;
-                    const syncTag = e.postedToGodown ? `<span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">In Godown</span>` : '';
-                    return `
-                        <tr class="hover:bg-slate-50">
-                            <td class="px-3 py-2.5 font-bold text-slate-900">${e.lotNumber}${e.challanPhotoUrl ? `<div><button type="button" onclick="openDrPhotoModal('${e.lotNumber}','${e.challanPhotoUrl}')" class="text-[10px] text-indigo-600 underline">Photo</button></div>` : ''}</td>
-                            <td class="px-3 py-2.5"><div class="font-medium">${e.riceMill || '-'}</div><div class="text-[10px] text-slate-500">${e.agency || '-'}</div></td>
-                            <td class="px-3 py-2.5 whitespace-nowrap"><div><b>${e.stackNumber || '-'}</b></div><div class="text-[10px] text-slate-500">${e.truckNumber || '-'}</div></td>
-                            <td class="px-3 py-2.5 whitespace-nowrap">${e.dumpingDate || '-'}</td>
-                            <td class="px-3 py-2.5 text-[11px]">${gStr ? `${gStr} <b>(${fmtInt(e.totalDumpedBags)})</b>` : `Challan: ${fmtInt(e.challanBags)}`}</td>
-                            <td class="px-3 py-2.5 text-right font-bold text-indigo-700">${e.finalWeight !== '' && e.finalWeight != null ? fmtQtls(e.finalWeight) : '-'}</td>
-                            <td class="px-3 py-2.5 whitespace-nowrap">${e.analysisDate || '-'} ${e.moistureContent !== '' && e.moistureContent != null ? `• ${e.moistureContent}%` : ''}</td>
-                            <td class="px-3 py-2.5 whitespace-nowrap">${badge}${syncTag}</td>
-                            ${isAdmin ? `<td class="px-3 py-2.5 text-center whitespace-nowrap space-x-2"><button type="button" onclick="openDrFullEdit('${e.id}')" class="text-indigo-600 hover:underline font-semibold">Edit</button><button type="button" onclick="deleteDrEntry('${e.id}')" class="text-rose-600 hover:underline font-semibold">Delete</button></td>` : ''}
-                        </tr>`;
-                }).join('') : `<tr><td colspan="${isAdmin ? 9 : 8}" class="px-4 py-6 text-center text-slate-400">No dumping records found.</td></tr>`;
-            }
-        };
-
-        window.exportDumpingData = (format) => {
-            const list = getFilteredDrEntries();
-            if (!list.length) { showToast('No dumping records to export.', 'warn'); return; }
-            const rows = list.map(e => ({
-                'Lot No': e.lotNumber, 'Challan Bags': e.challanBags || 0, 'Agency': e.agency || '', 'Rice Mill': e.riceMill || '',
-                'Truck No': e.truckNumber || '', 'Dumping Date': e.dumpingDate || '', 'Stack No': e.stackNumber || '',
-                'Total Dumped Bags': e.totalDumpedBags || 0, 'Final Weight (Qtl)': e.finalWeight !== '' ? num(e.finalWeight) : '',
-                'Analysis Date': e.analysisDate || '', 'Moisture (%)': e.moistureContent ?? '', 'Result': e.qcResult || e.stage || '',
-                'Synced to Godown': e.postedToGodown ? 'Yes' : 'No'
-            }));
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Dumping_Register');
-            XLSX.writeFile(wb, `Dumping_Report_KMS_2026_27.${format}`);
-        };
-
-        // =========================================================================
-        // TAB 8: PHYSICAL VERIFICATION (PV / STACK COUNTING) — AUTO-SYNCED WITH GODOWN
-        // =========================================================================
-        function parsePVStackPlan(raw) {
-            const cleaned = String(raw || '').replace(/[^0-9+\s]/g, '').trim();
-            if (!cleaned) return 0;
-            return cleaned.split('+').reduce((sum, part) => sum + (parseInt(part.trim(), 10) || 0), 0);
-        }
-
-        function calcPVRow(r) {
-            const blocks = int(r.blocks);
-            const planSum = parsePVStackPlan(r.stackPlan);
-            const height = int(r.height);
-            const loose = int(r.looseBags);
-            const total = (blocks * planSum * height) + loose;
-            const planExpr = String(r.stackPlan || '0').replace(/[^0-9+]/g, '') || '0';
-            return { blocks, planSum, height, loose, total, planExpr, formula: `${blocks}*(${planExpr})*${height} + ${loose} = ${fmtInt(total)}` };
-        }
-
-        function getPVActiveStacks() {
-            const positions = computeStackPositions().filter(p => p.status !== 'INACTIVE' && p.stackStatus !== 'VACANT');
-            const pvMap = new Map(state.pv_counts.map(c => [c.stackId || c.id, c]));
-            return positions.map(p => {
-                const pvDoc = pvMap.get(p.id);
-                const rows = Array.isArray(pvDoc?.rows) ? pvDoc.rows : [];
-                let totalBlocks = 0, totalLoose = 0, countedBags = 0;
-                rows.forEach(r => { const c = calcPVRow(r); totalBlocks += c.blocks; totalLoose += c.loose; countedBags += c.total; });
-                const bookBags = int(p.currentBags);
-                return {
-                    id: p.id, stackNo: p.stackNo, shedName: p.shedName || extractShedCodeFromStackNo(p.stackNo) || '-',
-                    commodity: p.commodityName || '-', dateOfStorage: p.dateOfStorage || '-',
-                    bookBags, countedBags, variance: countedBags - bookBags, totalBlocks, totalLoose, rows
-                };
-            }).sort((a, b) => compareStackNo(a.stackNo, b.stackNo));
-        }
-
-        async function savePVStackRows(stackId, rows) {
-            const payload = { stackId, rows, updatedAt: new Date().toISOString(), updatedBy: state.user?.email || ADMIN_EMAIL };
-            if (state.demoMode) {
-                const idx = state.pv_counts.findIndex(c => (c.stackId || c.id) === stackId);
-                if (idx >= 0) state.pv_counts[idx] = { id: stackId, ...payload };
-                else state.pv_counts.push({ id: stackId, ...payload });
-                renderPVAll();
-                return;
-            }
-            await setDoc(doc(colRef('pv_counts'), stackId), payload, { merge: true });
-        }
-
-        let _pvSyncTimer = null;
-        function queuePVSave(stackId, rows) {
-            clearTimeout(_pvSyncTimer);
-            _pvSyncTimer = setTimeout(() => savePVStackRows(stackId, rows), 400);
-        }
-
-        window.switchPVSubTab = (sub) => {
-            const role = getCurrentUserRole();
-            if (role === 'Viewer' && sub === 'counting') sub = 'register';
-            state.pvSubTab = sub;
-            ['register', 'counting', 'report'].forEach(k => {
-                $(`pv-view-${k}`)?.classList.toggle('hidden', k !== sub);
-                const btn = $(`pv-sub-${k}`);
-                if (btn) {
-                    const hide = role === 'Viewer' && k === 'counting';
-                    btn.className = `pv-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold transition ${hide ? 'hidden' : (k === sub ? 'bg-indigo-600 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200')}`;
+                if (prev) {
+                    el.value = prev;
+                } else if (id === 'dr-commodity-id' && !$('dr-edit-id')?.value) {
+                    el.value = getDrLastCommodityId();
                 }
             });
             if (sub === 'register') renderPVRegister();
