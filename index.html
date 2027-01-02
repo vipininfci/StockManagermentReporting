@@ -259,6 +259,57 @@
                     </div>
                 </div>
 
+                <!-- Rice & Wheat RO Summary + Monthly Loss % -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Rice RO Summary -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Rice &mdash; Release Orders</span>
+                            <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">All Varieties</span>
+                        </div>
+                        <div class="flex items-baseline justify-between text-xs pt-1 border-t border-slate-100">
+                            <span class="text-slate-500 font-medium">Total RO Qty:</span>
+                            <span id="kpi-ro-rice-total" class="font-bold text-slate-900">0.00000 Qtls</span>
+                        </div>
+                        <div class="flex items-baseline justify-between text-xs">
+                            <span class="text-slate-500 font-medium">Balance RO Qty:</span>
+                            <span id="kpi-ro-rice-bal" class="text-sm font-extrabold text-indigo-700">0.00000 Qtls</span>
+                        </div>
+                    </div>
+
+                    <!-- Wheat RO Summary -->
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Wheat &mdash; Release Orders</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold">All Varieties</span>
+                        </div>
+                        <div class="flex items-baseline justify-between text-xs pt-1 border-t border-slate-100">
+                            <span class="text-slate-500 font-medium">Total RO Qty:</span>
+                            <span id="kpi-ro-wheat-total" class="font-bold text-slate-900">0.00000 Qtls</span>
+                        </div>
+                        <div class="flex items-baseline justify-between text-xs">
+                            <span class="text-slate-500 font-medium">Balance RO Qty:</span>
+                            <span id="kpi-ro-wheat-bal" class="text-sm font-extrabold text-amber-700">0.00000 Qtls</span>
+                        </div>
+                    </div>
+
+                    <!-- Monthly Storage Loss (Resets Every Month) -->
+                    <div class="bg-white p-4 rounded-2xl border border-rose-200 shadow-sm space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-rose-700 uppercase tracking-wide">Monthly Storage Loss</span>
+                            <span id="kpi-monthly-loss-label" class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 text-[10px] font-bold">This Month</span>
+                        </div>
+                        <div class="flex items-baseline justify-between text-xs pt-1 border-t border-rose-100">
+                            <span class="text-slate-500 font-medium">Loss Quantity:</span>
+                            <span id="kpi-monthly-loss-qty" class="font-extrabold text-rose-600">0.00000 Qtls</span>
+                        </div>
+                        <div class="flex items-baseline justify-between text-xs">
+                            <span class="text-slate-500 font-medium">Loss %:</span>
+                            <span id="kpi-monthly-loss-pct" class="text-sm font-extrabold text-rose-700">0.00%</span>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- AMCR Full / 10-Day Prompts (Moved into Top-Right Notification Button) -->
                 <div id="amcr-alerts-box" class="hidden">
                     <div id="amcr-alerts-list"></div>
@@ -2508,6 +2559,54 @@
             setText('kpi-under-issue', activeStacks.filter(p => p.stackStatus === 'UNDER_ISSUE').length);
             setText('kpi-full', activeStacks.filter(p => p.stackStatus === 'FULL').length);
 
+            // Rice & Wheat RO Summary (Total RO Qty & Balance RO Qty)
+            const isRiceComm = (commId) => {
+                const c = getCommodity(commId);
+                return /RICE|CMR|RRA|RRC|FRK/.test(`${c?.name || ''} ${c?.code || ''} ${c?.variety || ''}`.toUpperCase());
+            };
+            const isWheatComm = (commId) => {
+                const c = getCommodity(commId);
+                return /WHEAT|WHT/.test(`${c?.name || ''} ${c?.code || ''} ${c?.variety || ''}`.toUpperCase());
+            };
+            let riceRoTot = 0, riceRoLifted = 0, wheatRoTot = 0, wheatRoLifted = 0;
+            state.release_orders.forEach(r => {
+                const liftedWt = state.transactions
+                    .filter(t => t.type === 'ISSUE' && t.issueType === 'SCHEME_ISSUE' && (t.roId === r.id || t.roNo === r.roNo))
+                    .reduce((s, t) => s + num(t.weightQtls), 0);
+                if (isRiceComm(r.commodityId)) {
+                    riceRoTot += num(r.qtyQtls);
+                    riceRoLifted += liftedWt;
+                } else if (isWheatComm(r.commodityId)) {
+                    wheatRoTot += num(r.qtyQtls);
+                    wheatRoLifted += liftedWt;
+                }
+            });
+            setText('kpi-ro-rice-total', `${fmtQtls(riceRoTot)} Qtls`);
+            setText('kpi-ro-rice-bal', `${fmtQtls(riceRoTot - riceRoLifted)} Qtls`);
+            setText('kpi-ro-wheat-total', `${fmtQtls(wheatRoTot)} Qtls`);
+            setText('kpi-ro-wheat-bal', `${fmtQtls(wheatRoTot - wheatRoLifted)} Qtls`);
+
+            // Monthly Storage Loss & Loss % (Resets every calendar month)
+            const curYM = todayStr().slice(0, 7); // YYYY-MM
+            const curMonthLabel = new Date(todayStr() + 'T00:00:00').toLocaleString('en-IN', { month: 'short', year: 'numeric' });
+            const monthKills = state.stack_kills.filter(k => String(k.killDate || '').slice(0, 7) === curYM);
+            let monthLossQty = 0, monthRecQty = 0;
+            monthKills.forEach(k => {
+                const lossVal = num(k.storageLossQtls);
+                monthLossQty += lossVal;
+                let recVal = num(k.receiptWeightQtls);
+                if (recVal <= 0 && k.stackId) {
+                    const obWt = state.opening_balances.filter(o => o.stackId === k.stackId).reduce((s, o) => s + num(o.weightQtls), 0);
+                    const rcWt = state.transactions.filter(t => t.stackId === k.stackId && t.type === 'RECEIPT' && (t.date || '') <= (k.killDate || todayStr())).reduce((s, t) => s + num(t.weightQtls), 0);
+                    recVal = obWt + rcWt;
+                }
+                monthRecQty += recVal;
+            });
+            const monthLossPct = monthRecQty > 0 ? (monthLossQty / monthRecQty) * 100 : 0;
+            setText('kpi-monthly-loss-label', curMonthLabel);
+            setText('kpi-monthly-loss-qty', `${fmtQtls(monthLossQty)} Qtls`);
+            setText('kpi-monthly-loss-pct', `${monthLossPct.toFixed(2)}%`);
+
             // AMCR Reminders & Pending Kill Alerts -> Top-Right Notification Button
             const prompts = activeStacks.filter(p => p.needsAmcrPrompt);
             const killReady = activeStacks.filter(p => p.canKill);
@@ -3820,18 +3919,25 @@
             const stackId = $('kill-stack-id').value;
             const pos = computeStackPositions().find(p => p.id === stackId);
             if (!pos) return;
+            const killDate = $('kill-date').value || todayStr();
             const loss = pos.currentWeightQtls > 0 ? pos.currentWeightQtls : 0;
             const gain = pos.currentWeightQtls < 0 ? Math.abs(pos.currentWeightQtls) : 0;
+            const obWt = state.opening_balances.filter(o => o.stackId === pos.id).reduce((s, o) => s + num(o.weightQtls), 0);
+            const rcWt = state.transactions.filter(t => t.stackId === pos.id && t.type === 'RECEIPT' && (t.date || '') <= killDate).reduce((s, t) => s + num(t.weightQtls), 0);
+            const receiptWeightQtls = obWt + rcWt;
+            const lossPct = receiptWeightQtls > 0 ? (loss / receiptWeightQtls) * 100 : 0;
             await dbAdd('stack_kills', {
                 stackId: pos.id,
                 stackNo: pos.stackNo,
                 commodityId: pos.commodityId,
                 commodityName: pos.commodityName,
-                killDate: $('kill-date').value || todayStr(),
+                killDate,
                 closingBags: pos.currentBags,
                 closingWeightQtls: pos.currentWeightQtls,
+                receiptWeightQtls,
                 storageLossQtls: loss,
                 storageGainQtls: gain,
+                lossPct,
                 madeUpBags: pos.madeUpBags,
                 amcr: pos.amcr,
                 amci: $('kill-amci').value !== '' ? num($('kill-amci').value) : pos.amci,
