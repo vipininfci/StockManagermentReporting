@@ -5093,6 +5093,9 @@
                 </div>
                 <div class="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="savePVCounting('${st.id}')" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1.5">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i> Save Counting
+                        </button>
                         <button type="button" onclick="addPVRow('${st.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">+ Add Row</button>
                         <button type="button" onclick="duplicatePVRow('${st.id}')" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold">Duplicate Last</button>
                         <button type="button" onclick="clearPVRows('${st.id}')" class="px-4 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">Clear Rows</button>
@@ -5109,6 +5112,7 @@
                 if (idx >= 0) state.pv_counts[idx].rows = rows;
                 else state.pv_counts.push({ id: st.id, stackId: st.id, rows });
             }
+            if (window.lucide) lucide.createIcons();
         }
 
         window.updatePVRow = (stackId, rowId, field, value) => {
@@ -5131,36 +5135,49 @@
                 setText('pv-f-loose', fmtInt(st.totalLoose));
                 setText('pv-f-total', `${fmtInt(st.countedBags)} Bags`);
             }
-            queuePVSave(stackId, rows);
+            // Auto-save disabled: user must click "Save Counting" button.
         };
 
-        window.addPVRow = async (stackId) => {
+        window.savePVCounting = async (stackId) => {
+            const rows = getCurrentPVRows(stackId);
+            await savePVStackRows(stackId, rows);
+            const st = getPVActiveStacks().find(s => s.id === stackId);
+            showToast(`Counting saved for Stack ${st?.stackNo || ''} (${fmtInt(st?.countedBags || 0)} Bags)!`);
+        };
+
+        function setLocalPVRows(stackId, rows) {
+            const idx = state.pv_counts.findIndex(c => (c.stackId || c.id) === stackId);
+            if (idx >= 0) state.pv_counts[idx].rows = rows;
+            else state.pv_counts.push({ id: stackId, stackId, rows });
+        }
+
+        window.addPVRow = (stackId) => {
             const rows = getCurrentPVRows(stackId);
             rows.push({ id: uid(), blocks: '', stackPlan: '12+8', height: '', looseBags: 0 });
-            await savePVStackRows(stackId, rows);
+            setLocalPVRows(stackId, rows);
             renderPVCounting();
         };
 
-        window.duplicatePVRow = async (stackId) => {
+        window.duplicatePVRow = (stackId) => {
             const rows = getCurrentPVRows(stackId);
             if (!rows.length) return addPVRow(stackId);
             const last = rows[rows.length - 1];
             rows.push({ id: uid(), blocks: last.blocks, stackPlan: last.stackPlan, height: last.height, looseBags: 0 });
-            await savePVStackRows(stackId, rows);
+            setLocalPVRows(stackId, rows);
             renderPVCounting();
         };
 
-        window.deletePVRow = async (stackId, rowId) => {
+        window.deletePVRow = (stackId, rowId) => {
             const rows = getCurrentPVRows(stackId).filter(r => r.id !== rowId);
-            await savePVStackRows(stackId, rows);
+            setLocalPVRows(stackId, rows);
             renderPVCounting();
         };
 
         window.clearPVRows = (stackId) => {
-            openConfirm('Clear Counting Rows', 'Clear all physical counting rows for this stack?', async () => {
-                await savePVStackRows(stackId, []);
+            openConfirm('Clear Counting Rows', 'Clear all physical counting rows for this stack? Click "Save Counting" afterward to save the change.', () => {
+                setLocalPVRows(stackId, []);
                 renderPVCounting();
-                showToast('Counting rows cleared.');
+                showToast('Counting rows cleared locally. Click Save Counting to apply.', 'info');
             });
         };
 
