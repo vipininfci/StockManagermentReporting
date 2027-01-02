@@ -849,60 +849,24 @@
                             <option value="stack_wise_issue">Stack-wise Issue Summary</option>
                             <option value="height_abcd_inward">Daily Height-wise Inward Report (A / B / C / D)</option>
                             <option value="daily_work_done_slip">Daily Work Done Slip (SWC)</option>
+                            <option value="priority_list">Priority List of Stacks (FIFO)</option>
                             <option value="part3_issue_stmt">Part-III : The issue/sale account statement</option>
                             <option value="ro_balance">List of Release Orders and Balance Quantity</option>
                         </select>
                     </div>
-                    <div id="rep-status-wrap" class="hidden">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Stack Status</label>
-                        <select id="rep-status-filter" onchange="renderReport()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-indigo-500 font-semibold">
-                            <option value="ALL">All Statuses</option>
-                            <option value="UNDER_ISSUE">Under Issue</option>
-                            <option value="UNDER_RECEIPT">Under Receipt</option>
-                            <option value="FULL">Full</option>
-                            <option value="VACANT">Vacant</option>
-                        </select>
-                    </div>
-                    <div id="rep-search-wrap" class="hidden">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Live Search</label>
-                        <input id="rep-live-search" type="text" oninput="renderReport()" placeholder="Search Stack, Shed, Commodity..."
-                            class="px-3 py-2 rounded-xl border border-slate-300 text-xs w-48 outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div id="rep-from-wrap" class="hidden">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">From Date</label>
-                        <input id="rep-from" type="date" onchange="renderReport()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div>
-                        <label id="rep-to-label" class="block text-xs font-semibold text-slate-600 mb-1">As on / Selected Date</label>
-                        <input id="rep-to" type="date" onchange="renderReport()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div id="rep-comm-wrap" class="hidden">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Commodity (Wheat / Rice)</label>
-                        <select id="rep-commodity-group" onchange="renderReport()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="RICE">RICE</option>
-                            <option value="WHEAT">WHEAT</option>
-                            <option value="ALL">ALL COMMODITIES</option>
-                        </select>
-                    </div>
-                    <div class="flex gap-2">
-                        <button onclick="exportReportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
-                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
-                        </button>
-                        <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5">
-                            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
-                        </button>
-                    </div>
-                </div>
-
-                <div id="print-area" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div id="dwds-official-header" class="hidden p-5 border-b border-slate-300 text-slate-900 space-y-1">
-                        <div class="text-center font-bold text-xs tracking-wide uppercase underline">DAILY WORK DONE SLIP</div>
-                        <div class="text-center font-extrabold text-xl">U.P. State Warehousing Corporation</div>
-                        <div class="text-center font-semibold text-sm">State Warehouse S.W.C Fatehpur.</div>
-                        <div class="max-w-xl mx-auto pt-2 text-xs sm:text-sm space-y-0.5">
-                            <div class="flex"><span class="w-44 font-semibold">Name of Organisation</span><span class="font-bold">Food Corporation of India</span></div>
-                            <div class="flex"><span class="w-44 font-semibold">Name of Contractor</span><span class="font-bold">M/S Sangam Construction Co.</span></div>
-                            <div class="flex justify-between"><div class="flex"><span class="w-44 font-semibold">Date of Operation</span><span id="dwds-date-line" class="font-bold"></span></div><span class="font-bold">1</span></div>
+                    <div id="rep-priority-wrap" class="hidden flex flex-wrap items-end gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Commodity / Variety *</label>
+                            <select id="rep-pl-commodity" onchange="renderReport()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-indigo-500 font-semibold"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Release Order (Auto Qty + 5)</label>
+                            <select id="rep-pl-ro" onchange="renderReport()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:ring-2 focus:ring-indigo-500 font-semibold"></select>
+                        </div>
+                        <div id="rep-pl-limit-wrap">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">No. of Stacks (Admin)</label>
+                            <input id="rep-pl-limit" type="number" min="1" step="1" placeholder="Auto" oninput="renderReport()"
+                                class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-indigo-500 font-bold">
                         </div>
                     </div>
                     <div id="part3-official-header" class="hidden p-5 border-b border-slate-300 text-slate-900 space-y-1">
@@ -4069,9 +4033,11 @@
             const needsRange = ['stack_wise_receipt', 'stack_wise_issue', 'height_abcd_inward', 'part3_issue_stmt'].includes(rep);
             const isPart3 = rep === 'part3_issue_stmt';
             const isDwds = rep === 'daily_work_done_slip';
+            const isPriority = rep === 'priority_list';
             const isStatusList = rep === 'stack_status_list';
             $('rep-from-wrap')?.classList.toggle('hidden', !needsRange);
             $('rep-comm-wrap')?.classList.toggle('hidden', !isPart3);
+            $('rep-priority-wrap')?.classList.toggle('hidden', !isPriority);
             $('rep-status-wrap')?.classList.toggle('hidden', !isStatusList);
             $('rep-search-wrap')?.classList.toggle('hidden', !isStatusList);
             setText('rep-to-label', isDwds ? 'Date of Operation' : (needsRange ? 'To Date' : 'As on / Selected Date'));
@@ -4517,6 +4483,124 @@
                         <td class="border-x border-b border-slate-400 px-2 py-0.5"></td><td class="border-x border-b border-slate-400 px-2 py-0.5"></td>
                     </tr>`;
                 tfoot.innerHTML = '';
+            } else if (rep === 'priority_list') {
+                // Populate Commodity & RO dropdowns while preserving selection
+                const commSel = $('rep-pl-commodity');
+                const roSel = $('rep-pl-ro');
+                if (commSel && commSel.options.length !== state.commodities.length) {
+                    const prev = commSel.value;
+                    commSel.innerHTML = state.commodities.map(c => `<option value="${c.id}">${c.name}${c.variety ? ` (${c.variety})` : ''}</option>`).join('');
+                    if (prev) commSel.value = prev;
+                }
+                const selectedCommId = commSel?.value || '';
+                const selectedComm = getCommodity(selectedCommId);
+                if (roSel) {
+                    const prevRo = roSel.value;
+                    const matchingRos = state.release_orders.filter(r => !selectedCommId || r.commodityId === selectedCommId);
+                    roSel.innerHTML = `<option value="">-- Latest RO / All Active --</option>` +
+                        matchingRos.map(r => `<option value="${r.id}">${r.roNo} (${fmtMT(num(r.qtyQtls) / 10)} MT)</option>`).join('');
+                    if (prevRo && matchingRos.some(r => r.id === prevRo)) roSel.value = prevRo;
+                }
+                const selectedRo = getRO(roSel?.value || '');
+                const limitInput = $('rep-pl-limit');
+                if (limitInput) limitInput.disabled = !isCurrentUserAdmin();
+
+                // Extract 4-digit crop year for oldest-crop-first FIFO sorting
+                const getCropYear = (commObj) => {
+                    const txt = `${commObj?.variety || ''} ${commObj?.name || ''} ${commObj?.code || ''}`;
+                    const m = txt.match(/(20\d{2})/);
+                    return m ? parseInt(m[1], 10) : 9999;
+                };
+
+                // All active stacks for this commodity/variety (plus recently killed stacks so Date of Issue auto-fills)
+                const positions = computeStackPositions(toDate).filter(p =>
+                    p.status !== 'INACTIVE' &&
+                    p.commodityId === selectedCommId &&
+                    p.stackStatus !== 'VACANT'
+                );
+
+                // Sort: 1) UNDER_ISSUE first (carried forward), 2) Oldest Crop Year first, 3) Earliest Date of Storage first (FIFO), 4) Stack No.
+                positions.sort((a, b) => {
+                    const aIss = a.stackStatus === 'UNDER_ISSUE' ? 0 : 1;
+                    const bIss = b.stackStatus === 'UNDER_ISSUE' ? 0 : 1;
+                    if (aIss !== bIss) return aIss - bIss;
+                    const aCrop = getCropYear(getCommodity(a.commodityId));
+                    const bCrop = getCropYear(getCommodity(b.commodityId));
+                    if (aCrop !== bCrop) return aCrop - bCrop;
+                    const aDate = a.dateOfStorage || '9999-12-31';
+                    const bDate = b.dateOfStorage || '9999-12-31';
+                    if (aDate !== bDate) return aDate.localeCompare(bDate);
+                    return compareStackNo(a.stackNo, b.stackNo);
+                });
+
+                // Determine how many stacks to list: RO quantity coverage + 5 extra stacks (or Admin override)
+                let targetCount = positions.length;
+                if (selectedRo && num(selectedRo.qtyQtls) > 0) {
+                    const reqMT = num(selectedRo.qtyQtls) / 10;
+                    let cumMT = 0, needed = 0;
+                    for (const p of positions) {
+                        cumMT += Math.max(0, p.currentStockMT);
+                        needed++;
+                        if (cumMT >= reqMT) break;
+                    }
+                    targetCount = Math.min(positions.length, needed + 5);
+                }
+                const adminOverride = int(limitInput?.value);
+                if (adminOverride > 0) {
+                    targetCount = Math.min(positions.length, adminOverride);
+                }
+
+                const listed = positions.slice(0, targetCount);
+                const commLabel = selectedComm ? `${selectedComm.name}${selectedComm.variety ? ` (${selectedComm.variety})` : ''}` : 'Selected Commodity';
+                title = `Priority List of Stacks (FIFO) — ${commLabel}`;
+                subtitle = selectedRo
+                    ? `RO: ${selectedRo.roNo} (${fmtMT(num(selectedRo.qtyQtls) / 10)} MT) • Auto-listed ${listed.length} stacks (RO Qty + 5 extra) • Under-Issue stacks carried forward first`
+                    : `As on ${toDate} • Sorted by Under Issue first, then Oldest Crop Year & FIFO Date of Storage • ${listed.length} stacks listed`;
+
+                headers = ['Sl. No.', 'STACK No.', 'QUANTITY (Bags & MT)', 'DATE OF STORAGE', 'CATEGORY', 'CLASSIFICATION', 'DATE OF ISSUE', 'REMARKS'];
+                let totBags = 0, totMT = 0;
+                rows = listed.map((p, idx) => {
+                    totBags += p.currentBags;
+                    totMT += p.currentStockMT;
+                    const lastKill = state.stack_kills
+                        .filter(k => k.stackId === p.id)
+                        .sort((a, b) => (b.killDate || '').localeCompare(a.killDate || ''))[0];
+                    const dateOfIssue = lastKill?.killDate ? formatDateDDMMYYYY(lastKill.killDate) : 'NA';
+                    return [idx + 1, p.stackNo, `${fmtInt(p.currentBags)} Bags / ${fmtMT(p.currentStockMT)} MT`, formatDateDDMMYYYY(p.dateOfStorage || '-'), 'A', 'Nil', dateOfIssue, ''];
+                });
+                footer = ['Total', `${listed.length} Stacks`, `${fmtInt(totBags)} Bags / ${fmtMT(totMT)} MT`, '', '', '', '', ''];
+
+                thead.innerHTML = `<tr class="bg-slate-100 text-slate-900">
+                    <th class="border border-slate-400 px-3 py-2 text-center w-16">Sl. No.</th>
+                    <th class="border border-slate-400 px-3 py-2 text-center">STACK No.</th>
+                    <th class="border border-slate-400 px-3 py-2 text-right">QUANTITY (Bags &amp; MT)</th>
+                    <th class="border border-slate-400 px-3 py-2 text-center">DATE OF STORAGE</th>
+                    <th class="border border-slate-400 px-3 py-2 text-center">CATEGORY</th>
+                    <th class="border border-slate-400 px-3 py-2 text-center">CLASSIFICATION</th>
+                    <th class="border border-slate-400 px-3 py-2 text-center">DATE OF ISSUE</th>
+                    <th class="border border-slate-400 px-3 py-2 text-center w-36">REMARKS</th>
+                </tr>`;
+                tbody.innerHTML = listed.length ? listed.map((p, idx) => {
+                    const lastKill = state.stack_kills
+                        .filter(k => k.stackId === p.id)
+                        .sort((a, b) => (b.killDate || '').localeCompare(a.killDate || ''))[0];
+                    const dateOfIssue = lastKill?.killDate ? formatDateDDMMYYYY(lastKill.killDate) : 'NA';
+                    return `<tr class="hover:bg-slate-50">
+                        <td class="border border-slate-300 px-3 py-2 text-center font-bold">${idx + 1}</td>
+                        <td class="border border-slate-300 px-3 py-2 text-center font-extrabold text-slate-900">${p.stackNo}${p.stackStatus === 'UNDER_ISSUE' ? ` <span class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 text-amber-800">Under Issue</span>` : ''}</td>
+                        <td class="border border-slate-300 px-3 py-2 text-right font-semibold">${fmtInt(p.currentBags)} Bags / <span class="text-indigo-700 font-bold">${fmtMT(p.currentStockMT)} MT</span></td>
+                        <td class="border border-slate-300 px-3 py-2 text-center whitespace-nowrap">${formatDateDDMMYYYY(p.dateOfStorage || '-')}</td>
+                        <td class="border border-slate-300 px-3 py-2 text-center font-bold">A</td>
+                        <td class="border border-slate-300 px-3 py-2 text-center font-semibold">Nil</td>
+                        <td class="border border-slate-300 px-3 py-2 text-center font-semibold ${dateOfIssue !== 'NA' ? 'text-rose-700' : 'text-slate-500'}">${dateOfIssue}</td>
+                        <td class="border border-slate-300 px-3 py-2"></td>
+                    </tr>`;
+                }).join('') : `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">No active stacks found for this commodity/variety.</td></tr>`;
+                tfoot.innerHTML = listed.length ? `<tr class="bg-slate-100 font-bold">
+                    <td colspan="2" class="border border-slate-400 px-3 py-2 text-right">Total (${listed.length} Stacks)</td>
+                    <td class="border border-slate-400 px-3 py-2 text-right">${fmtInt(totBags)} Bags / ${fmtMT(totMT)} MT</td>
+                    <td colspan="5" class="border border-slate-400 px-3 py-2"></td>
+                </tr>` : '';
             } else if (rep === 'part3_issue_stmt') {
                 const commGroup = $('rep-commodity-group')?.value || 'RICE';
                 const monthName = new Date(toDate + 'T00:00:00').toLocaleString('en-IN', { month: 'long', year: '2-digit' });
