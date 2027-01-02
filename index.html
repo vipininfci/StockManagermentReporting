@@ -294,6 +294,11 @@
                                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
                                 Add Missing Transaction
                             </button>
+                            <button id="dash-hist-edit-bal-btn" type="button" onclick="openEditClosingModal($('dash-hist-stack').value)"
+                                class="hidden px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+                                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                                Edit Balance
+                            </button>
                         </div>
                     </div>
 
@@ -312,37 +317,10 @@
                                     <th class="px-4 py-2.5 text-right">Bal Bags</th>
                                     <th class="px-4 py-2.5 text-right">Weight (Qtls)</th>
                                     <th class="px-4 py-2.5 text-right">Bal Wt (Qtls)</th>
+                                    <th id="dash-hist-action-th" class="hidden px-4 py-2.5 text-center">Action</th>
                                 </tr>
                             </thead>
                             <tbody id="dash-hist-tbody" class="divide-y divide-slate-100"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Live Current Stack Position Table -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <h3 class="font-bold text-slate-800 text-sm">Current Stack Position</h3>
-                        <input id="dash-stack-filter" oninput="renderDashboard()" type="text" placeholder="Filter by Stack, Godown, Commodity, Status..."
-                            class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-full sm:w-72 outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-50 text-slate-600 uppercase text-[10px] font-bold border-b border-slate-200">
-                                <tr>
-                                    <th class="px-4 py-3">Stack No.</th>
-                                    <th class="px-4 py-3">Godown / Shed</th>
-                                    <th class="px-4 py-3">Commodity</th>
-                                    <th class="px-4 py-3 text-right">Max Bags</th>
-                                    <th class="px-4 py-3 text-right">Current Bags</th>
-                                    <th class="px-4 py-3 text-right">Capacity MT</th>
-                                    <th class="px-4 py-3 text-right">Current Wt (Qtls)</th>
-                                    <th class="px-4 py-3">AMCR / AMCI</th>
-                                    <th class="px-4 py-3">Status / Condition</th>
-                                    <th class="px-4 py-3 text-center sticky right-0 bg-slate-50 shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)]">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="dash-stack-tbody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
                 </div>
@@ -2571,42 +2549,6 @@
             // Populate Shed Dropdown for Stack Transaction History Explorer
             populateDashHistSheds();
             renderDashStackHistory();
-
-            // Stack Position Table
-            const q = ($('dash-stack-filter')?.value || '').trim().toLowerCase();
-            const filtered = activeStacks.filter(p => !q || `${p.stackNo} ${p.godownName} ${p.shedName} ${p.commodityName} ${p.stackStatus}`.toLowerCase().includes(q));
-            const canAct = getCurrentUserRole() !== 'Viewer';
-            const isAdmin = isCurrentUserAdmin();
-
-            $('dash-stack-tbody').innerHTML = filtered.length ? filtered.map(p => `
-                <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-2.5 font-bold text-slate-900 whitespace-nowrap">
-                        ${p.stackNo}
-                        ${p.canKill && canAct ? `<button onclick="openKillModal('${p.id}')" class="ml-1.5 px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">Kill</button>` : ''}
-                    </td>
-                    <td class="px-4 py-2.5">${p.godownName} / <span class="font-semibold">${p.shedName}</span></td>
-                    <td class="px-4 py-2.5">${p.commodityName}</td>
-                    <td class="px-4 py-2.5 text-right">${fmtInt(p.maxBags)}</td>
-                    <td class="px-4 py-2.5 text-right font-bold ${p.currentBags < 0 ? 'text-rose-600' : 'text-slate-900'}">${fmtInt(p.currentBags)}</td>
-                    <td class="px-4 py-2.5 text-right">${fmtMT(p.capacityMT)}</td>
-                    <td class="px-4 py-2.5 text-right font-semibold text-indigo-700">${fmtQtls(p.currentWeightQtls)}</td>
-                    <td class="px-4 py-2.5 text-[11px]">
-                        <div>R: <strong>${p.amcr !== null ? p.amcr.toFixed(2) + '%' : '-'}</strong></div>
-                        <div>I: <strong>${p.amci !== null ? p.amci.toFixed(2) + '%' : '-'}</strong></div>
-                    </td>
-                    <td class="px-4 py-2.5 whitespace-nowrap">
-                        ${statusBadgeHTML(p.stackStatus)}
-                        ${p.canKill ? `<div class="text-[10px] font-bold text-rose-600 mt-0.5">Ready for Kill</div>` : ''}
-                    </td>
-                    <td class="px-4 py-2.5 text-center whitespace-nowrap sticky right-0 bg-white shadow-[-4px_0_6px_-2px_rgba(0,0,0,0.06)] space-x-1">
-                        ${isAdmin ? `<button onclick="openEditClosingModal('${p.id}')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">Edit Bal</button>` : ''}
-                        ${p.canKill && canAct
-                            ? `<button onclick="openKillModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Kill Stack</button>`
-                            : (p.amcrPending && canAct
-                                ? `<button onclick="openFeedAmcrModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-bold">Feed AMCR</button>`
-                                : (!isAdmin ? `<span class="text-slate-400">-</span>` : ''))}
-                    </td>
-                </tr>`).join('') : `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400">No stacks found.</td></tr>`;
         };
 
         // Notification Button Toggle & Outside Click Close
@@ -2683,6 +2625,8 @@
             const sumEl = $('dash-hist-summary');
             const wrapEl = $('dash-hist-table-wrap');
             const addBtn = $('dash-hist-add-btn');
+            const editBalBtn = $('dash-hist-edit-bal-btn');
+            const actionTh = $('dash-hist-action-th');
             const tbody = $('dash-hist-tbody');
             if (!sumEl || !wrapEl || !tbody) return;
 
@@ -2690,15 +2634,20 @@
                 sumEl.classList.add('hidden');
                 wrapEl.classList.add('hidden');
                 if (addBtn) addBtn.classList.add('hidden');
+                if (editBalBtn) editBalBtn.classList.add('hidden');
                 return;
             }
 
-            if (addBtn) addBtn.classList.toggle('hidden', !isCurrentUserAdmin());
+            const isAdmin = isCurrentUserAdmin();
+            if (addBtn) addBtn.classList.toggle('hidden', !isAdmin);
+            if (editBalBtn) editBalBtn.classList.toggle('hidden', !isAdmin);
+            if (actionTh) actionTh.classList.toggle('hidden', !isAdmin);
+
             const pos = computeStackPositions().find(p => p.id === stackId);
             const events = [];
             state.opening_balances.filter(o => o.stackId === stackId).forEach(o => {
                 events.push({
-                    kind: 'OPENING', date: o.date || '', ts: o.createdAt || '',
+                    id: o.id, kind: 'OPENING', date: o.date || '', ts: o.createdAt || '',
                     label: 'Opening Balance', badge: 'bg-slate-200 text-slate-800',
                     comm: getCommodity(o.commodityId)?.name || '-',
                     details: 'Initial Opening Stock',
@@ -2733,7 +2682,7 @@
                 }
                 if (t.remarks && !details.includes(t.remarks)) details = `${details ? details + ' • ' : ''}${t.remarks}`;
                 events.push({
-                    kind: t.type, date: t.date || '', ts: t.createdAt || '',
+                    id: t.id, kind: t.type, date: t.date || '', ts: t.createdAt || '',
                     label, badge, comm: getCommodity(t.commodityId)?.name || '-',
                     details: details || '-',
                     inBags: (isRec || isMu || (isAdj && int(t.bags) > 0)) ? Math.abs(int(t.bags)) : 0,
@@ -2743,7 +2692,7 @@
             });
             state.stack_kills.filter(k => k.stackId === stackId).forEach(k => {
                 events.push({
-                    kind: 'KILL', date: k.killDate || '', ts: k.createdAt || '',
+                    id: k.id, kind: 'KILL', date: k.killDate || '', ts: k.createdAt || '',
                     label: 'Stack Kill', badge: 'bg-rose-600 text-white',
                     comm: k.commodityName || '-',
                     details: `Loss: ${fmtQtls(k.storageLossQtls)} | Gain: ${fmtQtls(k.storageGainQtls)}${k.remarks ? ' • ' + k.remarks : ''}`,
@@ -2757,6 +2706,35 @@
             const rowsHtml = events.map(ev => {
                 if (ev.kind === 'KILL') { balBags = 0; balWt = 0; }
                 else { balBags += ev.inBags - ev.outBags; balWt += ev.wt; }
+
+                let actionCell = '';
+                if (isAdmin) {
+                    if (ev.kind === 'OPENING') {
+                        actionCell = `<td class="px-4 py-2 text-center whitespace-nowrap space-x-2">
+                            <button type="button" onclick="openEditOBModal('${ev.id}')" class="text-indigo-600 hover:underline font-semibold">Edit</button>
+                            <button type="button" onclick="deleteOB('${ev.id}')" class="text-rose-600 hover:underline font-semibold">Del</button>
+                        </td>`;
+                    } else if (ev.kind === 'RECEIPT' || ev.kind === 'ISSUE') {
+                        actionCell = `<td class="px-4 py-2 text-center whitespace-nowrap space-x-2">
+                            <button type="button" onclick="editTransaction('${ev.id}')" class="text-indigo-600 hover:underline font-semibold">Edit</button>
+                            <button type="button" onclick="deleteTransaction('${ev.id}')" class="text-rose-600 hover:underline font-semibold">Del</button>
+                        </td>`;
+                    } else if (ev.kind === 'MADE_UP') {
+                        actionCell = `<td class="px-4 py-2 text-center whitespace-nowrap space-x-2">
+                            <button type="button" onclick="openEditLgmModal()" class="text-indigo-600 hover:underline font-semibold">Edit</button>
+                            <button type="button" onclick="deleteLgmMadeUpRow('${ev.id}')" class="text-rose-600 hover:underline font-semibold">Del</button>
+                        </td>`;
+                    } else if (ev.kind === 'BALANCE_ADJ') {
+                        actionCell = `<td class="px-4 py-2 text-center whitespace-nowrap">
+                            <button type="button" onclick="deleteTransaction('${ev.id}')" class="text-rose-600 hover:underline font-semibold">Del</button>
+                        </td>`;
+                    } else if (ev.kind === 'KILL') {
+                        actionCell = `<td class="px-4 py-2 text-center whitespace-nowrap">
+                            <button type="button" onclick="openEditLgmModal()" class="text-indigo-600 hover:underline font-semibold">Edit</button>
+                        </td>`;
+                    }
+                }
+
                 return `
                     <tr class="hover:bg-slate-50">
                         <td class="px-4 py-2 whitespace-nowrap font-medium">${ev.date || '-'}</td>
@@ -2768,9 +2746,11 @@
                         <td class="px-4 py-2 text-right font-bold text-slate-900">${fmtInt(balBags)}</td>
                         <td class="px-4 py-2 text-right font-medium ${ev.wt < 0 ? 'text-rose-700' : 'text-indigo-700'}">${ev.wt !== 0 ? fmtQtls(Math.abs(ev.wt)) : '-'}</td>
                         <td class="px-4 py-2 text-right font-bold text-indigo-800">${fmtQtls(balWt)}</td>
+                        ${actionCell}
                     </tr>`;
             }).join('');
 
+            const canAct = getCurrentUserRole() !== 'Viewer';
             sumEl.innerHTML = `
                 <div class="flex flex-wrap items-center gap-3">
                     <span class="font-extrabold text-indigo-900">Stack ${pos?.stackNo || ''}</span>
@@ -2781,8 +2761,10 @@
                     <span class="text-slate-900">Closing Bags: ${fmtInt(pos?.currentBags || 0)}</span>
                     <span class="text-indigo-700">Closing Wt: ${fmtQtls(pos?.currentWeightQtls || 0)} Qtls</span>
                     ${pos ? statusBadgeHTML(pos.stackStatus) : ''}
+                    ${pos?.canKill && canAct ? `<button type="button" onclick="openKillModal('${pos.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold">Kill Stack</button>` : ''}
+                    ${pos?.amcrPending && canAct ? `<button type="button" onclick="openFeedAmcrModal('${pos.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10px] font-bold">Feed AMCR</button>` : ''}
                 </div>`;
-            tbody.innerHTML = rowsHtml || `<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">No transactions recorded for this stack yet.</td></tr>`;
+            tbody.innerHTML = rowsHtml || `<tr><td colspan="${isAdmin ? 10 : 9}" class="px-4 py-6 text-center text-slate-400">No transactions recorded for this stack yet.</td></tr>`;
             sumEl.classList.remove('hidden');
             wrapEl.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
