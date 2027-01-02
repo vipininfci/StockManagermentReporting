@@ -2386,6 +2386,30 @@
         const getCommodity = (id) => state.commodities.find(c => c.id === id);
         const getRO = (id) => state.release_orders.find(r => r.id === id);
 
+        function normRoNo(v) {
+            return String(v || '').trim().toUpperCase().replace(/\s+/g, '');
+        }
+
+        function isIssueForRO(t, ro) {
+            if (!t || t.type !== 'ISSUE' || !ro) return false;
+            const hasRoMatch = (t.roId && t.roId === ro.id) ||
+                (t.roNo && ro.roNo && normRoNo(t.roNo) === normRoNo(ro.roNo));
+            if (!hasRoMatch) return false;
+            // Include any ISSUE linked to this RO even if issueType was omitted or entered via Excel/Dashboard
+            const it = String(t.issueType || '').trim().toUpperCase();
+            return !it || it === 'SCHEME_ISSUE' || it.includes('SCHEME') || hasRoMatch;
+        }
+
+        function getROLiftedStats(ro, asOnDate = null) {
+            const lifted = state.transactions.filter(t =>
+                isIssueForRO(t, ro) && (!asOnDate || (t.date || '') <= asOnDate)
+            );
+            const bags = lifted.reduce((s, t) => s + int(t.bags), 0);
+            const wt = lifted.reduce((s, t) => s + num(t.weightQtls), 0);
+            const bal = num(ro.qtyQtls) - wt;
+            return { bags, wt, bal };
+        }
+
         function isProcurementReceipt(t) {
             if (!t || t.type !== 'RECEIPT') return false;
             const rt = String(t.receiptType || '').trim().toUpperCase();
@@ -2587,9 +2611,7 @@
             };
             let riceRoTot = 0, riceRoLifted = 0, wheatRoTot = 0, wheatRoLifted = 0;
             state.release_orders.forEach(r => {
-                const liftedWt = state.transactions
-                    .filter(t => t.type === 'ISSUE' && t.issueType === 'SCHEME_ISSUE' && (t.roId === r.id || t.roNo === r.roNo))
-                    .reduce((s, t) => s + num(t.weightQtls), 0);
+                const { wt: liftedWt } = getROLiftedStats(r);
                 if (isRiceComm(r.commodityId)) {
                     riceRoTot += num(r.qtyQtls);
                     riceRoLifted += liftedWt;
@@ -2599,6 +2621,9 @@
                 }
             });
             setText('kpi-ro-rice-total', `${fmtQtls(riceRoTot)} Qtls`);
+            setText('kpi-ro-rice-bal', `${fmtQtls(riceRoTot - riceRoLifted)} Qtls`);
+            setText('kpi-ro-wheat-total', `${fmtQtls(wheatRoTot)} Qtls`);
+            setText('kpi-ro-wheat-bal', `${fmtQtls(wheatRoTot - wheatRoLifted)} Qtls`);
             // Monthly Storage Loss & Gain (Resets every calendar month)
             const curYM = todayStr().slice(0, 7); // YYYY-MM
             const curMonthLabel = new Date(todayStr() + 'T00:00:00').toLocaleString('en-IN', { month: 'short', year: 'numeric' });
@@ -4528,7 +4553,7 @@
                 roGroups.forEach((txs, roKey) => {
                     const ro = getRO(roKey) || { roNo: txs[0].roNo || '-', roDate: '', party: txs[0].party || '-', scheme: txs[0].scheme || '-', qtyQtls: 0 };
                     const priorIssued = state.transactions
-                        .filter(x => x.type === 'ISSUE' && x.issueType === 'SCHEME_ISSUE' && (x.roId === roKey || x.roNo === ro.roNo) && (x.date || '') < fromDate)
+                        .filter(x => isIssueForRO(x, ro) && (x.date || '') < fromDate)
                         .reduce((s, x) => s + num(x.weightQtls), 0);
                     const openingROBal = Math.max(0, num(ro.qtyQtls) - priorIssued);
 
@@ -4584,10 +4609,7 @@
                 headers = ['RO Number', 'Party Name', 'Release Order Date', 'Closing Date', 'Commodity', 'Depot Name', 'Scheme Name', 'Quantity (Qtls)', 'Lifted Bag', 'Lifted Weight', 'Balance'];
                 let tQty = 0, tBag = 0, tWt = 0, tBal = 0;
                 const roRows = state.release_orders.map(r => {
-                    const lifted = state.transactions.filter(t => t.type === 'ISSUE' && t.issueType === 'SCHEME_ISSUE' && (t.roId === r.id || t.roNo === r.roNo) && (t.date || '') <= toDate);
-                    const lBags = lifted.reduce((s, t) => s + int(t.bags), 0);
-                    const lWt = lifted.reduce((s, t) => s + num(t.weightQtls), 0);
-                    const bal = num(r.qtyQtls) - lWt;
+                    const { bags: lBags, wt: lWt, bal } = getROLiftedStats(r, toDate);
                     tQty += num(r.qtyQtls); tBag += lBags; tWt += lWt; tBal += bal;
                     const cName = getCommodity(r.commodityId)?.name || '-';
                     rows.push([r.roNo, r.party || '-', r.roDate || '-', r.closingDate || '-', cName, r.depotName || '-', r.scheme || '-', fmtQtls(r.qtyQtls), lBags, fmtQtls(lWt), fmtQtls(bal)]);
